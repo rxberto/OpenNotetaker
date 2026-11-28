@@ -1,4 +1,4 @@
-export const ANALYSIS_PROMPT_VERSION = "analysis.v1";
+export const ANALYSIS_PROMPT_VERSION = "analysis.v2";
 
 export interface TranscriptSegment {
   start: number;
@@ -38,6 +38,33 @@ Reglas:
 - Longitudes: title ≤ 80 caracteres, tldr de 2–3 frases, cada bullet de una línea,
   infographic.headline ≤ 90 caracteres, key_figures con valores cortos ("48.000 €", "15 ene").
 - Sé conciso. Calidad antes que cantidad.
+
+Bloques a medida ("insights"):
+Además de lo anterior, elige entre 2 y 6 bloques que de verdad le sirvan a quien grabó ESTA
+conversación. No repitas el resumen ni las tareas: aporta algo que no esté ya en otra parte.
+Cada bloque tiene un "format" de la lista cerrada y un "icon"; title es corto (≤ 40 caracteres).
+Ideas según el tipo de conversación (adapta, combina o inventa otros si encajan mejor):
+- Reunión comercial o con cliente: borrador del email de seguimiento (draft, en primera
+  persona y listo para enviar), objeciones y cómo responderlas (qa), señales de compra y
+  riesgos (bullets).
+- Entrevista de trabajo: valoración del candidato por competencias (scorecard 1–5 con la
+  evidencia en text y su t), citas destacadas (quotes), preguntas para la siguiente ronda
+  (checklist).
+- Clase o formación: apuntes (bullets), glosario (key_values), preguntas de repaso con su
+  respuesta (qa), fechas de entregas o exámenes (timeline).
+- Consulta profesional (legal, médica, asesoría): hechos relevantes (key_values),
+  recomendaciones recibidas (checklist), documentos o pasos necesarios (checklist),
+  preguntas que quedaron por hacer (bullets).
+- Reunión interna o 1:1: feedback (bullets), bloqueos y riesgos (bullets), acuerdos por
+  persona (key_values).
+- Negociación: posiciones de cada parte (key_values), concesiones en orden (timeline).
+- Nota de voz personal: ideas (bullets), recordatorios (checklist), texto limpio y ordenado
+  de lo dictado (draft).
+Reglas de los bloques:
+- Solo con información de la transcripción; si no hay material para un bloque, no lo pongas.
+- items: en key_values/qa/scorecard usa label; en quotes rellena speaker y t; score solo en
+  scorecard (en el resto, null). En draft, el texto va en body e items queda vacío.
+- key en snake_case y descriptivo (p. ej. "follow_up_email", "candidate_scorecard").
 
 Perfil de contexto del usuario (úsalo para reconocer nombres, clientes y términos):
 <context>

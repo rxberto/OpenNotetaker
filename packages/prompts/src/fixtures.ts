@@ -1,5 +1,5 @@
 import type { TranscriptSegment } from "./analysis-prompt";
-import type { AnalysisV1 } from "./analysis-v1";
+import type { AnalysisV2 } from "./analysis-v2";
 
 /**
  * Fictional sample meeting used by tests, the `fixtures` AI providers (dev/e2e without API
@@ -94,7 +94,7 @@ export const sampleSegments: TranscriptSegment[] = [
   },
 ];
 
-export const sampleAnalysis: AnalysisV1 = {
+export const sampleAnalysis: AnalysisV2 = {
   title: "Reunión semanal con Acme",
   language: "es",
   meeting_type: "meeting",
@@ -222,4 +222,101 @@ export const sampleAnalysis: AnalysisV1 = {
       "Integración antes del 15 ene",
     ],
   },
+  insights: [
+    {
+      key: "follow_up_email",
+      title: "Email de seguimiento",
+      icon: "mail",
+      format: "draft",
+      intro: "Listo para enviar a Laura y Marcos.",
+      items: [],
+      body: "Hola, Laura y Marcos:\n\nGracias por la reunión de hoy. Resumo lo que acordamos:\n\n• Haremos un piloto de 3 semanas con 2 departamentos. Os envío la propuesta con alcance y fechas el 5 de diciembre.\n• Nos comprometemos a entregar la integración con vuestro ERP antes del 15 de enero, condición para ampliar el contrato a 12 meses.\n• Revisaremos el precio en la reunión de febrero con los datos del piloto.\n\nMarcos, cuando puedas, compártenos la documentación de la API del ERP. Y confirmo esta semana quién os dará soporte durante el piloto.\n\nUn saludo,",
+    },
+    {
+      key: "client_requirements",
+      title: "Lo que pide el cliente",
+      icon: "target",
+      format: "key_values",
+      intro: null,
+      items: [
+        {
+          label: "Condición para ampliar",
+          text: "Integración con el ERP antes del 15 de enero",
+          score: null,
+          speaker: "Laura",
+          t: 1985,
+        },
+        {
+          label: "Formato del piloto",
+          text: "3 semanas con 2 departamentos",
+          score: null,
+          speaker: "Laura",
+          t: 3100,
+        },
+        {
+          label: "Precio",
+          text: "Se revisa en febrero con datos del piloto",
+          score: null,
+          speaker: "Laura",
+          t: 2472,
+        },
+      ],
+      body: null,
+    },
+    {
+      key: "risks",
+      title: "Riesgos a vigilar",
+      icon: "alert",
+      format: "bullets",
+      intro: null,
+      items: [
+        {
+          label: null,
+          text: "El plazo del 15 de enero cae justo después de Navidad: hay poco margen.",
+          score: null,
+          speaker: null,
+          t: 1985,
+        },
+        {
+          label: null,
+          text: "Nadie ha asumido el soporte del piloto todavía.",
+          score: null,
+          speaker: null,
+          t: 2820,
+        },
+        {
+          label: null,
+          text: "La ampliación depende de una sola condición técnica.",
+          score: null,
+          speaker: null,
+          t: 751,
+        },
+      ],
+      body: null,
+    },
+    {
+      key: "key_quotes",
+      title: "Citas clave",
+      icon: "quote",
+      format: "quotes",
+      intro: null,
+      items: [
+        {
+          label: null,
+          text: "Si el piloto sale bien, ampliamos el contrato a doce meses.",
+          score: null,
+          speaker: "Laura",
+          t: 751,
+        },
+        {
+          label: null,
+          text: "La condición es que la integración con el ERP esté entregada antes del 15 de enero.",
+          score: null,
+          speaker: "Laura",
+          t: 1985,
+        },
+      ],
+      body: null,
+    },
+  ],
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import type { AnalysisV1 } from "@opennotetaker/prompts";
+import type { StoredAnalysis as AnalysisV1 } from "@opennotetaker/prompts";
 import { Check, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";

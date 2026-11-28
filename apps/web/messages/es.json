@@ -125,7 +125,8 @@
       "transcript": "Transcripción",
       "tasks": "Tareas",
       "infographic": "Infografía",
-      "analytics": "Analíticas"
+      "analytics": "Analíticas",
+      "insights": "Para ti"
     },
     "summary": {
       "tldr": "En 30 segundos",
@@ -186,7 +187,17 @@
       "back": "Retroceder 15 s",
       "forward": "Avanzar 15 s",
       "speed": "Velocidad"
-    }
+    },
+    "insights": {
+      "copy": "Copiar",
+      "emptyTitle": "Nada extra en esta grabación",
+      "emptyDescription": "No había material para bloques a medida (por ejemplo, una nota muy corta).",
+      "outdatedTitle": "Bloques a medida disponibles",
+      "outdatedDescription": "Este análisis se hizo con una versión anterior. Actualízalo para obtener bloques pensados para esta conversación: borradores de email, valoraciones, preguntas de repaso… Cuesta una llamada más al modelo (unos céntimos).",
+      "reanalyze": "Actualizar análisis",
+      "queued": "En cola…"
+    },
+    "downloadPdf": "Descargar PDF"
   },
   "settings": {
     "title": "Ajustes",
@@ -209,5 +220,22 @@
       "title": "Cómo usarlo",
       "curl": "Desde la terminal:"
     }
+  },
+  "pdf": {
+    "generatedWith": "Generado con OpenNotetaker",
+    "tldr": "En 30 segundos",
+    "keyPoints": "Puntos clave",
+    "decisions": "Decisiones",
+    "tasks": "Tareas",
+    "deadlines": "Plazos",
+    "commitments": "Compromisos",
+    "openQuestions": "Preguntas abiertas",
+    "forYou": "Para ti",
+    "talkTime": "Tiempo de habla",
+    "topics": "Temas",
+    "transcript": "Transcripción",
+    "noDate": "Sin fecha",
+    "unassigned": "Sin asignar",
+    "done": "Hecha"
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import type { AnalysisV1 } from "@opennotetaker/prompts";
+import type { StoredAnalysis as AnalysisV1 } from "@opennotetaker/prompts";
 import { CalendarClock, Handshake } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useOptimistic, useTransition } from "react";

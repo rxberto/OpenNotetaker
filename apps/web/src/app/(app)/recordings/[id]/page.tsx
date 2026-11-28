@@ -1,12 +1,13 @@
 import { loadWebEnv } from "@opennotetaker/config";
-import { Clock3, Euro, Users } from "lucide-react";
+import { Clock3, Euro, Sparkles, Users } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { AnalyticsView } from "@/components/recording/analytics-view";
 import { Infographic } from "@/components/recording/infographic";
+import { InsightsView } from "@/components/recording/insights-view";
 import { AudioPlayer, PlayerProvider } from "@/components/recording/player";
 import { ProcessingState } from "@/components/recording/processing-state";
-import { RecordingMenu } from "@/components/recording/recording-actions";
+import { PdfButton, RecordingMenu } from "@/components/recording/recording-actions";
 import { buildSpeakers } from "@/components/recording/speakers";
 import { SummaryView } from "@/components/recording/summary-view";
 import { TasksView } from "@/components/recording/tasks-view";
@@ -29,7 +30,7 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
   if (!detail) notFound();
 
   const t = await getTranslations();
-  const { recording, analysis, segments, stats, actionItems, costEur } = detail;
+  const { recording, analysis, analysisOutdated, segments, stats, actionItems, costEur } = detail;
   const tz = loadWebEnv().DEFAULT_TIMEZONE;
   const processing = ACTIVE_STATUSES.includes(recording.status);
   const title = recording.title ?? analysis?.title ?? t("recording.untitled");
@@ -68,7 +69,10 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
               {title}
             </h1>
           </div>
-          <RecordingMenu id={recording.id} title={title} />
+          <div className="flex shrink-0 items-center gap-1">
+            {analysis && <PdfButton id={recording.id} />}
+            <RecordingMenu id={recording.id} title={title} />
+          </div>
         </header>
 
         {recording.durationS ? (
@@ -90,6 +94,10 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
           <Tabs defaultValue="summary" className="gap-5">
             <TabsList className="w-full justify-start overflow-x-auto sm:w-auto">
               <TabsTrigger value="summary">{t("recording.tabs.summary")}</TabsTrigger>
+              <TabsTrigger value="insights">
+                <Sparkles className="size-3.5" />
+                {t("recording.tabs.insights")}
+              </TabsTrigger>
               <TabsTrigger value="tasks">
                 {t("recording.tabs.tasks")}
                 {actionItems.length > 0 && (
@@ -104,6 +112,13 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
             </TabsList>
             <TabsContent value="summary">
               <SummaryView analysis={analysis} />
+            </TabsContent>
+            <TabsContent value="insights">
+              <InsightsView
+                recordingId={recording.id}
+                insights={analysis.insights ?? []}
+                outdated={analysisOutdated}
+              />
             </TabsContent>
             <TabsContent value="tasks">
               <TasksView

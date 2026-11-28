@@ -3,7 +3,7 @@ import type { RecordingStatus } from "@opennotetaker/core";
 import { schema } from "@opennotetaker/db";
 import {
   ANALYSIS_PROMPT_VERSION,
-  AnalysisV1,
+  AnalysisV2,
   analysisSystemPrompt,
   analysisUserMessage,
 } from "@opennotetaker/prompts";
@@ -15,9 +15,17 @@ import { setStatus } from "./status";
 export const isoDateOrNull = (v: string | null) =>
   v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null;
 
+export const normalizeTask = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
 /**
  * Step: transcribed → analyzing → done. Idempotent per (recording, prompt version).
- * Speaker stats are computed locally; the LLM produces AnalysisV1 (validated with Zod).
+ * Speaker stats are computed locally; the LLM produces AnalysisV2 (validated with Zod).
  */
 export async function analyzeStep(ctx: PipelineContext, recordingId: string) {
   const { db, providers, log } = ctx;
@@ -66,7 +74,7 @@ export async function analyzeStep(ctx: PipelineContext, recordingId: string) {
   const llm = providers.llm();
   const started = Date.now();
   const { data, usage } = await llm.generateStructured(
-    AnalysisV1,
+    AnalysisV2,
     [
       { role: "system", content: analysisSystemPrompt(analysisInput) },
       { role: "user", content: analysisUserMessage(analysisInput) },
@@ -98,7 +106,15 @@ export async function analyzeStep(ctx: PipelineContext, recordingId: string) {
       costEur: usage.costEur,
     });
 
-    // Action items are re-derived from the newest analysis.
+    // Action items are re-derived from the newest analysis; ones the user already ticked
+    // off stay done when the re-analysis produces the same task.
+    const previous = await tx
+      .select({ text: schema.actionItems.text, status: schema.actionItems.status })
+      .from(schema.actionItems)
+      .where(eq(schema.actionItems.recordingId, recordingId));
+    const done = new Set(
+      previous.filter((p) => p.status === "done").map((p) => normalizeTask(p.text)),
+    );
     await tx.delete(schema.actionItems).where(eq(schema.actionItems.recordingId, recordingId));
     if (data.action_items.length > 0) {
       await tx.insert(schema.actionItems).values(
@@ -107,6 +123,7 @@ export async function analyzeStep(ctx: PipelineContext, recordingId: string) {
           text: a.text,
           owner: a.owner,
           dueDate: isoDateOrNull(a.due),
+          status: done.has(normalizeTask(a.text)) ? ("done" as const) : ("open" as const),
         })),
       );
     }

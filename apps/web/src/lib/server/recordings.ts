@@ -2,7 +2,11 @@ import "server-only";
 import type { SpeakerStats, TimedSegment } from "@opennotetaker/audio";
 import type { RecordingStatus } from "@opennotetaker/core";
 import { schema } from "@opennotetaker/db";
-import type { AnalysisV1 } from "@opennotetaker/prompts";
+import {
+  ANALYSIS_PROMPT_VERSION,
+  type AnalysisV1,
+  type StoredAnalysis,
+} from "@opennotetaker/prompts";
 import { and, asc, desc, eq, inArray, sum } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 
@@ -92,7 +96,7 @@ export async function getRecordingDetail(userId: string, id: string) {
     db.query.analyses.findFirst({
       where: eq(schema.analyses.recordingId, id),
       orderBy: desc(schema.analyses.createdAt),
-      columns: { data: true, speakerStats: true },
+      columns: { data: true, speakerStats: true, promptVersion: true },
     }),
     db.query.actionItems.findMany({
       where: eq(schema.actionItems.recordingId, id),
@@ -107,7 +111,9 @@ export async function getRecordingDetail(userId: string, id: string) {
   return {
     recording: { ...recording, recordedAt: recording.recordedAt ?? recording.createdAt },
     segments: (transcript?.segments ?? []) as TimedSegment[],
-    analysis: (analysis?.data ?? null) as AnalysisV1 | null,
+    analysis: (analysis?.data ?? null) as StoredAnalysis | null,
+    /** True when the stored analysis predates the current prompt version (no insights). */
+    analysisOutdated: !!analysis && analysis.promptVersion !== ANALYSIS_PROMPT_VERSION,
     stats: (analysis?.speakerStats ?? null) as SpeakerStats | null,
     actionItems,
     costEur: Number(cost[0]?.total ?? 0),

@@ -1,4 +1,4 @@
-import type { AnalysisV1 } from "@opennotetaker/prompts";
+import type { StoredAnalysis as AnalysisV1 } from "@opennotetaker/prompts";
 
 const COLORS = [
   { dot: "bg-sky-500", bar: "bg-sky-500", text: "text-sky-700 dark:text-sky-300" },
@@ -14,6 +14,7 @@ export type SpeakerInfo = {
   name: string;
   role: string | null;
   color: (typeof COLORS)[number];
+  colorIndex: number;
 };
 
 /** Label → display info. Chunk-suffixed labels (S1-2) resolve through the analysis map. */
@@ -29,8 +30,9 @@ export function buildSpeakers(
     const mapped = byLabel.get(label);
     const name = mapped?.suggested_name ?? label.replace(/^S/, "Hablante ");
     if (!nameIndex.has(name)) nameIndex.set(name, nameIndex.size);
-    const color = COLORS[(nameIndex.get(name) ?? 0) % COLORS.length] ?? COLORS[0];
-    out.set(label, { label, name, role: mapped?.role ?? null, color });
+    const colorIndex = (nameIndex.get(name) ?? 0) % COLORS.length;
+    const color = COLORS[colorIndex] ?? COLORS[0];
+    out.set(label, { label, name, role: mapped?.role ?? null, color, colorIndex });
   }
   return out;
 }

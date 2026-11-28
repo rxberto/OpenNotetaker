@@ -1,6 +1,6 @@
 "use client";
 
-import { MoreHorizontal, Pencil, RotateCw, Trash2 } from "lucide-react";
+import { FileDown, MoreHorizontal, Pencil, RotateCw, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { deleteRecording, renameRecording, retryRecording } from "@/app/(app)/actions";
@@ -30,6 +30,22 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+
+/** Prominent PDF download, next to the title. */
+export function PdfButton({ id }: { id: string }) {
+  const t = useTranslations("recording");
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className="rounded-full"
+      render={<a href={`/api/recordings/${id}/pdf`} download aria-label={t("downloadPdf")} />}
+    >
+      <FileDown />
+      <span className="hidden sm:inline">{t("downloadPdf")}</span>
+    </Button>
+  );
+}
 
 export function RetryButton({ id }: { id: string }) {
   const t = useTranslations("recording");
@@ -63,6 +79,9 @@ export function RecordingMenu({ id, title }: { id: string; title: string }) {
           <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem render={<a href={`/api/recordings/${id}/pdf`} download />}>
+            <FileDown /> {t("downloadPdf")}
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setRenaming(true)}>
             <Pencil /> {t("rename")}
           </DropdownMenuItem>

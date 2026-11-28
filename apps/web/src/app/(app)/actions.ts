@@ -2,6 +2,7 @@
 
 import path from "node:path";
 import { schema } from "@opennotetaker/db";
+import { ANALYSIS_PROMPT_VERSION } from "@opennotetaker/prompts";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -57,6 +58,15 @@ export async function retryRecording(id: string) {
     .set({ status: hasTranscript ? "transcribed" : "stored", errorKind: null, errorMsg: null })
     .where(eq(schema.recordings.id, rec.id));
   await enqueue(step, rec.id, `${step}:retry:${Date.now()}`);
+  revalidatePath(`/recordings/${rec.id}`);
+}
+
+/** Re-runs the analysis with the current prompt version (the user pays one more LLM call). */
+export async function reanalyzeRecording(id: string) {
+  const userId = await requireUser();
+  const rec = await ownRecording(userId, id);
+  if (rec?.status !== "done") return;
+  await enqueue("analyze", rec.id, `analyze:${ANALYSIS_PROMPT_VERSION}`);
   revalidatePath(`/recordings/${rec.id}`);
 }
 

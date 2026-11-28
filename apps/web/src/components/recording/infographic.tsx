@@ -1,5 +1,5 @@
 import type { SpeakerStats } from "@opennotetaker/audio";
-import type { AnalysisV1 } from "@opennotetaker/prompts";
+import type { StoredAnalysis as AnalysisV1 } from "@opennotetaker/prompts";
 import { ArrowRight, AudioLines, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { formatDuration } from "@/lib/format";

@@ -1,4 +1,4 @@
-import type { AnalysisV1 } from "@opennotetaker/prompts";
+import type { StoredAnalysis as AnalysisV1 } from "@opennotetaker/prompts";
 import { useTranslations } from "next-intl";
 import { CopySummaryButton } from "./copy-summary";
 import { Timestamp } from "./player";

@@ -126,5 +126,12 @@ assert(
   "audio streams with Range",
 );
 
+const pdf = await fetch(`${BASE}/api/recordings/${recordingId}/pdf`, { headers: { cookie } });
+const pdfBytes = Buffer.from(await pdf.arrayBuffer());
+assert(
+  pdf.ok && pdf.headers.get("content-type") === "application/pdf" && pdfBytes.subarray(0, 5).toString() === "%PDF-",
+  `branded PDF export (${Math.round(pdfBytes.length / 1024)} KB)`,
+);
+
 sql(`delete from users where id = '${userId}'`);
 console.log("e2e smoke passed");
