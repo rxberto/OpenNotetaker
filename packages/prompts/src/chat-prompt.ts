@@ -67,27 +67,44 @@ export function recordingChatUserMessage(question: string, quote?: string | null
   return `Sobre este fragmento de la grabación:\n«${quote.trim().slice(0, 1500)}»\n\n${q}`;
 }
 
-/** Splits assistant text into plain runs and [mm:ss] / [h:mm:ss] citations (seconds). */
-export function splitCitations(
-  text: string,
-): ({ type: "text"; text: string } | { type: "time"; label: string; seconds: number })[] {
-  const out: ({ type: "text"; text: string } | { type: "time"; label: string; seconds: number })[] =
-    [];
-  const re = /\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\]/g;
+export type AnswerPart =
+  | { type: "text"; text: string }
+  | { type: "time"; label: string; seconds: number }
+  | { type: "source"; ref: string; label: string; seconds: number | null };
+
+/**
+ * Splits assistant text into plain runs and citations: [mm:ss] / [h:mm:ss] (same recording)
+ * and [R2] / [R2 12:31] (another recording, global chat).
+ */
+export function splitCitations(text: string): AnswerPart[] {
+  const out: AnswerPart[] = [];
+  const re = /\[(?:(R\d{1,2})(?:[ ,·]+)?)?(?:(?:(\d{1,2}):)?(\d{1,2}):(\d{2}))?\]/g;
   let last = 0;
   for (const m of text.matchAll(re)) {
+    const [raw, ref, h, min, sec] = m;
     const i = m.index ?? 0;
+    const hasTime = min != null && sec != null;
+    if (!ref && !hasTime) continue; // "[]" or similar: leave as text
     if (i > last) out.push({ type: "text", text: text.slice(last, i) });
-    const h = Number(m[1] ?? 0);
-    const min = Number(m[2]);
-    const sec = Number(m[3]);
-    if (sec < 60)
-      out.push({ type: "time", label: m[0].slice(1, -1), seconds: h * 3600 + min * 60 + sec });
-    else out.push({ type: "text", text: m[0] });
-    last = i + m[0].length;
+    last = i + raw.length;
+    const seconds =
+      hasTime && Number(sec) < 60 ? Number(h ?? 0) * 3600 + Number(min) * 60 + Number(sec) : null;
+    if (hasTime && seconds == null) {
+      out.push({ type: "text", text: raw });
+      continue;
+    }
+    const timeLabel = hasTime ? raw.slice(1, -1).replace(/^R\d{1,2}[ ,·]*/, "") : "";
+    if (ref) out.push({ type: "source", ref, label: timeLabel, seconds });
+    else out.push({ type: "time", label: timeLabel, seconds: seconds ?? 0 });
   }
   if (last < text.length) out.push({ type: "text", text: text.slice(last) });
-  return out;
+  // Merge adjacent text runs (from skipped brackets) for a clean render.
+  return out.reduce<AnswerPart[]>((acc, p) => {
+    const prev = acc.at(-1);
+    if (p.type === "text" && prev?.type === "text") prev.text += p.text;
+    else acc.push(p);
+    return acc;
+  }, []);
 }
 
 /** Inverse of recordingChatUserMessage, to show stored questions with their quote. */

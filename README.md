@@ -27,7 +27,7 @@ a summary, action items, deadlines and a chat that answers questions about **all
 ---
 
 > [!TIP]
-> **Ready to self-host.** Upload audio (web, iOS Shortcut or API) and get speaker-labelled transcripts, an executive summary, tasks, "For you" blocks, an infographic, conversation analytics and a branded PDF report, with push notifications when it's done. Works with Claude, Mistral Voxtral and ElevenLabs Scribe. **Coming next:** automatic Plaud import and chat across your meetings. ⭐ Star the repo to follow along.
+> **Ready to self-host.** Upload audio (web, iOS Shortcut or API) and get speaker-labelled transcripts, an executive summary, tasks, "For you" blocks, an infographic, conversation analytics and a branded PDF report, with push notifications when it's done. Works with Claude, Mistral Voxtral and ElevenLabs Scribe. Ask questions across all your meetings and track every task in one place. **Coming next:** automatic Plaud import (record → Plaud cloud → your server → push notification, no hands). ⭐ Star the repo to follow along.
 
 ## 🤔 Why OpenNotetaker?
 
@@ -56,7 +56,8 @@ AI voice recorders are great hardware, but the software behind them usually mean
 | 🎯  | **It adapts to you**: student, executive, sales, lots of phone calls, professional with clients… plus your context and glossary                                                             | ✅         |
 | 🔔  | **Push notifications** (installed PWA, iPhone too) when a recording is ready                                                                                                                | ✅         |
 | 🔄  | **Automatic import from Plaud cloud**: record, sync, done                                                                                                                                   | Phase 2    |
-| 💬  | **Chat across all your meetings**, with clickable `[mm:ss]` citations                                                                                                                       | Phase 3    |
+| 💬  | **Chat across all your meetings**: answers link to the recording and the exact minute ([screenshot](docs/assets/screenshots/chat-global.png))                                               | ✅         |
+| ✅  | **Tasks & deadlines board**: every task from every recording, by urgency, filter by owner ([screenshot](docs/assets/screenshots/tasks.png))                                                 | ✅         |
 | 📁  | **Google Drive archive**, Google Calendar deadlines (only with your confirmation), web push                                                                                                 | Phase 4    |
 | 📱  | **Installable PWA** for iPhone/Android, light & dark UI that follows your system                                                                                                            | ✅ Done    |
 | 🔐  | **Google login + allow-list**, encrypted tokens, strict headers, no content in logs                                                                                                         | ✅ Done    |
@@ -121,8 +122,8 @@ AI voice recorders are great hardware, but the software behind them usually mean
 > [!NOTE]
 > A **design concept** of a screen that does not exist yet, built with the same design system. It will be replaced with a real screenshot when it ships.
 
-<img src="docs/assets/concepts/chat.png" alt="Concept: chat across all meetings with citations">
-<sub><b>Chat across meetings</b> (Phase 3): "What did I promise Laura in October?" answered with citations to the exact minute</sub>
+<img src="docs/assets/screenshots/chat-global.png" alt="Chat across all meetings with citations to the exact minute">
+<sub><b>Chat across meetings</b>: every answer links to the recording and the exact minute</sub>
 
 ## 🧭 How it works
 

@@ -35,9 +35,12 @@ export class FixtureLlmProvider implements LlmProvider {
 
   async *chat(messages: Msg[]): AsyncIterable<ChatChunk> {
     const last = messages.at(-1)?.content ?? "";
-    const answer = last.includes("Sobre este fragmento")
-      ? "Ese fragmento es la **condición clave** para ampliar el contrato: la integración con el ERP tiene que estar entregada **antes del 15 de enero** [33:05]. Tú te comprometiste a esa fecha justo después [33:24], así que conviene asignar hoy a alguien a la integración."
-      : "Te tocan **dos tareas**:\n- Enviar la propuesta del piloto con alcance y fechas el **5 de diciembre** [08:32].\n- Confirmar quién da soporte durante el piloto [47:14].\n\nAdemás, el equipo debe entregar la integración con el ERP antes del 15 de enero [33:05].";
+    const global = messages[0]?.content.includes("<index>") ?? false;
+    const answer = global
+      ? "Esta semana tienes **dos cosas pendientes** de la reunión con Acme [R1]:\n- Enviar la **propuesta del piloto** con alcance y fechas el **5 de diciembre** [R1 08:32].\n- Entregar la **integración con el ERP** antes del 15 de enero: es la condición para ampliar el contrato [R1 33:05].\n\nLaura dejó claro que, si el piloto sale bien, ampliarán a doce meses (unos 48.000 €) [R1 12:31]."
+      : last.includes("Sobre este fragmento")
+        ? "Ese fragmento es la **condición clave** para ampliar el contrato: la integración con el ERP tiene que estar entregada **antes del 15 de enero** [33:05]. Tú te comprometiste a esa fecha justo después [33:24], así que conviene asignar hoy a alguien a la integración."
+        : "Te tocan **dos tareas**:\n- Enviar la propuesta del piloto con alcance y fechas el **5 de diciembre** [08:32].\n- Confirmar quién da soporte durante el piloto [47:14].\n\nAdemás, el equipo debe entregar la integración con el ERP antes del 15 de enero [33:05].";
     // Stream word by word, like a real provider.
     for (const word of answer.split(/(?<= )/)) {
       yield { type: "text", text: word };

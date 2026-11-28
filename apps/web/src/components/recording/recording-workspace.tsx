@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { type ChatMessage, ChatPanel } from "./chat-panel";
 
-type TabKey =
+export type TabKey =
   | "summary"
   | "insights"
   | "tasks"
@@ -24,14 +24,16 @@ export function RecordingWorkspace({
   tabs,
   taskCount,
   chat,
+  initialTab = "summary",
 }: {
   recordingId: string;
+  initialTab?: TabKey;
   tabs: Record<Exclude<TabKey, "chat">, ReactNode>;
   taskCount: number;
   chat: ChatMessage[];
 }) {
   const t = useTranslations("recording");
-  const [tab, setTab] = useState<TabKey>("summary");
+  const [tab, setTab] = useState<TabKey>(initialTab);
   const [quote, setQuote] = useState<string | null>(null);
   const [bubble, setBubble] = useState<{ x: number; y: number; text: string } | null>(null);
   const area = useRef<HTMLDivElement>(null);
@@ -98,10 +100,13 @@ export function RecordingWorkspace({
         </div>
         <TabsContent value="chat">
           <ChatPanel
-            recordingId={recordingId}
+            endpoint={`/api/recordings/${recordingId}/chat`}
             initial={chat}
             quote={quote}
             onClearQuote={() => setQuote(null)}
+            onClear={async () => {
+              await fetch(`/api/recordings/${recordingId}/chat`, { method: "DELETE" });
+            }}
           />
         </TabsContent>
       </Tabs>

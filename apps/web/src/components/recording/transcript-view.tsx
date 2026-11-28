@@ -3,7 +3,7 @@
 import type { TimedSegment } from "@opennotetaker/audio";
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatClock } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { usePlayer } from "./player";
@@ -37,6 +37,15 @@ export function TranscriptView({
     [segments, q],
   );
   const turns = useMemo(() => toTurns(filtered), [filtered]);
+  const list = useRef<HTMLOListElement>(null);
+  const scrolled = useRef(false);
+
+  // Deep link (?t=): bring the cited moment into view once, when the audio is positioned there.
+  useEffect(() => {
+    if (scrolled.current || currentTime <= 0) return;
+    scrolled.current = true;
+    list.current?.querySelector("[data-active]")?.scrollIntoView({ block: "center" });
+  }, [currentTime]);
 
   if (segments.length === 0) return <p className="text-sm text-muted-foreground">{t("empty")}</p>;
 
@@ -52,7 +61,7 @@ export function TranscriptView({
         />
       </label>
       {turns.length === 0 && <p className="text-sm text-muted-foreground">{t("noResults")}</p>}
-      <ol className="space-y-5">
+      <ol ref={list} className="space-y-5">
         {turns.map((turn) => {
           const info = speakers[turn.speaker];
           return (
@@ -83,6 +92,7 @@ export function TranscriptView({
                       type="button"
                       key={`${s.start}-${s.end}`}
                       onClick={() => seek(s.start)}
+                      data-active={active || undefined}
                       className={cn(
                         "rounded px-0.5 text-left transition-colors hover:bg-muted",
                         active && "bg-foreground/10",

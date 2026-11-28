@@ -152,7 +152,8 @@ export const transcripts = pgTable(
     language: text(),
     text: text().notNull(),
     segments: jsonb().$type<Segment[]>().notNull(),
-    search: tsvector(),
+    /** Maintained by Postgres (stored generated column): always in sync, nothing to backfill. */
+    search: tsvector().generatedAlwaysAs(sql`to_tsvector('spanish', coalesce("text", ''))`),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex().on(t.recordingId, t.provider, t.model), index().using("gin", t.search)],
@@ -240,7 +241,8 @@ export const chats = pgTable(
   (t) => [index().on(t.userId, t.createdAt.desc())],
 );
 
-export type Citation = { recordingId: string; t: number };
+/** A recording the answer may cite as [R2] / [R2 12:31] (global chat). */
+export type Citation = { ref: string; recordingId: string; title: string };
 
 export const messages = pgTable(
   "messages",

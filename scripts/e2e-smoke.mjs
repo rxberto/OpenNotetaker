@@ -164,5 +164,46 @@ assert(stored === 4, "chat history is stored (2 questions + 2 answers)");
 const tooLong = await ask({ message: "x".repeat(5000) });
 assert(tooLong.status === 400, "chat rejects oversized questions");
 
+// Global chat: retrieval across recordings, cited sources, conversation continuity.
+const globalAsk = async (body) => {
+  const r = await fetch(`${BASE}/api/chat`, {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return { status: r.status, headers: r.headers, text: await r.text() };
+};
+const g1 = await globalAsk({ message: "¿Qué tengo pendiente con la integración del ERP?" });
+const globalChatId = g1.headers.get("x-chat-id");
+const sources = JSON.parse(
+  Buffer.from(g1.headers.get("x-sources") ?? "", "base64url").toString("utf8") || "[]",
+);
+assert(
+  g1.status === 200 &&
+    g1.text.includes("[R1 33:05]") &&
+    sources.some((s) => s.ref === "R1" && s.recordingId === recordingId),
+  "global chat cites recordings with [R1 mm:ss] and sends their sources",
+);
+const g2 = await globalAsk({ chatId: globalChatId, message: "¿Y qué más?" });
+assert(
+  g2.status === 200 && g2.headers.get("x-chat-id") === globalChatId,
+  "global chat continues the same conversation",
+);
+const foreign = await globalAsk({
+  chatId: "00000000-0000-4000-8000-000000000000",
+  message: "hola",
+});
+assert(foreign.status === 404, "global chat refuses conversations that are not yours");
+const deepLink = await fetch(`${BASE}/recordings/${recordingId}?t=751`, { headers: { cookie } });
+assert(deepLink.status === 200, "recording page opens at a cited minute (?t=)");
+const tasksHtml = await (await fetch(`${BASE}/tasks`, { headers: { cookie } })).text();
+const firstTask = sql(
+  `select text from action_items where recording_id = '${recordingId}' limit 1`,
+);
+assert(
+  tasksHtml.includes("Tareas y plazos") && tasksHtml.includes(firstTask.slice(0, 20)),
+  "tasks page lists tasks from all recordings",
+);
+
 sql(`delete from users where id = '${userId}'`);
 console.log("e2e smoke passed");

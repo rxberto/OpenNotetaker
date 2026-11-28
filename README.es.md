@@ -27,7 +27,7 @@ un resumen, tareas, plazos y un chat que responde preguntas sobre **todas** tus 
 ---
 
 > [!TIP]
-> **Listo para alojar en tu servidor.** Subes un audio (web, Atajo de iOS o API) y obtienes transcripción con hablantes, informe ejecutivo, tareas, bloques «Para ti», infografía, analíticas de la conversación y un PDF con branding, con aviso push al terminar. Funciona con Claude, Mistral Voxtral y ElevenLabs Scribe. **Lo siguiente:** importación automática desde Plaud y chat sobre todas tus reuniones. ⭐ Dale una estrella para seguir el proyecto.
+> **Listo para alojar en tu servidor.** Subes un audio (web, Atajo de iOS o API) y obtienes transcripción con hablantes, informe ejecutivo, tareas, bloques «Para ti», infografía, analíticas de la conversación y un PDF con branding, con aviso push al terminar. Funciona con Claude, Mistral Voxtral y ElevenLabs Scribe. Pregunta a todas tus reuniones y lleva todas las tareas en un solo sitio. **Lo siguiente:** importación automática desde Plaud (grabas → nube de Plaud → tu servidor → aviso push, sin tocar nada). ⭐ Dale una estrella para seguir el proyecto.
 
 ## 🤔 ¿Por qué OpenNotetaker?
 
@@ -56,7 +56,8 @@ Las grabadoras con IA son un hardware estupendo, pero el software suele traer **
 | 🎯  | **Se adapta a ti**: estudiante, directivo, ventas, muchas llamadas, profesional con clientes… más tu contexto y tu glosario                                                                                              | ✅        |
 | 🔔  | **Notificaciones push** (PWA instalada, también en iPhone) cuando una grabación está lista                                                                                                                               | ✅        |
 | 🔄  | **Importación automática desde la nube de Plaud**: grabas, sincronizas y listo                                                                                                                                           | Fase 2    |
-| 💬  | **Chat sobre todas tus reuniones**, con citas `[mm:ss]` que saltan al audio                                                                                                                                              | Fase 3    |
+| 💬  | **Chat sobre todas tus reuniones**: cada respuesta enlaza a la grabación y al minuto exacto ([captura](docs/assets/screenshots/chat-global.png))                                                                         | ✅        |
+| ✅  | **Tareas y plazos**: todas las tareas de todas las grabaciones, por urgencia y por responsable ([captura](docs/assets/screenshots/tasks.png))                                                                            | ✅        |
 | 📁  | **Archivo en Google Drive**, plazos en Google Calendar (solo si lo confirmas), notificaciones push                                                                                                                       | Fase 4    |
 | 📱  | **PWA instalable** en iPhone y Android, en claro y oscuro según tu sistema                                                                                                                                               | ✅ Hecho  |
 | 🔐  | **Login con Google + lista de emails permitidos**, tokens cifrados, cabeceras estrictas, cero contenido en logs                                                                                                          | ✅ Hecho  |
@@ -121,8 +122,8 @@ Las grabadoras con IA son un hardware estupendo, pero el software suele traer **
 > [!NOTE]
 > Es un **concepto de diseño** de una pantalla que todavía no existe, hecho con el mismo sistema de diseño. Se sustituirá por una captura real cuando esté lista.
 
-<img src="docs/assets/concepts/chat.png" alt="Concept: chat across all meetings with citations">
-<sub><b>Chat sobre todas tus reuniones</b> (fase 3): "¿Qué le prometí a Laura en octubre?", respondido citando el minuto exacto</sub>
+<img src="docs/assets/screenshots/chat-global.png" alt="Chat sobre todas las reuniones con citas al minuto exacto">
+<sub><b>Chat sobre todas tus reuniones</b>: cada respuesta enlaza a la grabación y al minuto exacto</sub>
 
 ## 🧭 Cómo funciona
 

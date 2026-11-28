@@ -8,6 +8,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
+import { streamAnswer } from "@/lib/server/chat-stream";
 import { getChatLlm, LlmNotConfiguredError } from "@/lib/server/llm";
 import { getRecordingDetail, getUserSettings } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
@@ -104,51 +105,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     { role: "user" as const, content: userContent },
   ];
 
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      let answer = "";
-      try {
-        for await (const chunk of llm.chat(turns, { cacheSystem: true, maxTokens: 4000 })) {
-          if (chunk.type === "text") {
-            answer += chunk.text;
-            controller.enqueue(encoder.encode(chunk.text));
-          } else {
-            await db.insert(schema.messages).values({
-              chatId,
-              role: "assistant",
-              content: answer,
-              model: llm.model,
-              costEur: chunk.usage.costEur,
-            });
-            if (chunk.usage.costEur > 0 || process.env.AI_PROVIDERS !== "fixtures") {
-              await db.insert(schema.usageLedger).values({
-                userId,
-                recordingId: id,
-                provider: llm.id,
-                kind: "llm",
-                units: chunk.usage.units,
-                unit: chunk.usage.unit,
-                costEur: chunk.usage.costEur,
-              });
-            }
-          }
-        }
-      } catch {
-        controller.enqueue(
-          encoder.encode("\n\n⚠️ No se pudo completar la respuesta. Inténtalo de nuevo."),
-        );
-      } finally {
-        controller.close();
-      }
-    },
-  });
-  return new Response(stream, {
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-store",
-      "X-Prompt-Version": CHAT_RECORDING_PROMPT_VERSION,
-    },
+  return streamAnswer({
+    llm,
+    turns,
+    chatId,
+    userId,
+    recordingId: id,
+    headers: { "X-Prompt-Version": CHAT_RECORDING_PROMPT_VERSION },
   });
 }
 

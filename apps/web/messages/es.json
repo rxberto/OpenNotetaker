@@ -14,7 +14,7 @@
     "newRecording": "Nueva grabación",
     "recordings": "Grabaciones",
     "tasks": "Tareas y plazos",
-    "chat": "Chat global",
+    "chat": "Chat",
     "search": "Buscar",
     "recent": "Recientes",
     "noRecent": "Aún no hay grabaciones.",
@@ -567,5 +567,49 @@
     "empty": "Todavía no hay gasto este mes.",
     "note": "Los proveedores cobran en dólares; aquí se muestra en euros con el cambio configurado (USD_TO_EUR). Para el importe exacto, consulta la factura de cada proveedor.",
     "emptyRecordings": "Ninguna grabación con coste este mes."
+  },
+  "chat": {
+    "heading": "Pregunta a todas tus grabaciones",
+    "subheading": "Busca en tus reuniones, clases y llamadas. Cada respuesta enlaza a la grabación y al minuto exacto.",
+    "title": "Chat",
+    "empty": "Pregunta lo que quieras sobre todo lo que has grabado: qué se decidió, qué tienes pendiente, qué dijo alguien…",
+    "suggestions": [
+      "¿Qué tengo pendiente esta semana?",
+      "¿Qué se decidió sobre el piloto?",
+      "¿Qué dudas quedaron abiertas?",
+      "Resúmeme mis últimas reuniones"
+    ],
+    "placeholder": "Pregunta a todas tus grabaciones…",
+    "placeholderQuote": "¿Qué quieres saber de este fragmento?",
+    "removeQuote": "Quitar la cita",
+    "send": "Enviar",
+    "clear": "Nueva conversación",
+    "new": "+ Nueva",
+    "history": "Conversaciones",
+    "noHistory": "Todavía no hay conversaciones.",
+    "untitled": "Conversación",
+    "disclaimer": "Las respuestas se basan solo en tus grabaciones. Revisa los datos importantes en el audio.",
+    "errors": {
+      "budget": "Se ha alcanzado el tope de gasto mensual.",
+      "not_configured": "Falta configurar la IA de análisis en Ajustes → Proveedores de IA.",
+      "rate_limited": "Demasiadas preguntas seguidas. Espera un momento.",
+      "error": "No se pudo enviar la pregunta. Inténtalo de nuevo."
+    }
+  },
+  "tasks": {
+    "title": "Tareas y plazos",
+    "subtitle": "{open, plural, =0 {Nada pendiente. 🎉} one {# tarea pendiente en todas tus grabaciones.} other {# tareas pendientes en todas tus grabaciones.}}",
+    "empty": "Todavía no hay tareas. Aparecerán aquí en cuanto proceses una grabación con compromisos o plazos.",
+    "everyone": "Todos",
+    "filterOwner": "Filtrar por responsable",
+    "untitled": "Grabación",
+    "groups": {
+      "overdue": "Vencidas",
+      "today": "Hoy",
+      "week": "Próximos 7 días",
+      "later": "Más adelante",
+      "noDate": "Sin fecha",
+      "done": "Hechas"
+    }
   }
 }

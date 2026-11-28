@@ -1,0 +1,139 @@
+import "server-only";
+import type { TimedSegment } from "@opennotetaker/audio";
+import { rankRecordings, schema } from "@opennotetaker/db";
+import {
+  type GlobalExcerpt,
+  type GlobalIndexEntry,
+  globalChatSystemPrompt,
+  pickExcerpts,
+  type StoredAnalysis,
+} from "@opennotetaker/prompts";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+import { formatDay } from "@/lib/format";
+
+export type ChatSource = { ref: string; recordingId: string; title: string };
+
+const INDEX_SIZE = 20;
+const EXCERPT_RECORDINGS = 4;
+
+/**
+ * Builds the grounding for one global question: a compact index of the latest recordings
+ * (summary + open tasks) and transcript excerpts of the best-matching ones. Each recording gets
+ * a short ref (R1…) that the model cites and the UI turns into links.
+ */
+export async function buildGlobalContext(
+  userId: string,
+  question: string,
+  settings: {
+    persona?: string | null;
+    useCases?: string[];
+    contextProfile?: string;
+    glossary?: string[];
+  } | null,
+  timeZone: string,
+) {
+  const db = getDb();
+  const [latest, ranked] = await Promise.all([
+    db.query.recordings.findMany({
+      where: and(eq(schema.recordings.userId, userId), eq(schema.recordings.status, "done")),
+      orderBy: desc(schema.recordings.recordedAt),
+      limit: INDEX_SIZE,
+      columns: { id: true, title: true, recordedAt: true, createdAt: true },
+    }),
+    rankRecordings(db, userId, question, EXCERPT_RECORDINGS),
+  ]);
+
+  const extraIds = ranked
+    .map((r) => r.recordingId)
+    .filter((id) => !latest.some((l) => l.id === id));
+  const extra = extraIds.length
+    ? await db.query.recordings.findMany({
+        where: and(eq(schema.recordings.userId, userId), inArray(schema.recordings.id, extraIds)),
+        columns: { id: true, title: true, recordedAt: true, createdAt: true },
+      })
+    : [];
+  const recs = [...latest, ...extra];
+  const ids = recs.map((r) => r.id);
+  if (ids.length === 0) {
+    return {
+      system: globalChatSystemPrompt({
+        today: formatDay(new Date(), timeZone),
+        index: [],
+        excerpts: [],
+        ...settings,
+      }),
+      sources: [] as ChatSource[],
+    };
+  }
+
+  const excerptIds = ranked.map((r) => r.recordingId);
+  const [analyses, tasks, transcripts] = await Promise.all([
+    db.query.analyses.findMany({
+      where: inArray(schema.analyses.recordingId, ids),
+      orderBy: desc(schema.analyses.createdAt),
+      columns: { recordingId: true, data: true },
+    }),
+    db.query.actionItems.findMany({
+      where: and(
+        inArray(schema.actionItems.recordingId, ids),
+        eq(schema.actionItems.status, "open"),
+      ),
+      columns: { recordingId: true, text: true, owner: true, dueDate: true },
+    }),
+    excerptIds.length
+      ? db.query.transcripts.findMany({
+          where: inArray(schema.transcripts.recordingId, excerptIds),
+          orderBy: desc(schema.transcripts.createdAt),
+          columns: { recordingId: true, segments: true },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const sources: ChatSource[] = [];
+  const index: GlobalIndexEntry[] = recs.map((r, i) => {
+    const ref = `R${i + 1}`;
+    const analysis = analyses.find((a) => a.recordingId === r.id)?.data as
+      | StoredAnalysis
+      | undefined;
+    const title = r.title ?? analysis?.title ?? "Grabación";
+    sources.push({ ref, recordingId: r.id, title });
+    return {
+      ref,
+      title,
+      date: formatDay(r.recordedAt ?? r.createdAt, timeZone),
+      tldr: analysis?.summary.tldr ?? null,
+      openTasks: tasks
+        .filter((t) => t.recordingId === r.id)
+        .slice(0, 6)
+        .map(
+          (t) => `${t.text}${t.owner ? ` (${t.owner})` : ""}${t.dueDate ? ` · ${t.dueDate}` : ""}`,
+        ),
+    };
+  });
+  const excerpts: GlobalExcerpt[] = excerptIds.flatMap((id) => {
+    const entry = index[recs.findIndex((r) => r.id === id)];
+    const segments = transcripts.find((t) => t.recordingId === id)?.segments as
+      | TimedSegment[]
+      | undefined;
+    if (!entry || !segments) return [];
+    return [
+      {
+        ref: entry.ref,
+        title: entry.title,
+        date: entry.date,
+        segments: pickExcerpts(segments, question),
+      },
+    ];
+  });
+
+  return {
+    system: globalChatSystemPrompt({
+      today: formatDay(new Date(), timeZone),
+      index,
+      excerpts,
+      ...settings,
+    }),
+    sources,
+  };
+}

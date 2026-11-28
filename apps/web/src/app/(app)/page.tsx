@@ -12,7 +12,7 @@ import { ACTIVE_STATUSES, listRecordings } from "@/lib/server/recordings";
 const SUGGESTIONS = [
   { key: "upload", icon: FileAudio, soon: false },
   { key: "plaud", icon: Radio, soon: true },
-  { key: "ask", icon: Sparkles, soon: true },
+  { key: "ask", icon: Sparkles, soon: false },
   { key: "deadlines", icon: CalendarClock, soon: false },
 ] as const;
 

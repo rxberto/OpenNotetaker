@@ -32,7 +32,16 @@ function bars(seed: string, count: number) {
   });
 }
 
-export function PlayerProvider({ src, children }: { src: string; children: ReactNode }) {
+export function PlayerProvider({
+  src,
+  startAt,
+  children,
+}: {
+  src: string;
+  /** Seconds to position the audio at on load (e.g. /recordings/:id?t=751). */
+  startAt?: number;
+  children: ReactNode;
+}) {
   const audio = useRef<HTMLAudioElement>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -52,6 +61,12 @@ export function PlayerProvider({ src, children }: { src: string; children: React
         ref={audio}
         src={src}
         preload="metadata"
+        onLoadedMetadata={(e) => {
+          if (startAt && startAt > 0) {
+            e.currentTarget.currentTime = startAt; // exact, so the cited segment is highlighted
+            setCurrentTime(e.currentTarget.currentTime);
+          }
+        }}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}

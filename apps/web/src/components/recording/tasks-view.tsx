@@ -18,7 +18,7 @@ type Item = {
   status: "open" | "done";
 };
 
-function DueBadge({
+export function DueBadge({
   iso,
   fallback,
   timeZone,

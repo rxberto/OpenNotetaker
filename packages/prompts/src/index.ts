@@ -2,6 +2,7 @@ export * from "./analysis-prompt";
 export * from "./analysis-v1";
 export * from "./analysis-v2";
 export * from "./chat-prompt";
+export * from "./global-chat";
 export * from "./personas";
 
 export const PROMPT_VERSIONS = {

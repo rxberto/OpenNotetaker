@@ -163,7 +163,7 @@ interface RecordingSource {
 - **Por grabación** (`POST /api/recordings/:id/chat`, prompt `chat.recording.v1`): sistema (instrucciones + perfil de contexto + análisis + transcripción con marcas `[mm:ss S1]`, en caché) + últimos 20 mensajes. Respuesta en streaming de texto plano; las citas `[mm:ss]` se vuelven botones que saltan al minuto.
 - **«Preguntar sobre esto»:** al seleccionar texto del resumen o la transcripción aparece una burbuja; la pregunta viaja con la cita (máx. 1.500 caracteres) y el mensaje se guarda como «Sobre este fragmento…».
 - **Límites:** 20 preguntas/min por usuario, 4.000 caracteres por pregunta, respeta el tope mensual de gasto (402) y cada respuesta apunta su coste en `usage_ledger`. Nunca se registra el contenido.
-- **Global:** `websearch_to_tsquery` sobre las transcripciones y resúmenes → las mejores N grabaciones → fragmentos de ±2 minutos alrededor de cada coincidencia → LLM con la instrucción de citar `{recordingId, t}`. La UI convierte las citas en enlaces que saltan al minuto.
+- **Global** (`POST /api/chat`, prompt `chat.global.v1`): índice de las 20 últimas grabaciones (resumen + tareas abiertas) + `websearch_to_tsquery('spanish')` sobre `transcripts.search` (columna generada, siempre al día) → las 4 mejores → fragmentos de ±2 min alrededor de cada coincidencia (máx. 6.000 caracteres por grabación). Cada grabación lleva una referencia `R1…`; el modelo cita `[R2 12:31]` y la UI lo convierte en un enlace a `/recordings/:id?t=751`, que abre la transcripción en ese minuto. Las fuentes viajan en la cabecera `X-Sources` y se guardan en `messages.citations`.
 - Todo se guarda en `chats` y `messages`.
 
 ## Gastos

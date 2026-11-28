@@ -52,8 +52,8 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { key: "recordings", href: "/", icon: FileAudio },
-  { key: "tasks", href: "/tasks", icon: ListChecks, soon: true },
-  { key: "chat", href: "/chat", icon: MessageSquare, soon: true },
+  { key: "tasks", href: "/tasks", icon: ListChecks },
+  { key: "chat", href: "/chat", icon: MessageSquare },
   { key: "search", href: "/search", icon: Search, soon: true },
   { key: "usage", href: "/usage", icon: Wallet },
 ];

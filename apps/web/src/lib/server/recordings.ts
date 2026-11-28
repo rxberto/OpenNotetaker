@@ -7,7 +7,7 @@ import {
   type AnalysisV1,
   type StoredAnalysis,
 } from "@opennotetaker/prompts";
-import { and, asc, desc, eq, inArray, sum } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sum } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 
 export const ACTIVE_STATUSES: RecordingStatus[] = [
@@ -151,4 +151,52 @@ export async function getRecordingChat(userId: string, recordingId: string) {
     orderBy: asc(schema.messages.createdAt),
     columns: { id: true, role: true, content: true },
   });
+}
+
+/** The user's conversations across all recordings, newest first. */
+export async function listGlobalChats(userId: string, limit = 30) {
+  return getDb().query.chats.findMany({
+    where: and(eq(schema.chats.userId, userId), isNull(schema.chats.recordingId)),
+    orderBy: desc(schema.chats.createdAt),
+    limit,
+    columns: { id: true, title: true, createdAt: true },
+  });
+}
+
+/** One global conversation with its messages (sources included), or null if not the user's. */
+export async function getGlobalChat(userId: string, chatId: string) {
+  const db = getDb();
+  const chat = await db.query.chats.findFirst({
+    where: and(
+      eq(schema.chats.id, chatId),
+      eq(schema.chats.userId, userId),
+      isNull(schema.chats.recordingId),
+    ),
+  });
+  if (!chat) return null;
+  const messages = await db.query.messages.findMany({
+    where: eq(schema.messages.chatId, chat.id),
+    orderBy: asc(schema.messages.createdAt),
+    columns: { id: true, role: true, content: true, citations: true },
+  });
+  return { chat, messages };
+}
+
+/** Every action item of the user, with its recording, for the Tasks page. */
+export async function listAllTasks(userId: string) {
+  return getDb()
+    .select({
+      id: schema.actionItems.id,
+      text: schema.actionItems.text,
+      owner: schema.actionItems.owner,
+      dueDate: schema.actionItems.dueDate,
+      status: schema.actionItems.status,
+      createdAt: schema.actionItems.createdAt,
+      recordingId: schema.recordings.id,
+      recordingTitle: schema.recordings.title,
+    })
+    .from(schema.actionItems)
+    .innerJoin(schema.recordings, eq(schema.recordings.id, schema.actionItems.recordingId))
+    .where(eq(schema.recordings.userId, userId))
+    .orderBy(asc(schema.actionItems.dueDate), desc(schema.actionItems.createdAt));
 }

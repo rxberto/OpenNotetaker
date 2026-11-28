@@ -85,6 +85,7 @@ export async function setActionItemDone(itemId: string, done: boolean) {
     .set({ status: done ? "done" : "open" })
     .where(eq(schema.actionItems.id, itemId));
   revalidatePath(`/recordings/${item[0].recordingId}`);
+  revalidatePath("/tasks");
 }
 
 export async function renameRecording(id: string, title: string) {

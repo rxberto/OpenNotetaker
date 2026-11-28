@@ -193,6 +193,17 @@ try {
   await page.screenshot({ path: `${root}docs/assets/screenshots/recording-chat.png` });
   console.log("✓ docs/assets/screenshots/recording-chat.png");
 
+  // Global chat across recordings + tasks board.
+  sql(`delete from chats where user_id = '${userId}' and recording_id is null`);
+  await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });
+  await page.goto(`${BASE}/chat`, { waitUntil: "networkidle0" });
+  const [suggestion] = await page.$$('xpath/.//button[contains(., "pendiente esta semana")]');
+  await suggestion?.click();
+  await new Promise((r) => setTimeout(r, 3000));
+  await page.screenshot({ path: `${root}docs/assets/screenshots/chat-global.png` });
+  console.log("✓ docs/assets/screenshots/chat-global.png");
+  await shot(`${BASE}/tasks`, "screenshots/tasks.png", { height: 900 });
+
   await shot(`${BASE}/usage`, "screenshots/usage.png", { height: 1100 });
   await shot(`${BASE}/usage`, "screenshots/usage-light.png", { height: 1100, scheme: "light" });
   await shot(`${BASE}/`, "screenshots/home-mobile.png", {

@@ -51,9 +51,16 @@ describe("splitCitations", () => {
   });
 
   it("leaves invalid or non-time brackets as text", () => {
-    expect(splitCitations("[12:75] [nota]")).toEqual([
-      { type: "text", text: "[12:75]" },
-      { type: "text", text: " [nota]" },
+    expect(splitCitations("[12:75] [nota]")).toEqual([{ type: "text", text: "[12:75] [nota]" }]);
+  });
+
+  it("parses cross-recording citations [R2] and [R2 12:31]", () => {
+    expect(splitCitations("Ver [R2 12:31] y [R10].")).toEqual([
+      { type: "text", text: "Ver " },
+      { type: "source", ref: "R2", label: "12:31", seconds: 751 },
+      { type: "text", text: " y " },
+      { type: "source", ref: "R10", label: "", seconds: null },
+      { type: "text", text: "." },
     ]);
   });
 });

@@ -22,7 +22,15 @@ import { currentUserId } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 
-export default async function RecordingPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function RecordingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ t?: string }>;
+}) {
+  const { t: startParam } = await searchParams;
+  const startAt = Number(startParam);
   const userId = await currentUserId();
   if (!userId) redirect("/login");
   const { id } = await params;
@@ -52,7 +60,10 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
   const typeLabel = t(`meetingType.${analysis?.meeting_type ?? "other"}`);
 
   return (
-    <PlayerProvider src={`/api/audio/${recording.id}`}>
+    <PlayerProvider
+      src={`/api/audio/${recording.id}`}
+      startAt={Number.isFinite(startAt) && startAt > 0 ? startAt : undefined}
+    >
       <AutoRefresh active={processing} />
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-16 max-md:pb-28 sm:px-8">
         <header className="flex items-start justify-between gap-4">
@@ -103,6 +114,7 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
         {analysis ? (
           <RecordingWorkspace
             recordingId={recording.id}
+            initialTab={Number.isFinite(startAt) && startAt > 0 ? "transcript" : "summary"}
             taskCount={actionItems.length}
             chat={chat.map((m) => ({ id: m.id, role: m.role, content: m.content }))}
             tabs={{

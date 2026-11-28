@@ -5,22 +5,61 @@ import { ArrowUp, Loader2, Quote, RotateCcw, Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { RichAnswer } from "./rich-answer";
+import { cn } from "@/lib/utils";
+import { type AnswerSource, RichAnswer } from "./rich-answer";
 
-export type ChatMessage = { id: string; role: "user" | "assistant" | "system"; content: string };
+export type ChatMessage = {
+  id: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+  sources?: AnswerSource[];
+};
 
+/** Decodes the X-Sources header (base64url JSON) sent by the global chat. */
+function readSources(res: Response): AnswerSource[] | undefined {
+  const raw = res.headers.get("x-sources");
+  if (!raw) return undefined;
+  try {
+    const bytes = Uint8Array.from(atob(raw.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
+      c.charCodeAt(0),
+    );
+    return JSON.parse(new TextDecoder().decode(bytes)) as AnswerSource[];
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * ChatGPT-style thread. Used for one recording (`/api/recordings/:id/chat`, quotes from
+ * "Ask about this") and for the global chat across recordings (`/api/chat`, cited sources).
+ */
 export function ChatPanel({
-  recordingId,
+  endpoint,
+  ns = "recording.chat",
   initial,
-  quote,
-  onClearQuote,
+  quote = null,
+  onClearQuote = () => {},
+  extraBody,
+  onResponse,
+  onDone,
+  onClear,
+  className,
 }: {
-  recordingId: string;
+  endpoint: string;
+  /** i18n namespace with title, empty, suggestions, placeholder… */
+  ns?: "recording.chat" | "chat";
   initial: ChatMessage[];
-  quote: string | null;
-  onClearQuote: () => void;
+  quote?: string | null;
+  onClearQuote?: () => void;
+  extraBody?: Record<string, unknown>;
+  onResponse?: (res: Response) => void;
+  /** Called once the whole answer has streamed (and is stored). */
+  onDone?: () => void;
+  /** "New conversation". Omit to hide the button. */
+  onClear?: () => Promise<void> | void;
+  className?: string;
 }) {
-  const t = useTranslations("recording.chat");
+  const t = useTranslations(ns);
   const [messages, setMessages] = useState<ChatMessage[]>(
     initial.filter((m) => m.role !== "system"),
   );
@@ -51,10 +90,10 @@ export function ChatPanel({
     onClearQuote();
     setBusy(true);
     try {
-      const res = await fetch(`/api/recordings/${recordingId}/chat`, {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message: question, quote: sentQuote }),
+        body: JSON.stringify({ ...extraBody, message: question, quote: sentQuote }),
       });
       if (!res.ok || !res.body) {
         const { error } = (await res.json().catch(() => ({}))) as { error?: string };
@@ -62,6 +101,9 @@ export function ChatPanel({
         toast.error(t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.error"));
         return;
       }
+      onResponse?.(res);
+      const sources = readSources(res);
+      if (sources) setMessages((m) => m.map((x) => (x.id === assistantId ? { ...x, sources } : x)));
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       for (;;) {
@@ -72,6 +114,7 @@ export function ChatPanel({
           m.map((x) => (x.id === assistantId ? { ...x, content: x.content + chunk } : x)),
         );
       }
+      onDone?.();
     } catch {
       toast.error(t("errors.error"));
     } finally {
@@ -82,16 +125,16 @@ export function ChatPanel({
   const suggestions = t.raw("suggestions") as string[];
 
   return (
-    <div className="flex min-h-[60vh] flex-col rounded-2xl border bg-card">
+    <div className={cn("flex min-h-[60vh] flex-col rounded-2xl border bg-card", className)}>
       <div className="flex items-center justify-between gap-2 border-b px-5 py-3">
         <p className="flex items-center gap-2 text-sm font-medium">
           <Sparkles className="size-4" /> {t("title")}
         </p>
-        {messages.length > 0 && (
+        {onClear && messages.length > 0 && (
           <button
             type="button"
             onClick={async () => {
-              await fetch(`/api/recordings/${recordingId}/chat`, { method: "DELETE" });
+              await onClear();
               setMessages([]);
             }}
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
@@ -139,7 +182,7 @@ export function ChatPanel({
             return (
               <div key={m.id} className="max-w-[92%]">
                 {m.content ? (
-                  <RichAnswer text={m.content} />
+                  <RichAnswer text={m.content} sources={m.sources} />
                 ) : (
                   <Loader2 className="size-4 animate-spin text-muted-foreground" />
                 )}
