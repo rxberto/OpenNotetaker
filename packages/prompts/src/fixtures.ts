@@ -7,7 +7,7 @@ import type { AnalysisV2 } from "./analysis-v2";
  */
 export const SAMPLE_DURATION_S = 3128;
 
-export const sampleSegments: TranscriptSegment[] = [
+const rawSegments: TranscriptSegment[] = [
   {
     start: 2,
     end: 9,
@@ -93,6 +93,12 @@ export const sampleSegments: TranscriptSegment[] = [
     text: "Pues quedamos así. Piloto de tres semanas con dos departamentos. Gracias a los dos.",
   },
 ];
+
+/** Realistic segment lengths: ~2.6 words per second (≈155 words/min). */
+export const sampleSegments: TranscriptSegment[] = rawSegments.map((s) => ({
+  ...s,
+  end: Math.round((s.start + Math.max(1.5, s.text.split(/\s+/).length / 2.6)) * 10) / 10,
+}));
 
 export const sampleAnalysis: AnalysisV2 = {
   title: "Reunión semanal con Acme",

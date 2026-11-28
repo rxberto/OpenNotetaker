@@ -1,4 +1,4 @@
-import { speakerStats, type TimedSegment } from "@opennotetaker/audio";
+import { conversationDynamics, speakerStats, type TimedSegment } from "@opennotetaker/audio";
 import type { RecordingStatus } from "@opennotetaker/core";
 import { schema } from "@opennotetaker/db";
 import {
@@ -62,7 +62,13 @@ export async function analyzeStep(ctx: PipelineContext, recordingId: string) {
 
   const segments = transcript.segments as TimedSegment[];
   const durationS = recording.durationS ?? segments.at(-1)?.end ?? 0;
-  const stats = speakerStats(segments, durationS);
+  const stats = {
+    ...speakerStats(segments, durationS),
+    dynamics: conversationDynamics(
+      segments,
+      recording.language ?? settings?.analysisLanguage ?? "es",
+    ),
+  };
   const analysisInput = {
     segments,
     recordedAt: recording.recordedAt ?? recording.createdAt,

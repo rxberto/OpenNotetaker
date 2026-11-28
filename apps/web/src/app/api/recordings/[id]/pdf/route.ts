@@ -1,3 +1,4 @@
+import { conversationDynamics } from "@opennotetaker/audio";
 import { loadWebEnv } from "@opennotetaker/config";
 import { getTranslations } from "next-intl/server";
 import { buildSpeakers } from "@/components/recording/speakers";
@@ -41,6 +42,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       generatedAt: formatDay(new Date(), tz),
       analysis,
       stats,
+      dynamics:
+        stats?.dynamics ??
+        (segments.length > 0
+          ? conversationDynamics(segments, recording.language ?? analysis?.language ?? "es")
+          : null),
       segments,
       speakers,
       tasks: actionItems.map((a) => ({

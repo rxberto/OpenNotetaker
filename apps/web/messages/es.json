@@ -201,7 +201,26 @@
       "reanalyze": "Actualizar análisis",
       "queued": "En cola…"
     },
-    "downloadPdf": "Descargar PDF"
+    "downloadPdf": "Descargar PDF",
+    "dynamics": {
+      "title": "Cómo se habló",
+      "summary": "{overlaps, plural, =0 {Sin solapamientos} one {# solapamiento} other {# solapamientos}} · {silences, plural, =0 {sin silencios largos} one {# silencio largo} other {# silencios largos}}",
+      "pace": "Ritmo",
+      "wpm": "{wpm} pal./min",
+      "paceLabel": {
+        "slow": "pausado",
+        "normal": "normal",
+        "fast": "rápido"
+      },
+      "response": "Tarda en responder",
+      "seconds": "{s} s",
+      "interruptions": "Interrumpe / es interrumpido",
+      "interruptionsValue": "{made} / {received}",
+      "monologue": "Intervención más larga",
+      "questions": "Preguntas",
+      "fillers": "Muletillas",
+      "disclaimer": "Métricas objetivas calculadas a partir de los tiempos y el texto. No interpretan emociones ni estados de ánimo."
+    }
   },
   "settings": {
     "title": "Ajustes",
@@ -254,7 +273,15 @@
     "transcript": "Transcripción",
     "noDate": "Sin fecha",
     "unassigned": "Sin asignar",
-    "done": "Hecha"
+    "done": "Hecha",
+    "dynamics": "Cómo se habló",
+    "dynamicsPace": "Ritmo",
+    "dynamicsResponse": "Responde en",
+    "dynamicsInterruptions": "Interrumpe / recibe",
+    "dynamicsMonologue": "Más larga",
+    "dynamicsQuestions": "Preguntas",
+    "dynamicsFillers": "Muletillas",
+    "dynamicsNote": "Métricas objetivas a partir de tiempos y texto; no interpretan emociones."
   },
   "profile": {
     "welcomeTitle": "Cuéntame un poco sobre ti",

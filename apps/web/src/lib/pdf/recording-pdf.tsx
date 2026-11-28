@@ -1,4 +1,4 @@
-import type { SpeakerStats, TimedSegment } from "@opennotetaker/audio";
+import type { ConversationDynamics, SpeakerStats, TimedSegment } from "@opennotetaker/audio";
 import type { InsightBlock, StoredAnalysis } from "@opennotetaker/prompts";
 import { Document, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import { formatClock, formatIsoDate } from "@/lib/format";
@@ -100,6 +100,15 @@ const s = StyleSheet.create({
     marginRight: 4,
   },
   bar: { height: 6, borderRadius: 3, backgroundColor: C.soft, marginTop: 3 },
+  th: { fontSize: 8, color: C.muted, flex: 1 },
+  td: { fontSize: 9, flex: 1 },
+  tr: {
+    flexDirection: "row",
+    gap: 6,
+    paddingVertical: 5,
+    borderBottomWidth: 1,
+    borderBottomColor: C.line,
+  },
   turn: { flexDirection: "row", gap: 10, marginBottom: 8 },
   turnSide: { width: 82 },
   speaker: { fontSize: 9, fontWeight: 600 },
@@ -119,6 +128,14 @@ export interface PdfLabels {
   talkTime: string;
   topics: string;
   transcript: string;
+  dynamics: string;
+  dynamicsPace: string;
+  dynamicsResponse: string;
+  dynamicsInterruptions: string;
+  dynamicsMonologue: string;
+  dynamicsQuestions: string;
+  dynamicsFillers: string;
+  dynamicsNote: string;
   noDate: string;
   unassigned: string;
   done: string;
@@ -132,6 +149,7 @@ export interface PdfData {
   generatedAt: string;
   analysis: StoredAnalysis | null;
   stats: SpeakerStats | null;
+  dynamics: ConversationDynamics | null;
   segments: TimedSegment[];
   speakers: Record<string, { name: string; colorIndex: number }>;
   tasks: { text: string; owner: string | null; dueDate: string | null; done: boolean }[];
@@ -383,6 +401,43 @@ export function RecordingPdf({ data, labels }: { data: PdfData; labels: PdfLabel
                     </View>
                   </View>
                 ))}
+              </View>
+            ) : null}
+
+            {data.dynamics && data.dynamics.speakers.length > 0 ? (
+              <View wrap={false}>
+                <Text style={s.h2} minPresenceAhead={60}>
+                  {labels.dynamics}
+                </Text>
+                <View style={s.tr}>
+                  <Text style={[s.th, { flex: 1.4 }]} />
+                  <Text style={s.th}>{labels.dynamicsPace}</Text>
+                  <Text style={s.th}>{labels.dynamicsResponse}</Text>
+                  <Text style={s.th}>{labels.dynamicsInterruptions}</Text>
+                  <Text style={s.th}>{labels.dynamicsMonologue}</Text>
+                  <Text style={s.th}>{labels.dynamicsQuestions}</Text>
+                  <Text style={s.th}>{labels.dynamicsFillers}</Text>
+                </View>
+                {data.dynamics.speakers.map((d) => (
+                  <View key={d.speaker} style={s.tr}>
+                    <Text style={[s.td, { flex: 1.4, fontWeight: 600, color: colorOf(d.speaker) }]}>
+                      {data.speakers[d.speaker]?.name ?? d.speaker}
+                    </Text>
+                    <Text style={s.td}>{d.wpm} p/min</Text>
+                    <Text style={s.td}>
+                      {d.medianResponseS == null ? "—" : `${d.medianResponseS} s`}
+                    </Text>
+                    <Text style={s.td}>
+                      {d.interruptionsMade} / {d.interruptionsReceived}
+                    </Text>
+                    <Text style={s.td}>{d.longestMonologueS} s</Text>
+                    <Text style={s.td}>{d.questions}</Text>
+                    <Text style={s.td}>{d.fillers}</Text>
+                  </View>
+                ))}
+                <Text style={[s.mutedText, { fontSize: 7.5, marginTop: 4 }]}>
+                  {labels.dynamicsNote}
+                </Text>
               </View>
             ) : null}
 

@@ -1,3 +1,4 @@
+import { conversationDynamics } from "@opennotetaker/audio";
 import { loadWebEnv } from "@opennotetaker/config";
 import { Clock3, Euro, Sparkles, Users } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
@@ -37,6 +38,12 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
   const speakers = Object.fromEntries(
     buildSpeakers([...new Set(segments.map((s) => s.speaker))], analysis),
   );
+  // Older analyses predate dynamics: compute them on the fly (pure and cheap).
+  const dynamics =
+    stats?.dynamics ??
+    (segments.length > 0
+      ? conversationDynamics(segments, recording.language ?? analysis?.language ?? "es")
+      : null);
   const people = new Set(Object.values(speakers).map((s) => s.name)).size;
   const dateLabel = formatDateTime(recording.recordedAt, tz);
   const typeLabel = t(`meetingType.${analysis?.meeting_type ?? "other"}`);
@@ -145,7 +152,12 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
               <TranscriptView segments={segments} speakers={speakers} />
             </TabsContent>
             <TabsContent value="analytics">
-              <AnalyticsView analysis={analysis} stats={stats} speakers={speakers} />
+              <AnalyticsView
+                analysis={analysis}
+                stats={stats}
+                speakers={speakers}
+                dynamics={dynamics}
+              />
             </TabsContent>
           </Tabs>
         ) : segments.length > 0 ? (

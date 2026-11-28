@@ -1,8 +1,9 @@
-import type { SpeakerStats } from "@opennotetaker/audio";
+import type { ConversationDynamics, SpeakerStats } from "@opennotetaker/audio";
 import type { StoredAnalysis as AnalysisV1 } from "@opennotetaker/prompts";
 import { useTranslations } from "next-intl";
 import { formatClock, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { DynamicsView } from "./dynamics-view";
 import { Timestamp } from "./player";
 import type { SpeakerInfo } from "./speakers";
 
@@ -10,10 +11,12 @@ export function AnalyticsView({
   analysis,
   stats,
   speakers,
+  dynamics,
 }: {
   analysis: AnalysisV1;
   stats: SpeakerStats | null;
   speakers: Record<string, SpeakerInfo>;
+  dynamics: ConversationDynamics | null;
 }) {
   const t = useTranslations("recording.analytics");
   const duration = stats?.durationS ?? 0;
@@ -33,6 +36,10 @@ export function AnalyticsView({
           </div>
         ))}
       </div>
+
+      {dynamics && dynamics.speakers.length > 0 && (
+        <DynamicsView dynamics={dynamics} speakers={speakers} />
+      )}
 
       <section className="rounded-2xl border bg-card p-5">
         <h3 className="font-medium">{t("talkTime")}</h3>

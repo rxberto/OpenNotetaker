@@ -70,6 +70,8 @@ export interface SpeakerStats {
   durationS: number;
   speakers: SpeakerStat[];
   turns: number;
+  /** Objective conversation dynamics (analyses created before it was added don't have it). */
+  dynamics?: import("./dynamics").ConversationDynamics;
 }
 
 /** Talk time and turns per speaker, computed locally (never by the LLM). */

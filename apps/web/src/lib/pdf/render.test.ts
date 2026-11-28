@@ -1,4 +1,4 @@
-import { speakerStats } from "@opennotetaker/audio";
+import { conversationDynamics, speakerStats } from "@opennotetaker/audio";
 import { SAMPLE_DURATION_S, sampleAnalysis, sampleSegments } from "@opennotetaker/prompts/fixtures";
 import { describe, expect, it } from "vitest";
 import { pdfFileName, renderRecordingPdf } from "./render";
@@ -16,6 +16,14 @@ const labels = {
   talkTime: "Tiempo de habla",
   topics: "Temas",
   transcript: "Transcripción",
+  dynamics: "Cómo se habló",
+  dynamicsPace: "Ritmo",
+  dynamicsResponse: "Responde en",
+  dynamicsInterruptions: "Interrumpe / recibe",
+  dynamicsMonologue: "Más larga",
+  dynamicsQuestions: "Preguntas",
+  dynamicsFillers: "Muletillas",
+  dynamicsNote: "Métricas objetivas.",
   noDate: "Sin fecha",
   unassigned: "Sin asignar",
   done: "Hecha",
@@ -32,6 +40,7 @@ describe("renderRecordingPdf", () => {
         generatedAt: "28 nov 2026",
         analysis: sampleAnalysis,
         stats: speakerStats(sampleSegments, SAMPLE_DURATION_S),
+        dynamics: conversationDynamics(sampleSegments),
         segments: sampleSegments,
         speakers: {
           S1: { name: "Yo", colorIndex: 0 },
