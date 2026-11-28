@@ -92,6 +92,8 @@ Una tarea está terminada cuando:
 2. Hay tests de la lógica nueva (los adaptadores, con fixtures grabados; nada de llamadas reales a APIs en CI).
 3. Las migraciones están generadas y commiteadas.
 4. Los docs afectados (`ARCHITECTURE`, `DEPLOY`, `.env.example`) están actualizados.
+
+Al **cerrar cada fase**, además: el README es el escaparate del proyecto y debe ser espectacular. Actualiza `README.md` (inglés) y `README.es.md` (español) a la vez: estado del roadmap, features, capturas reales de la UI en `docs/assets/` (cómo regenerarlas: `docs/assets/README.md`) y sustituye las imágenes "concept" por capturas reales cuando la feature exista. Una imagen conceptual siempre se etiqueta como tal.
 5. No hay secretos en el diff.
 
 ## Cómo trabajar

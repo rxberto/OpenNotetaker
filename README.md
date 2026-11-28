@@ -1,92 +1,285 @@
+<div align="center">
+
+**English** · [Español](README.es.md)
+
+<img src="docs/assets/hero.png" alt="OpenNotetaker: your meetings, transcribed, summarized and searchable, on your own server" width="100%">
+
+<sub><i>The screen in the banner is a design concept of the recording view (Phase 1). See the <a href="#-screenshots">real screenshots</a> below.</i></sub>
+
 # OpenNotetaker
 
-**Self-hosted AI meeting notes. Bring your own recorder, your own keys, your own server.**
+### The open-source, self-hosted AI notetaker. No subscription.
 
-> 🚧 **Status: early development.** The design and roadmap are ready ([docs/PLAN.md](docs/PLAN.md)); the code is being built. Star/watch the repo to follow along, and contributions are welcome.
+Turn any recording (from a Plaud device, your phone or any audio file) into a transcript with speakers,<br>
+a summary, action items, deadlines and a chat that answers questions about **all** your meetings.
 
-> OpenNotetaker is an independent open-source project. It is **not affiliated with, endorsed by or sponsored by Plaud Inc.** "Plaud" is a trademark of its owner and is used here only to describe compatibility.
+[![CI](https://github.com/rxberto/OpenNotetaker/actions/workflows/ci.yml/badge.svg)](https://github.com/rxberto/OpenNotetaker/actions/workflows/ci.yml)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![Self-hosted](https://img.shields.io/badge/self--hosted-docker%20compose-2496ED?logo=docker&logoColor=white)](docs/DEPLOY.md)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)](https://nextjs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](tsconfig.base.json)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-OpenNotetaker turns recordings (from a Plaud device, your phone, or any audio file) into:
+[**Quick start**](#-quick-start) · [**Features**](#-features) · [**How it works**](#-how-it-works) · [**Costs**](#-what-does-it-cost) · [**Roadmap**](#-roadmap) · [**FAQ**](#-faq)
 
-- Accurate transcripts with speakers and timestamps
-- Summaries, decisions, action items and deadlines
-- A visual infographic and conversation analytics (talk time, topics, sentiment)
-- A chat to ask questions about one meeting — or across all of them
-- Audio archived in **your** Google Drive (or local disk / S3)
+</div>
 
-Everything runs on your own server. No subscription. You only pay the AI providers for what you use (typically **< €0.50 per hour of audio**), or nothing at all if you stay inside their free monthly allowances.
+---
 
-## How it works
+> [!IMPORTANT]
+> **Status: early development (Phase 0 of 5 done ✅).** The foundation is working: monorepo, database, Google login, job queue, Docker images and the app shell. **Audio upload, transcription and analysis arrive in Phase 1.** ⭐ Star the repo to follow progress. Contributions are welcome.
 
+## 🤔 Why OpenNotetaker?
+
+AI voice recorders are great hardware, but the software behind them usually means **a monthly subscription, minute caps and your conversations on someone else's servers**. OpenNotetaker is the software half, open source, running on **your** server:
+
+|                  | Typical AI recorder subscription            | **OpenNotetaker**                                                                                 |
+| ---------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 💸 Price         | Monthly or yearly fee, on top of the device | **Free software.** You pay the AI provider only for what you use (≈ €1–3/month for 10 h of audio) |
+| ⏱️ Limits        | Minutes per month depending on your plan    | **No caps**, only your provider's spending limit                                                  |
+| 🔐 Your data     | Stored in the vendor's cloud                | **Your Postgres, your Drive.** No telemetry, no accounts with us                                  |
+| 🧠 AI models     | Whatever the vendor picked                  | **Your choice.** Mistral Voxtral + Claude by default; providers are pluggable                     |
+| 🔎 Search & chat | Per recording, if at all                    | **Across all your meetings**, with citations to the exact minute                                  |
+| 🧩 Extensible    | Closed                                      | **AGPL open source.** Add providers, templates and integrations                                   |
+
+## ✨ Features
+
+|     | Feature                                                                                                                  | Status         |
+| --- | ------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| 🎙️  | **Any audio source**: web upload, iOS Shortcut (share from the Plaud app or Voice Memos), API token                      | Phase 1        |
+| 📝  | **Transcription with speakers and timestamps** (Mistral Voxtral by default), long audio chunked automatically            | Phase 1        |
+| 🧠  | **Structured analysis**: TL;DR, decisions, action items with owner and due date, deadlines, commitments, people, amounts | Phase 1        |
+| 📊  | **Infographic + analytics**: talk time per speaker, topics timeline, key figures (rendered from JSON, never LLM HTML)    | Phase 1        |
+| 🔄  | **Automatic import from Plaud cloud**: record, sync, done                                                                | Phase 2        |
+| 💬  | **Chat per meeting and across all meetings**, with clickable `[mm:ss]` citations                                         | Phase 3        |
+| 📁  | **Google Drive archive**, Google Calendar deadlines (only with your confirmation), web push                              | Phase 4        |
+| 📱  | **Installable PWA** for iPhone/Android, dark UI inspired by the AI apps you already use                                  | ✅ Shell ready |
+| 🔐  | **Google login + allow-list**, encrypted tokens, strict headers, no content in logs                                      | ✅ Done        |
+| 💰  | **Cost ledger**: see what each recording cost you                                                                        | Phase 1        |
+
+## 📸 Screenshots
+
+**Real screenshots** of the current build (Phase 0). The UI is in Spanish for now; English arrives in Phase 5.
+
+<table>
+  <tr>
+    <td width="72%"><img src="docs/assets/screenshots/home.png" alt="Home: sidebar, greeting, upload composer and suggestion cards"></td>
+    <td width="28%"><img src="docs/assets/screenshots/home-mobile.png" alt="Home on mobile"></td>
+  </tr>
+  <tr>
+    <td><sub>Home: ChatGPT-style sidebar, greeting in your time zone, upload composer</sub></td>
+    <td><sub>Mobile / installed PWA</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>Login screen</b></summary>
+<br>
+<img src="docs/assets/screenshots/login.png" alt="Login with Google">
+</details>
+
+### 🎨 Coming next: design concepts
+
+> [!NOTE]
+> These are **design concepts** of screens that do not exist yet, built with the same design system. They will be replaced with real screenshots as each phase ships.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/concepts/recording.png" alt="Concept: recording view with summary, tasks, talk time and topics"></td>
+    <td width="50%"><img src="docs/assets/concepts/chat.png" alt="Concept: chat across all meetings with citations"></td>
+  </tr>
+  <tr>
+    <td><sub><b>Recording view</b> (Phase 1): player, TL;DR, tasks with owners and dates, talk time, topics</sub></td>
+    <td><sub><b>Chat across meetings</b> (Phase 3): "What did I promise Laura in October?" answered with citations</sub></td>
+  </tr>
+</table>
+
+## 🧭 How it works
+
+```mermaid
+flowchart LR
+    subgraph IN["🎙️ Audio in"]
+        P["Plaud device<br/>→ Plaud cloud"]
+        S["iOS Shortcut<br/>(share sheet)"]
+        U["Web upload<br/>(drag & drop)"]
+    end
+
+    subgraph SRV["🖥️ Your server · docker compose"]
+        W["Worker<br/>pg-boss queue · ffmpeg"]
+        DB[("Postgres<br/>transcripts · analyses · chats")]
+        WEB["Web app<br/>Next.js PWA"]
+    end
+
+    subgraph AI["🤖 Your AI keys"]
+        STT["Transcription<br/>Mistral Voxtral"]
+        LLM["Analysis & chat<br/>Claude"]
+    end
+
+    ST[("📁 Your storage<br/>Drive · disk · S3")]
+
+    P --> W
+    S --> WEB
+    U --> WEB
+    WEB --> DB
+    W <--> DB
+    W --> STT
+    W --> LLM
+    W --> ST
+    WEB --> YOU(("📱 You"))
 ```
-Recorder ─► Plaud cloud / iOS Shortcut / Web upload
-                    │
-                    ▼
-            ┌───────────────┐
-            │  OpenNotetaker worker  │  detects new audio, normalizes it (ffmpeg)
-            └───────┬───────┘
-                    ├─► Transcription provider (Mistral Voxtral by default)
-                    ├─► LLM provider (Anthropic Claude by default) → structured analysis
-                    ├─► Storage (Google Drive / local / S3)
-                    └─► Postgres (transcripts, analyses, chats)
-                                  │
-                                  ▼
-                        OpenNotetaker web (Next.js PWA)
+
+Every recording moves through an **idempotent pipeline**: each step can be retried without paying twice or duplicating data. If your provider quota runs out, the recording waits in `quota_blocked` and resumes when it resets.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> discovered
+    discovered --> downloading
+    downloading --> stored
+    stored --> transcribing
+    transcribing --> transcribed
+    transcribed --> analyzing
+    analyzing --> done
+    done --> analyzing: new prompt version
+    transcribing --> quota_blocked: 402 / quota
+    quota_blocked --> transcribing: quota resets
+    analyzing --> failed: fatal error
+    failed --> analyzing: retry
 ```
 
-## Features (roadmap)
+## 💶 What does it cost?
 
-| Status   | Feature                                                           |
-| -------- | ----------------------------------------------------------------- |
-| 🟡 MVP   | Upload audio (web, iOS Shortcut, API token)                       |
-| 🟡 MVP   | Transcription with diarization (Mistral Voxtral)                  |
-| 🟡 MVP   | Analysis: summary, action items, deadlines, people, topics        |
-| 🟡 MVP   | Infographic rendered from structured data (no LLM-generated HTML) |
-| ⚪ Next  | Automatic import from Plaud cloud                                 |
-| ⚪ Next  | Chat per recording + global search across meetings                |
-| ⚪ Next  | Google Drive archive, Google Calendar for deadlines, web push     |
-| ⚪ Later | Local Whisper provider (fully offline), multi-user, vector search |
+OpenNotetaker is free. You only pay the AI providers you choose, directly, at their API prices. Estimate for **~10 hours of audio per month**:
 
-## Quick start (self-host)
+| Item                                                     | Cost                                                                                 |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Server                                                   | €0 extra if you already have one (2 vCPU / 2–4 GB is plenty; no local AI by default) |
+| Transcription (Mistral Voxtral, ≈ €0.17/h)               | ≈ €1.70, often covered by Mistral's included monthly allowance                       |
+| Analysis + chat (Claude, ≈ €0.05–0.15 per hour of audio) | ≈ €1–3                                                                               |
+| **Total**                                                | **≈ €1–3 / month**                                                                   |
+
+Set a spending cap in each provider's console and OpenNotetaker can never surprise you. Each recording's cost is recorded in the app.
+
+## 🚀 Quick start
+
+**You need:** a Linux server (or your computer) with Docker, a [Mistral API key](https://console.mistral.ai), an [Anthropic API key](https://console.anthropic.com) and a Google OAuth client for login.
 
 ```bash
 git clone https://github.com/rxberto/OpenNotetaker.git opennotetaker && cd opennotetaker
-cp .env.example .env        # fill in your keys
+cp .env.example .env        # fill in your keys (each variable is documented inside)
 docker compose up -d --build
 ```
 
-Full guide: [docs/DEPLOY.md](docs/DEPLOY.md).
+Open `http://localhost:3100` (or put it behind your reverse proxy) and sign in with Google. The database migrates itself on first boot.
 
-## Bring your own everything
+📖 **Full guide:** [docs/DEPLOY.md](docs/DEPLOY.md). It covers the server, Google Cloud, Nginx/Caddy/Traefik, HTTPS, the iOS Shortcut, installing the PWA, backups and updates.
 
-OpenNotetaker is **only the code**. There is no hosted service, no account with us and no shared keys. Each person who uses it brings:
+<details>
+<summary><b>🔑 Generate the secrets</b></summary>
 
-- **Their own server** (any VPS or home server with Docker)
-- **Their own transcription key** (Mistral by default) — billed by the provider to them
-- **Their own LLM key** (Anthropic Claude by default) — billed by the provider to them
-- **Their own storage** (their Google Drive, local disk or S3)
+```bash
+openssl rand -base64 32   # APP_ENCRYPTION_KEY (encrypts OAuth tokens at rest)
+openssl rand -base64 32   # AUTH_SECRET
+openssl rand -hex 24      # POSTGRES_PASSWORD (also put it inside DATABASE_URL)
+```
+</details>
 
-Your recordings never touch the OpenNotetaker maintainers' infrastructure.
+## 🧳 Bring your own everything
 
-## Requirements
+OpenNotetaker is **only the code**. There is no hosted service, no account with us and no shared keys.
 
-- A Linux server with Docker (2 vCPU / 2 GB RAM is plenty; OpenNotetaker does not run AI models locally by default)
-- A Mistral API key (transcription) and an Anthropic API key (analysis) — providers are pluggable
-- Optional: a Google Cloud OAuth client (login, Drive, Calendar)
+- 🖥️ **Your server**: any VPS or home server with Docker. Postgres is never exposed outside Docker.
+- 🗝️ **Your keys**: Mistral and Anthropic bill you directly. Swap providers behind clean interfaces.
+- 📁 **Your storage**: your Google Drive, local disk or S3.
+- 🙈 **Zero telemetry**: your recordings never touch the maintainers' infrastructure.
 
-## Privacy
+## 🔒 Privacy & security
 
-Your recordings contain other people's voices. Read [docs/PRIVACY.md](docs/PRIVACY.md) before recording anyone. OpenNotetaker sends no telemetry.
+- **No content in logs, ever.** Only IDs, durations, statuses and costs. Content fields are also redacted automatically.
+- **Secrets encrypted at rest** (AES-256-GCM). Login restricted to an email allow-list.
+- **LLM output is never rendered as HTML.** The infographic is drawn by our own components from validated JSON.
+- **Nothing with external effects happens by default.** Calendar events and deleting audio from Plaud need your explicit confirmation.
+- Recording other people has legal implications. Read [docs/PRIVACY.md](docs/PRIVACY.md) (GDPR notes included).
 
-## Docs
+Found a vulnerability? See [SECURITY.md](SECURITY.md).
 
-- [docs/PLAN.md](docs/PLAN.md) — roadmap and phases
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — components, data model, pipeline
-- [docs/DEPLOY.md](docs/DEPLOY.md) — deployment
-- [docs/PROMPTS.md](docs/PROMPTS.md) — analysis schema and prompts
-- [docs/PRIVACY.md](docs/PRIVACY.md) — privacy and GDPR notes
-- [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md)
+## 📍 Roadmap
 
-## License
+| Phase                 | What you get                                                                                                                        | Status  |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| **0 · Foundation**    | Monorepo, DB schema, Google login, job queue, Docker, CI, app shell                                                                 | ✅ Done |
+| **1 · Core pipeline** | Upload → transcription → analysis → recording view + infographic + costs                                                            | 🚧 Next |
+| **2 · Plaud import**  | Automatic import from Plaud cloud (iOS Shortcut as plan B)                                                                          | ⏳      |
+| **3 · Chat & search** | Chat per recording and across all meetings, full-text search, citations                                                             | ⏳      |
+| **4 · Integrations**  | Google Drive archive, Calendar, web push, Telegram, nightly backups                                                                 | ⏳      |
+| **5 · Launch**        | English UI, installer, GHCR images (amd64 + arm64), docs and demo                                                                   | ⏳      |
+| **Later**             | Local Whisper (100% offline), more providers (Groq, OpenAI-compatible, Ollama), multi-user, semantic search, Notion/Obsidian export | 💡      |
 
-[AGPL-3.0](LICENSE). You can use, modify and self-host OpenNotetaker freely. If you offer a modified version as a network service, you must publish your changes.
+Details: [docs/PLAN.md](docs/PLAN.md).
+
+## 🛠️ Tech stack
+
+| Layer        | Tech                                                                                |
+| ------------ | ----------------------------------------------------------------------------------- |
+| Web          | Next.js 16 (App Router, RSC) · React 19 · Tailwind v4 · shadcn/ui · next-intl · PWA |
+| Auth         | Auth.js v5 (Google) + email allow-list                                              |
+| Worker       | Node 22 · pg-boss (queue on Postgres, no Redis) · ffmpeg                            |
+| Data         | Postgres 16 · Drizzle ORM · `tsvector` full-text search                             |
+| AI (default) | Mistral Voxtral (speech-to-text) · Anthropic Claude (analysis & chat)               |
+| Quality      | TypeScript strict · Zod at every boundary · Biome · Vitest · GitHub Actions         |
+
+Architecture deep dive: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Prompts and analysis schema: [docs/PROMPTS.md](docs/PROMPTS.md).
+
+## 🧑‍💻 Development
+
+```bash
+corepack enable                 # pnpm
+pnpm install
+cp .env.example .env            # DATABASE_URL=postgres://ont:ont@localhost:5432/opennotetaker
+pnpm db:up && pnpm db:migrate   # Postgres in Docker
+pnpm dev                        # web on http://localhost:3000 + worker
+pnpm lint && pnpm typecheck && pnpm test
+```
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and [CLAUDE.md](CLAUDE.md) (the project's ground rules). Good first contributions: new transcription providers, translations, analysis templates, deployment guides.
+
+## ❓ FAQ
+
+<details>
+<summary><b>Do I need a Plaud device?</b></summary>
+
+No. Any audio file works: phone voice memos, a Zoom export, any recorder. Plaud is supported because many people already own one and want to keep using it without the subscription.
+</details>
+
+<details>
+<summary><b>Is this affiliated with Plaud?</b></summary>
+
+No. OpenNotetaker is an independent open-source project, **not affiliated with, endorsed by or sponsored by Plaud Inc.** "Plaud" is a trademark of its owner and is only used to describe compatibility.
+</details>
+
+<details>
+<summary><b>Can it run 100% offline?</b></summary>
+
+Not yet. Transcription and analysis use cloud APIs by default because they are cheap and accurate. A local Whisper provider and local LLMs (Ollama) are on the roadmap. The provider interfaces are already in place.
+</details>
+
+<details>
+<summary><b>Which languages does it support?</b></summary>
+
+Transcription and analysis work in many languages (Voxtral and Claude are multilingual). The UI is in Spanish today, and English is coming in Phase 5. Translations are welcome.
+</details>
+
+<details>
+<summary><b>Can my team use it?</b></summary>
+
+Today it is designed for one person (or a few allow-listed accounts) per instance. Multi-user workspaces are on the roadmap.
+</details>
+
+## 📄 License
+
+[AGPL-3.0](LICENSE). Use, modify and self-host it freely. If you offer a modified version as a network service, you must publish your changes.
+
+<div align="center">
+<br>
+<sub>Built in the open. If OpenNotetaker saves you a subscription, consider giving it a ⭐</sub>
+</div>

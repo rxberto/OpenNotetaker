@@ -34,7 +34,11 @@
   },
   "overrides": [
     {
-      "includes": ["apps/web/src/components/ui/**", "apps/web/src/hooks/**"],
+      "includes": [
+        "apps/web/src/components/ui/**",
+        "apps/web/src/hooks/**",
+        "docs/assets/concepts/**"
+      ],
       "linter": {
         "enabled": false
       }

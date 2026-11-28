@@ -16,11 +16,13 @@
     "test": "vitest run",
     "db:up": "docker compose -f docker-compose.dev.yml up -d db",
     "db:generate": "pnpm --filter @opennotetaker/db generate",
-    "db:migrate": "pnpm --filter @opennotetaker/db migrate"
+    "db:migrate": "pnpm --filter @opennotetaker/db migrate",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "@types/node": "^22.20.7",
+    "puppeteer-core": "^24.43.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }

@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+<style type="text/tailwindcss">@theme { --color-bg:#0b0b0b; --color-line:#262626; --color-fg:#f5f5f5; --color-mut:#a3a3a3; --font-sans: Geist, ui-sans-serif, system-ui; }</style>
+</head>
+<!-- README banner: tagline + the recording concept in a browser frame. -->
+<body class="m-0 h-[640px] w-[1280px] overflow-hidden bg-bg font-sans text-fg antialiased">
+  <div class="relative flex h-full items-center gap-12 px-16">
+    <div class="pointer-events-none absolute -left-40 -top-40 size-[520px] rounded-full bg-sky-500/20 blur-[120px]"></div>
+    <div class="pointer-events-none absolute -bottom-52 right-10 size-[520px] rounded-full bg-violet-500/20 blur-[120px]"></div>
+    <div class="relative w-[430px] shrink-0">
+      <span class="flex size-14 items-center justify-center rounded-2xl border border-line bg-white/[.04]">
+        <svg viewBox="0 0 24 24" class="size-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3"/></svg>
+      </span>
+      <h1 class="mt-6 text-[56px] font-semibold leading-none tracking-tight">OpenNotetaker</h1>
+      <p class="mt-5 text-2xl leading-snug text-fg/90">Your meetings, transcribed, summarized and searchable, <span class="text-mut">on your own server.</span></p>
+      <div class="mt-8 flex flex-wrap gap-2 text-sm">
+        <span class="rounded-full border border-line bg-white/[.04] px-3 py-1.5">No subscription</span>
+        <span class="rounded-full border border-line bg-white/[.04] px-3 py-1.5">Self-hosted</span>
+        <span class="rounded-full border border-line bg-white/[.04] px-3 py-1.5">Open source · AGPL</span>
+        <span class="rounded-full border border-line bg-white/[.04] px-3 py-1.5">Works with Plaud</span>
+      </div>
+    </div>
+    <div class="relative flex-1 overflow-hidden rounded-2xl border border-line bg-[#111] shadow-2xl shadow-black">
+      <div class="flex items-center gap-1.5 border-b border-line px-4 py-3">
+        <span class="size-3 rounded-full bg-white/15"></span><span class="size-3 rounded-full bg-white/15"></span><span class="size-3 rounded-full bg-white/15"></span>
+        <span class="mx-auto rounded-md bg-white/5 px-16 py-1 text-xs text-mut">notes.your-domain.com</span>
+      </div>
+      <img src="recording.png" class="block w-full" alt="">
+    </div>
+  </div>
+  <script>
+    // ?lang=es renders the Spanish banner for README.es.md
+    if (new URLSearchParams(location.search).get("lang") === "es") {
+      document.documentElement.lang = "es";
+      document.querySelector("p").innerHTML =
+        'Tus reuniones, transcritas, resumidas y con buscador, <span class="text-mut">en tu propio servidor.</span>';
+      const chips = ["Sin suscripción", "Self-hosted", "Open source · AGPL", "Compatible con Plaud"];
+      document.querySelectorAll(".mt-8 span").forEach((el, i) => (el.textContent = chips[i]));
+    }
+  </script>
+</body></html>

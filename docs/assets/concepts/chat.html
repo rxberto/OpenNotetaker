@@ -1,0 +1,26 @@
+<!doctype html><html lang="es" class="dark"><head><meta charset="utf-8"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet"><script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script><style type="text/tailwindcss">@theme { --color-bg:#0b0b0b; --color-side:#121212; --color-card:#161616; --color-line:#262626; --color-fg:#f5f5f5; --color-mut:#a3a3a3; --font-sans: Geist, ui-sans-serif, system-ui; }</style><script src="_shell.js"></script></head>
+<body class="m-0 h-[900px] w-[1440px] overflow-hidden bg-bg font-sans text-fg antialiased">
+<div class="flex h-full">
+  <div id="sb" class="contents"></div>
+  <main class="flex min-w-0 flex-1 flex-col">
+    <header class="flex items-center justify-between px-8 py-4 text-sm text-mut"><span>Chat · todas tus reuniones</span><span class="rounded-full border border-line px-3 py-1">142 grabaciones · 87 h</span></header>
+    <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pt-6">
+      <div class="ml-auto max-w-[80%] rounded-3xl bg-white/[.08] px-5 py-3 text-[15px]">¿Qué le prometí a Laura en octubre y qué sigue pendiente?</div>
+      <div class="space-y-4 text-[15px] leading-relaxed">
+        <p>En octubre le hiciste <b>tres compromisos</b> a Laura (Acme):</p>
+        <ol class="list-decimal space-y-3 pl-5">
+          <li>Enviarle el <b>presupuesto revisado</b> con descuento por volumen. <span class="ml-1 inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-0.5 text-xs text-mut">▶ Llamada Acme · 7 oct · 14:22</span><br><span class="text-sm text-emerald-300">✓ Hecho: lo mencionas como enviado el 9 oct.</span></li>
+          <li>Preparar una <b>demo de la integración con su ERP</b>. <span class="ml-1 inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-0.5 text-xs text-mut">▶ Reunión semanal · 16 oct · 31:05</span><br><span class="text-sm text-amber-300">● Pendiente: se volvió a pedir el 28 nov.</span></li>
+          <li>Presentarle a vuestro <b>equipo de soporte</b> antes de fin de mes. <span class="ml-1 inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-0.5 text-xs text-mut">▶ Comida de seguimiento · 23 oct · 05:47</span><br><span class="text-sm text-amber-300">● Pendiente: no aparece en reuniones posteriores.</span></li>
+        </ol>
+        <p class="text-mut">Cada cita salta al minuto exacto del audio.</p>
+      </div>
+    </div>
+    <div class="mx-auto w-full max-w-3xl px-4 pb-8">
+      <div class="flex items-center gap-3 rounded-full border border-line bg-card px-5 py-3.5 text-mut"><span class="text-xl leading-none">+</span><span class="flex-1">Pregunta a tus reuniones…</span><svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg></div>
+      <p class="mt-2 text-center text-xs text-mut">Respuestas basadas solo en tus grabaciones, con la fuente citada.</p>
+    </div>
+  </main>
+</div>
+<script>document.getElementById("sb").outerHTML = renderSidebar("chat");</script>
+</body></html>
