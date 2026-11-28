@@ -26,8 +26,8 @@ a summary, action items, deadlines and a chat that answers questions about **all
 
 ---
 
-> [!IMPORTANT]
-> **Status: Phase 1 of 5 built ✅.** Upload audio (web, iOS Shortcut or API) → transcription with speakers → structured analysis → recording view with summary, tasks, infographic, transcript and analytics. Next: automatic import from Plaud (Phase 2). ⭐ Star the repo to follow progress. Contributions are welcome.
+> [!TIP]
+> **Ready to self-host.** Upload audio (web, iOS Shortcut or API) and get speaker-labelled transcripts, an executive summary, tasks, "For you" blocks, an infographic, conversation analytics and a branded PDF report, with push notifications when it's done. Works with Claude, Mistral Voxtral and ElevenLabs Scribe. **Coming next:** automatic Plaud import and chat across your meetings. ⭐ Star the repo to follow along.
 
 ## 🤔 Why OpenNotetaker?
 

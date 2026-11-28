@@ -26,8 +26,8 @@ un resumen, tareas, plazos y un chat que responde preguntas sobre **todas** tus 
 
 ---
 
-> [!IMPORTANT]
-> **Estado: fase 1 de 5 construida ✅.** Subes un audio (web, Atajo de iOS o API) → transcripción con hablantes → análisis estructurado → vista de la grabación con resumen, tareas, infografía, transcripción y analíticas. Siguiente: importación automática desde Plaud (fase 2). ⭐ Dale una estrella para seguir el progreso. Las contribuciones son bienvenidas.
+> [!TIP]
+> **Listo para alojar en tu servidor.** Subes un audio (web, Atajo de iOS o API) y obtienes transcripción con hablantes, informe ejecutivo, tareas, bloques «Para ti», infografía, analíticas de la conversación y un PDF con branding, con aviso push al terminar. Funciona con Claude, Mistral Voxtral y ElevenLabs Scribe. **Lo siguiente:** importación automática desde Plaud y chat sobre todas tus reuniones. ⭐ Dale una estrella para seguir el proyecto.
 
 ## 🤔 ¿Por qué OpenNotetaker?
 

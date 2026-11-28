@@ -291,7 +291,20 @@
     "executive": "Informe ejecutivo",
     "outcomes": "Resultados",
     "risks": "Riesgos",
-    "recommendation": "Recomendación"
+    "recommendation": "Recomendación",
+    "badgeEssential": "Lo esencial",
+    "badgeAgreed": "Acordado",
+    "badgeNextSteps": "Próximos pasos",
+    "badgeWatch": "A vigilar",
+    "badgeAnalytics": "Analítica",
+    "fmtDraft": "Borrador listo",
+    "fmtChecklist": "Checklist",
+    "fmtKeyValues": "Datos clave",
+    "fmtScorecard": "Valoración",
+    "fmtQuotes": "Citas",
+    "fmtQa": "Preguntas",
+    "fmtTimeline": "Cronología",
+    "fmtBullets": "Notas"
   },
   "profile": {
     "welcomeTitle": "Cuéntame un poco sobre ti",

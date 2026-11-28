@@ -1,33 +1,61 @@
 import type { ConversationDynamics, SpeakerStats, TimedSegment } from "@opennotetaker/audio";
-import type { InsightBlock, StoredAnalysis } from "@opennotetaker/prompts";
+import type { InsightBlock, InsightFormat, StoredAnalysis } from "@opennotetaker/prompts";
 import { Document, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import { parseEmphasis, plainText } from "@/lib/emphasis";
 import { formatClock, formatIsoDate } from "@/lib/format";
 
+/**
+ * Branded report of a whole conversation. Visual language: each section is a pastel tinted
+ * card with a title and a small badge; key figures are big and coloured; tasks are grouped
+ * by owner. All content comes from validated JSON (never model HTML).
+ */
+
 /** Hex versions of the app's speaker palette (sky, emerald, violet, amber, rose, cyan). */
 const SPEAKER_HEX = ["#0ea5e9", "#10b981", "#8b5cf6", "#f59e0b", "#f43f5e", "#06b6d4"];
 
-const C = { fg: "#0a0a0a", muted: "#6b6b6b", line: "#e5e5e5", soft: "#f5f5f5", accent: "#0a0a0a" };
+const C = { fg: "#111111", muted: "#6b6b6b", line: "#e7e5e4", white: "#ffffff" };
+
+/** Pastel tints for section cards: background, border, accent (titles, badges, big numbers). */
+const TINT = {
+  sand: { bg: "#fbf7ec", border: "#efe4c6", accent: "#7a5d14", badge: "#f1e6c6" },
+  mint: { bg: "#eff8f1", border: "#cfe8d6", accent: "#1d6b3e", badge: "#d7eedd" },
+  sky: { bg: "#eef5fc", border: "#cfe0f2", accent: "#1d5b96", badge: "#d6e6f6" },
+  lilac: { bg: "#f4f1fc", border: "#ddd5f2", accent: "#53409c", badge: "#e4dcf6" },
+  rose: { bg: "#fcf0f1", border: "#f2d3d7", accent: "#9c2f45", badge: "#f6dade" },
+  stone: { bg: "#f7f6f4", border: "#e7e5e4", accent: "#44403c", badge: "#eceae7" },
+} as const;
+type Tint = keyof typeof TINT;
+const FIGURE_TINTS: Tint[] = ["sky", "mint", "lilac", "sand"];
+const INSIGHT_TINTS: Record<InsightFormat, Tint> = {
+  draft: "sky",
+  checklist: "mint",
+  key_values: "sand",
+  scorecard: "lilac",
+  quotes: "stone",
+  qa: "sky",
+  timeline: "lilac",
+  bullets: "rose",
+};
 
 const s = StyleSheet.create({
   page: {
-    paddingTop: 72,
-    paddingBottom: 56,
-    paddingHorizontal: 48,
+    paddingTop: 70,
+    paddingBottom: 54,
+    paddingHorizontal: 40,
     fontFamily: "Geist",
-    fontSize: 10,
+    fontSize: 9.5,
     color: C.fg,
     lineHeight: 1.45,
   },
   header: {
     position: "absolute",
-    top: 24,
-    left: 48,
-    right: 48,
+    top: 22,
+    left: 40,
+    right: 40,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingBottom: 10,
+    paddingBottom: 9,
     borderBottomWidth: 1,
     borderBottomColor: C.line,
   },
@@ -36,94 +64,76 @@ const s = StyleSheet.create({
   headerMeta: { fontSize: 8, color: C.muted },
   footerLeft: {
     position: "absolute",
-    bottom: 20,
-    left: 48,
+    bottom: 18,
+    left: 40,
     height: 20,
     fontSize: 8,
     lineHeight: 1,
     fontWeight: 400,
     color: C.muted,
   },
-  chip: {
-    fontSize: 8,
-    color: C.muted,
-    borderWidth: 1,
-    borderColor: C.line,
-    borderRadius: 8,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    alignSelf: "flex-start",
-  },
-  meta: { fontSize: 9, color: C.muted, marginTop: 6 },
-  title: { fontSize: 22, fontWeight: 700, marginTop: 8, lineHeight: 1.2 },
-  tldr: { marginTop: 16, padding: 14, backgroundColor: C.soft, borderRadius: 8 },
-  tldrLabel: {
-    fontSize: 7.5,
-    color: C.muted,
-    letterSpacing: 0.8,
-    fontWeight: 600,
-    marginBottom: 4,
-  },
-  tldrText: { fontSize: 11, lineHeight: 1.5 },
-  figures: { flexDirection: "row", gap: 8, marginTop: 12 },
-  figure: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: C.line,
-    borderLeftWidth: 3,
-    borderLeftColor: "#0ea5e9",
-    borderRadius: 8,
-    padding: 10,
-  },
-  exec: { marginTop: 16, padding: 14, borderWidth: 1, borderColor: C.line, borderRadius: 8 },
-  execRec: { marginTop: 10, padding: 10, backgroundColor: C.fg, color: "#ffffff", borderRadius: 6 },
-  figureValue: { fontSize: 15, fontWeight: 700 },
-  figureLabel: { fontSize: 8, color: C.muted, marginTop: 2 },
-  h2: { fontSize: 12, fontWeight: 600, marginTop: 20, marginBottom: 8 },
-  h3: { fontSize: 10.5, fontWeight: 600, marginBottom: 6 },
-  row: { flexDirection: "row", gap: 6, marginBottom: 4 },
-  bullet: { width: 3, height: 3, borderRadius: 2, backgroundColor: C.muted, marginTop: 5 },
-  time: { fontFamily: "GeistMono", fontSize: 8, color: C.muted, width: 34 },
-  mutedText: { color: C.muted },
-  card: { borderWidth: 1, borderColor: C.line, borderRadius: 8, padding: 12, marginBottom: 10 },
-  taskRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    paddingVertical: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: C.line,
-  },
-  checkbox: {
-    width: 9,
-    height: 9,
-    borderWidth: 1,
-    borderColor: C.muted,
-    borderRadius: 2,
-    marginTop: 2,
-  },
+  topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   pill: {
     fontSize: 8,
-    backgroundColor: C.soft,
-    borderRadius: 6,
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
-    marginRight: 4,
+    borderRadius: 10,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    alignSelf: "flex-start",
   },
-  bar: { height: 6, borderRadius: 3, backgroundColor: C.soft, marginTop: 3 },
-  th: { fontSize: 8, color: C.muted, flex: 1 },
-  td: { fontSize: 9, flex: 1 },
+  title: { fontSize: 22, fontWeight: 700, marginTop: 8, lineHeight: 1.2 },
+  subtitle: { fontSize: 11, color: "#44403c", marginTop: 4, fontWeight: 500 },
+  card: { borderRadius: 10, borderWidth: 1, padding: 12, marginTop: 10 },
+  cardHead: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 7,
+  },
+  cardTitle: { fontSize: 11.5, fontWeight: 700 },
+  inner: {
+    backgroundColor: C.white,
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: C.line,
+    padding: 9,
+  },
+  row: { flexDirection: "row", gap: 6, marginBottom: 3.5 },
+  dot: { width: 3.5, height: 3.5, borderRadius: 2, marginTop: 5 },
+  time: { fontFamily: "GeistMono", fontSize: 7.5, color: C.muted },
+  muted: { color: C.muted },
+  figures: { flexDirection: "row", gap: 8, marginTop: 12 },
+  figure: { flex: 1, borderRadius: 10, borderWidth: 1, paddingVertical: 10, paddingHorizontal: 11 },
+  figureValue: { fontSize: 18, fontWeight: 700, lineHeight: 1.15 },
+  figureLabel: { fontSize: 8, marginTop: 3 },
+  checkbox: {
+    width: 8.5,
+    height: 8.5,
+    borderWidth: 1,
+    borderColor: "#a8a29e",
+    borderRadius: 4.5,
+    marginTop: 2,
+  },
+  avatar: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bar: { height: 6, borderRadius: 3, backgroundColor: "#eceae7", marginTop: 3 },
+  th: { fontSize: 7.5, color: C.muted, flex: 1 },
+  td: { fontSize: 8.5, flex: 1 },
   tr: {
     flexDirection: "row",
     gap: 6,
-    paddingVertical: 5,
+    paddingVertical: 4.5,
     borderBottomWidth: 1,
     borderBottomColor: C.line,
   },
-  turn: { flexDirection: "row", gap: 10, marginBottom: 8 },
-  turnSide: { width: 82 },
-  speaker: { fontSize: 9, fontWeight: 600 },
-  draft: { fontSize: 10, lineHeight: 1.55 },
+  turn: { flexDirection: "row", gap: 10, marginBottom: 7 },
+  turnSide: { width: 78 },
+  speaker: { fontSize: 8.5, fontWeight: 600 },
+  h2: { fontSize: 13, fontWeight: 700, marginBottom: 8 },
 });
 
 export interface PdfLabels {
@@ -154,6 +164,19 @@ export interface PdfLabels {
   noDate: string;
   unassigned: string;
   done: string;
+  badgeEssential: string;
+  badgeAgreed: string;
+  badgeNextSteps: string;
+  badgeWatch: string;
+  badgeAnalytics: string;
+  fmtDraft: string;
+  fmtChecklist: string;
+  fmtKeyValues: string;
+  fmtScorecard: string;
+  fmtQuotes: string;
+  fmtQa: string;
+  fmtTimeline: string;
+  fmtBullets: string;
 }
 
 export interface PdfData {
@@ -169,6 +192,17 @@ export interface PdfData {
   speakers: Record<string, { name: string; colorIndex: number }>;
   tasks: { text: string; owner: string | null; dueDate: string | null; done: boolean }[];
 }
+
+const FORMAT_LABEL: Record<InsightFormat, keyof PdfLabels> = {
+  draft: "fmtDraft",
+  checklist: "fmtChecklist",
+  key_values: "fmtKeyValues",
+  scorecard: "fmtScorecard",
+  quotes: "fmtQuotes",
+  qa: "fmtQa",
+  timeline: "fmtTimeline",
+  bullets: "fmtBullets",
+};
 
 /** Model text with safe `**bold**` emphasis as nested <Text> runs. */
 function Rich({ text }: { text: string }) {
@@ -191,7 +225,7 @@ function Rich({ text }: { text: string }) {
 function Logo() {
   return (
     <Svg width={14} height={14} viewBox="0 0 24 24">
-      <Rect x={0} y={0} width={24} height={24} rx={6} fill={C.accent} />
+      <Rect x={0} y={0} width={24} height={24} rx={6} fill={C.fg} />
       <Path
         d="M5 11v2M8.5 8v8M12 5.5v13M15.5 9v6M19 11v2"
         stroke="#ffffff"
@@ -202,52 +236,106 @@ function Logo() {
   );
 }
 
-function Bullets({ items }: { items: string[] }) {
+function Pill({ text, tint }: { text: string; tint: Tint }) {
+  return (
+    <Text style={[s.pill, { backgroundColor: TINT[tint].badge, color: TINT[tint].accent }]}>
+      {text}
+    </Text>
+  );
+}
+
+/** Tinted section card with a title and a badge on the right. */
+function Section({
+  title,
+  badge,
+  tint,
+  children,
+  wrap = false,
+}: {
+  title: string;
+  badge?: string;
+  tint: Tint;
+  children: React.ReactNode;
+  wrap?: boolean;
+}) {
+  const t = TINT[tint];
+  return (
+    <View style={[s.card, { backgroundColor: t.bg, borderColor: t.border }]} wrap={wrap}>
+      <View style={s.cardHead}>
+        <Text style={[s.cardTitle, { color: C.fg }]}>{title}</Text>
+        {badge ? <Pill text={badge} tint={tint} /> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Bullets({ items, color = C.muted }: { items: string[]; color?: string }) {
   return (
     <View>
       {items.map((t) => (
         <View key={t} style={s.row} wrap={false}>
-          <View style={s.bullet} />
-          <Text style={{ flex: 1 }}>{t}</Text>
+          <View style={[s.dot, { backgroundColor: color }]} />
+          <Text style={{ flex: 1 }}>
+            <Rich text={t} />
+          </Text>
         </View>
       ))}
     </View>
   );
 }
 
-function Insight({ block }: { block: InsightBlock }) {
+function Insight({ block, labels }: { block: InsightBlock; labels: PdfLabels }) {
+  const tint = INSIGHT_TINTS[block.format] ?? "stone";
   return (
-    <View style={s.card} wrap={block.format === "draft"}>
-      <Text style={s.h3}>{block.title}</Text>
-      {block.intro ? <Text style={[s.mutedText, { marginBottom: 6 }]}>{block.intro}</Text> : null}
-      {block.format === "draft" ? (
-        <Text style={s.draft}>{plainText(block.body ?? "")}</Text>
-      ) : (
-        block.items.map((it) => (
-          <View key={`${it.label}-${it.text}`} style={s.row} wrap={false}>
-            {block.format === "quotes" ? (
-              <Text style={{ flex: 1 }}>
-                “{plainText(it.text)}” <Text style={s.mutedText}>— {it.speaker ?? ""}</Text>
-              </Text>
-            ) : (
-              <>
-                <View style={block.format === "checklist" ? s.checkbox : s.bullet} />
+    <Section
+      title={block.title}
+      badge={labels[FORMAT_LABEL[block.format]]}
+      tint={tint}
+      wrap={block.format === "draft"}
+    >
+      {block.intro ? <Text style={[s.muted, { marginBottom: 6 }]}>{block.intro}</Text> : null}
+      <View style={s.inner}>
+        {block.format === "draft" ? (
+          <Text style={{ fontSize: 9.5, lineHeight: 1.45 }}>
+            {plainText(block.body ?? "").replace(/\n{2,}/g, "\n")}
+          </Text>
+        ) : (
+          block.items.map((it) => (
+            <View key={`${it.label}-${it.text}`} style={s.row} wrap={false}>
+              {block.format === "quotes" ? (
                 <Text style={{ flex: 1 }}>
-                  {it.label ? <Text style={{ fontWeight: 600 }}>{it.label}: </Text> : null}
-                  <Rich text={it.text} />
-                  {it.score != null ? <Text style={s.mutedText}> ({it.score}/5)</Text> : null}
+                  “{plainText(it.text)}” <Text style={s.muted}>— {it.speaker ?? ""}</Text>
                 </Text>
-              </>
-            )}
-            {it.t != null ? (
-              <Text style={[s.time, { textAlign: "right" }]}>{formatClock(it.t)}</Text>
-            ) : null}
-          </View>
-        ))
-      )}
-    </View>
+              ) : (
+                <>
+                  {block.format === "checklist" ? (
+                    <View style={s.checkbox} />
+                  ) : (
+                    <View style={[s.dot, { backgroundColor: TINT[tint].accent }]} />
+                  )}
+                  <Text style={{ flex: 1 }}>
+                    {it.label ? <Text style={{ fontWeight: 600 }}>{it.label}: </Text> : null}
+                    <Rich text={it.text} />
+                    {it.score != null ? (
+                      <Text style={{ color: TINT[tint].accent, fontWeight: 600 }}>
+                        {" "}
+                        {it.score}/5
+                      </Text>
+                    ) : null}
+                  </Text>
+                </>
+              )}
+              {it.t != null ? <Text style={s.time}>{formatClock(it.t)}</Text> : null}
+            </View>
+          ))
+        )}
+      </View>
+    </Section>
   );
 }
+
+const initial = (name: string) => name.trim().charAt(0).toUpperCase() || "?";
 
 export function RecordingPdf({ data, labels }: { data: PdfData; labels: PdfLabels }) {
   const a = data.analysis;
@@ -259,6 +347,14 @@ export function RecordingPdf({ data, labels }: { data: PdfData; labels: PdfLabel
   }
   const colorOf = (label: string) =>
     SPEAKER_HEX[(data.speakers[label]?.colorIndex ?? 0) % SPEAKER_HEX.length];
+
+  // Tasks grouped by owner (like a responsibility plan).
+  const byOwner = new Map<string, PdfData["tasks"]>();
+  for (const task of data.tasks) {
+    const owner = task.owner ?? labels.unassigned;
+    byOwner.set(owner, [...(byOwner.get(owner) ?? []), task]);
+  }
+  const owners = [...byOwner.entries()];
 
   return (
     <Document
@@ -280,271 +376,306 @@ export function RecordingPdf({ data, labels }: { data: PdfData; labels: PdfLabel
           {labels.generatedWith} · {data.generatedAt}
         </Text>
 
-        <Text style={s.chip}>{data.typeLabel}</Text>
+        <View style={s.topRow}>
+          <Pill text={data.typeLabel} tint="sand" />
+          <Pill text={`${data.dateLabel} · ${data.durationLabel}`} tint="stone" />
+        </View>
         <Text style={s.title}>{data.title}</Text>
-        <Text style={s.meta}>
-          {data.dateLabel} · {data.durationLabel}
-        </Text>
+        {a?.infographic.headline ? (
+          <Text style={s.subtitle}>{plainText(a.infographic.headline)}</Text>
+        ) : null}
 
         {a ? (
           <>
+            {a.infographic.key_figures.length > 0 ? (
+              <View style={s.figures}>
+                {a.infographic.key_figures.slice(0, 4).map((f, i) => {
+                  const tint = TINT[FIGURE_TINTS[i % FIGURE_TINTS.length] as Tint];
+                  return (
+                    <View
+                      key={f.label}
+                      style={[s.figure, { backgroundColor: tint.bg, borderColor: tint.border }]}
+                    >
+                      <Text style={[s.figureValue, { color: tint.accent }]}>{f.value}</Text>
+                      <Text style={[s.figureLabel, { color: tint.accent }]}>{f.label}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
+
             {a.executive_summary ? (
-              <View style={s.exec} wrap={false}>
-                <Text style={s.tldrLabel}>{labels.executive.toUpperCase()}</Text>
-                <Text style={{ fontSize: 10.5, lineHeight: 1.5 }}>
+              <Section title={labels.executive} badge={labels.badgeEssential} tint="sand">
+                <Text style={{ fontSize: 10, lineHeight: 1.5 }}>
                   <Rich text={a.executive_summary.situation} />
                 </Text>
-                <View style={{ flexDirection: "row", gap: 14, marginTop: 10 }}>
+                <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
                   {a.executive_summary.outcomes.length > 0 ? (
-                    <View style={{ flex: 1 }}>
-                      <Text style={[s.h3, { color: "#059669" }]}>{labels.outcomes}</Text>
-                      {a.executive_summary.outcomes.map((o) => (
-                        <View key={o} style={s.row}>
-                          <View style={[s.bullet, { backgroundColor: "#10b981" }]} />
-                          <Text style={{ flex: 1 }}>
-                            <Rich text={o} />
-                          </Text>
-                        </View>
-                      ))}
+                    <View style={[s.inner, { flex: 1 }]}>
+                      <Text style={{ fontWeight: 600, color: TINT.mint.accent, marginBottom: 4 }}>
+                        ✓ {labels.outcomes}
+                      </Text>
+                      <Bullets items={a.executive_summary.outcomes} color={TINT.mint.accent} />
                     </View>
                   ) : null}
                   {a.executive_summary.risks.length > 0 ? (
-                    <View style={{ flex: 1 }}>
-                      <Text style={[s.h3, { color: "#d97706" }]}>{labels.risks}</Text>
-                      {a.executive_summary.risks.map((r) => (
-                        <View key={r} style={s.row}>
-                          <View style={[s.bullet, { backgroundColor: "#f59e0b" }]} />
-                          <Text style={{ flex: 1 }}>
-                            <Rich text={r} />
-                          </Text>
-                        </View>
-                      ))}
+                    <View style={[s.inner, { flex: 1 }]}>
+                      <Text style={{ fontWeight: 600, color: TINT.rose.accent, marginBottom: 4 }}>
+                        ! {labels.risks}
+                      </Text>
+                      <Bullets items={a.executive_summary.risks} color={TINT.rose.accent} />
                     </View>
                   ) : null}
                 </View>
                 {a.executive_summary.recommendation ? (
-                  <View style={s.execRec}>
-                    <Text style={{ color: "#ffffff" }}>
-                      <Text style={{ fontWeight: 600 }}>{labels.recommendation}: </Text>
+                  <View
+                    style={{ marginTop: 8, padding: 9, borderRadius: 7, backgroundColor: C.fg }}
+                  >
+                    <Text style={{ color: C.white }}>
+                      <Text style={{ fontWeight: 700 }}>→ {labels.recommendation}: </Text>
                       {plainText(a.executive_summary.recommendation)}
                     </Text>
                   </View>
                 ) : null}
-              </View>
+              </Section>
             ) : null}
 
-            <View style={s.tldr}>
-              <Text style={s.tldrLabel}>{labels.tldr.toUpperCase()}</Text>
-              <Text style={s.tldrText}>
-                <Rich text={a.summary.tldr} />
-              </Text>
-            </View>
-
-            {a.infographic.key_figures.length > 0 ? (
-              <View style={s.figures}>
-                {a.infographic.key_figures.slice(0, 4).map((f) => (
-                  <View key={f.label} style={s.figure}>
-                    <Text style={s.figureValue}>{f.value}</Text>
-                    <Text style={s.figureLabel}>{f.label}</Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-
-            {a.summary.bullets.length > 0 ? (
-              <>
-                <Text style={s.h2} minPresenceAhead={60}>
-                  {labels.keyPoints}
-                </Text>
-                <Bullets items={a.summary.bullets} />
-              </>
-            ) : null}
-
-            {a.decisions.length > 0 ? (
-              <>
-                <Text style={s.h2} minPresenceAhead={60}>
-                  {labels.decisions}
-                </Text>
-                {a.decisions.map((d) => (
-                  <View key={d.text} style={s.row} wrap={false}>
-                    <Text style={s.time}>{d.t != null ? formatClock(d.t) : ""}</Text>
-                    <Text style={{ flex: 1 }}>
-                      <Rich text={d.text} />
-                    </Text>
-                  </View>
-                ))}
-              </>
-            ) : null}
-
-            {data.tasks.length > 0 ? (
-              <View wrap>
-                <Text style={s.h2} minPresenceAhead={60}>
-                  {labels.tasks}
-                </Text>
-                {data.tasks.map((task) => (
-                  <View key={task.text} style={s.taskRow} wrap={false}>
-                    <View style={[s.checkbox, task.done ? { backgroundColor: C.fg } : {}]} />
-                    <View style={{ flex: 1 }}>
-                      <Text
-                        style={task.done ? { color: C.muted, textDecoration: "line-through" } : {}}
-                      >
-                        {task.text}
-                      </Text>
-                      <View style={{ flexDirection: "row", marginTop: 3 }}>
-                        <Text style={s.pill}>{task.owner ?? labels.unassigned}</Text>
-                        <Text style={s.pill}>
-                          {task.dueDate ? formatIsoDate(task.dueDate) : labels.noDate}
-                        </Text>
-                      </View>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <View style={{ flex: 3 }}>
+                <Section title={labels.tldr} tint="sky">
+                  <Text style={{ fontSize: 10.5, lineHeight: 1.5 }}>
+                    <Rich text={a.summary.tldr} />
+                  </Text>
+                  {a.summary.bullets.length > 0 ? (
+                    <View style={[s.inner, { marginTop: 8 }]}>
+                      <Bullets items={a.summary.bullets} color={TINT.sky.accent} />
                     </View>
-                  </View>
-                ))}
+                  ) : null}
+                </Section>
               </View>
-            ) : null}
-
-            {a.deadlines.length > 0 || a.commitments.length > 0 ? (
-              <View style={{ flexDirection: "row", gap: 12 }} wrap={false}>
-                {a.deadlines.length > 0 ? (
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.h2} minPresenceAhead={60}>
-                      {labels.deadlines}
-                    </Text>
-                    {a.deadlines.map((d) => (
-                      <View key={d.text} style={{ marginBottom: 6 }} wrap={false}>
-                        <Text>{d.text}</Text>
-                        <Text style={s.mutedText}>
-                          {d.date ? formatIsoDate(d.date) : d.date_text}
+              {a.decisions.length > 0 ? (
+                <View style={{ flex: 2 }}>
+                  <Section title={labels.decisions} badge={labels.badgeAgreed} tint="mint">
+                    {a.decisions.map((d) => (
+                      <View key={d.text} style={[s.inner, { marginBottom: 5 }]} wrap={false}>
+                        <Text>
+                          <Text style={{ color: TINT.mint.accent, fontWeight: 700 }}>✓ </Text>
+                          <Rich text={d.text} />
                         </Text>
+                        {d.t != null ? (
+                          <Text style={[s.time, { marginTop: 2 }]}>{formatClock(d.t)}</Text>
+                        ) : null}
                       </View>
                     ))}
+                  </Section>
+                </View>
+              ) : null}
+            </View>
+
+            {owners.length > 0 ? (
+              <Section title={labels.tasks} badge={labels.badgeNextSteps} tint="stone" wrap>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                  {owners.map(([owner, tasks], i) => {
+                    const tint = TINT[FIGURE_TINTS[i % FIGURE_TINTS.length] as Tint];
+                    return (
+                      <View key={owner} style={[s.inner, { width: "48.8%" }]} wrap={false}>
+                        <View
+                          style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: 7,
+                            marginBottom: 6,
+                          }}
+                        >
+                          <View style={[s.avatar, { backgroundColor: tint.badge }]}>
+                            <Text style={{ fontSize: 9, fontWeight: 700, color: tint.accent }}>
+                              {initial(owner)}
+                            </Text>
+                          </View>
+                          <Text style={{ fontWeight: 600 }}>{owner}</Text>
+                        </View>
+                        {tasks.map((task) => (
+                          <View key={task.text} style={s.row}>
+                            <View
+                              style={[
+                                s.checkbox,
+                                task.done
+                                  ? { backgroundColor: tint.accent, borderColor: tint.accent }
+                                  : {},
+                              ]}
+                            />
+                            <View style={{ flex: 1 }}>
+                              <Text
+                                style={
+                                  task.done
+                                    ? { color: C.muted, textDecoration: "line-through" }
+                                    : {}
+                                }
+                              >
+                                {plainText(task.text)}
+                              </Text>
+                              <Text
+                                style={{
+                                  fontSize: 7.5,
+                                  color: task.dueDate ? TINT.sand.accent : C.muted,
+                                  fontWeight: 600,
+                                }}
+                              >
+                                {task.dueDate ? formatIsoDate(task.dueDate) : labels.noDate}
+                              </Text>
+                            </View>
+                          </View>
+                        ))}
+                      </View>
+                    );
+                  })}
+                </View>
+              </Section>
+            ) : null}
+
+            {a.deadlines.length > 0 || a.commitments.length > 0 || a.open_questions.length > 0 ? (
+              <View style={{ flexDirection: "row", gap: 10 }} wrap={false}>
+                {a.deadlines.length > 0 ? (
+                  <View style={{ flex: 1 }}>
+                    <Section title={labels.deadlines} tint="sand">
+                      {a.deadlines.map((d) => (
+                        <View key={d.text} style={[s.inner, { marginBottom: 5 }]}>
+                          <Text style={{ fontWeight: 700, color: TINT.sand.accent, fontSize: 11 }}>
+                            {d.date ? formatIsoDate(d.date) : d.date_text}
+                          </Text>
+                          <Text>{plainText(d.text)}</Text>
+                        </View>
+                      ))}
+                    </Section>
                   </View>
                 ) : null}
                 {a.commitments.length > 0 ? (
                   <View style={{ flex: 1 }}>
-                    <Text style={s.h2} minPresenceAhead={60}>
-                      {labels.commitments}
-                    </Text>
-                    {a.commitments.map((c) => (
-                      <View key={c.text} style={{ marginBottom: 6 }} wrap={false}>
-                        <Text>{c.text}</Text>
-                        <Text style={s.mutedText}>
-                          {c.who}
-                          {c.to_whom ? ` → ${c.to_whom}` : ""}
-                        </Text>
+                    <Section title={labels.commitments} tint="lilac">
+                      {a.commitments.map((c) => (
+                        <View key={c.text} style={[s.inner, { marginBottom: 5 }]}>
+                          <Text>{plainText(c.text)}</Text>
+                          <Text style={{ fontSize: 8, color: TINT.lilac.accent, fontWeight: 600 }}>
+                            {c.who}
+                            {c.to_whom ? ` → ${c.to_whom}` : ""}
+                          </Text>
+                        </View>
+                      ))}
+                    </Section>
+                  </View>
+                ) : null}
+                {a.open_questions.length > 0 ? (
+                  <View style={{ flex: 1 }}>
+                    <Section title={labels.openQuestions} tint="rose">
+                      <View style={s.inner}>
+                        <Bullets items={a.open_questions} color={TINT.rose.accent} />
                       </View>
-                    ))}
+                    </Section>
                   </View>
                 ) : null}
               </View>
             ) : null}
 
-            {a.open_questions.length > 0 ? (
-              <>
-                <Text style={s.h2} minPresenceAhead={60}>
-                  {labels.openQuestions}
-                </Text>
-                <Bullets items={a.open_questions} />
-              </>
-            ) : null}
-
             {a.insights && a.insights.length > 0 ? (
-              <>
-                <Text style={s.h2} minPresenceAhead={60}>
-                  {labels.forYou}
-                </Text>
+              <View break>
+                <Text style={s.h2}>{labels.forYou}</Text>
                 {a.insights.map((b) => (
-                  <Insight key={b.key} block={b} />
+                  <Insight key={b.key} block={b} labels={labels} />
                 ))}
-              </>
+              </View>
             ) : null}
 
-            {data.stats && data.stats.speakers.length > 0 ? (
-              <View wrap={false}>
-                <Text style={s.h2} minPresenceAhead={60}>
-                  {labels.talkTime}
-                </Text>
-                {data.stats.speakers.map((sp) => (
-                  <View key={sp.speaker} style={{ marginBottom: 6 }}>
-                    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                      <Text>{data.speakers[sp.speaker]?.name ?? sp.speaker}</Text>
-                      <Text style={s.mutedText}>
-                        {Math.round(sp.share * 100)} % · {formatClock(sp.talkS)}
-                      </Text>
-                    </View>
-                    <View style={s.bar}>
-                      <View
-                        style={{
-                          height: 6,
-                          borderRadius: 3,
-                          width: `${sp.share * 100}%`,
-                          backgroundColor: colorOf(sp.speaker),
-                        }}
-                      />
-                    </View>
+            {(data.stats && data.stats.speakers.length > 0) || a.topics.length > 0 ? (
+              <View style={{ flexDirection: "row", gap: 10 }} wrap={false}>
+                {data.stats && data.stats.speakers.length > 0 ? (
+                  <View style={{ flex: 1 }}>
+                    <Section title={labels.talkTime} badge={labels.badgeAnalytics} tint="sky">
+                      <View style={s.inner}>
+                        {data.stats.speakers.map((sp) => (
+                          <View key={sp.speaker} style={{ marginBottom: 5 }}>
+                            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                              <Text style={{ fontWeight: 600 }}>
+                                {data.speakers[sp.speaker]?.name ?? sp.speaker}
+                              </Text>
+                              <Text style={s.muted}>{Math.round(sp.share * 100)} %</Text>
+                            </View>
+                            <View style={s.bar}>
+                              <View
+                                style={{
+                                  height: 6,
+                                  borderRadius: 3,
+                                  width: `${sp.share * 100}%`,
+                                  backgroundColor: colorOf(sp.speaker),
+                                }}
+                              />
+                            </View>
+                          </View>
+                        ))}
+                      </View>
+                    </Section>
                   </View>
-                ))}
+                ) : null}
+                {a.topics.length > 0 ? (
+                  <View style={{ flex: 1 }}>
+                    <Section title={labels.topics} tint="lilac">
+                      <View style={s.inner}>
+                        {a.topics.map((tp) => (
+                          <View key={`${tp.name}-${tp.start}`} style={s.row}>
+                            <Text style={[s.time, { width: 30 }]}>{formatClock(tp.start)}</Text>
+                            <Text style={{ flex: 1 }}>
+                              <Text style={{ fontWeight: 600 }}>{tp.name}. </Text>
+                              <Text style={s.muted}>{plainText(tp.summary)}</Text>
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    </Section>
+                  </View>
+                ) : null}
               </View>
             ) : null}
 
             {data.dynamics && data.dynamics.speakers.length > 0 ? (
-              <View wrap={false}>
-                <Text style={s.h2} minPresenceAhead={60}>
-                  {labels.dynamics}
-                </Text>
-                <View style={s.tr}>
-                  <Text style={[s.th, { flex: 1.4 }]} />
-                  <Text style={s.th}>{labels.dynamicsPace}</Text>
-                  <Text style={s.th}>{labels.dynamicsResponse}</Text>
-                  <Text style={s.th}>{labels.dynamicsInterruptions}</Text>
-                  <Text style={s.th}>{labels.dynamicsMonologue}</Text>
-                  <Text style={s.th}>{labels.dynamicsQuestions}</Text>
-                  <Text style={s.th}>{labels.dynamicsFillers}</Text>
+              <Section title={labels.dynamics} tint="mint">
+                <View style={s.inner}>
+                  <View style={s.tr}>
+                    <Text style={[s.th, { flex: 1.4 }]} />
+                    <Text style={s.th}>{labels.dynamicsPace}</Text>
+                    <Text style={s.th}>{labels.dynamicsResponse}</Text>
+                    <Text style={s.th}>{labels.dynamicsInterruptions}</Text>
+                    <Text style={s.th}>{labels.dynamicsMonologue}</Text>
+                    <Text style={s.th}>{labels.dynamicsQuestions}</Text>
+                    <Text style={s.th}>{labels.dynamicsFillers}</Text>
+                  </View>
+                  {data.dynamics.speakers.map((d) => (
+                    <View key={d.speaker} style={s.tr}>
+                      <Text
+                        style={[s.td, { flex: 1.4, fontWeight: 600, color: colorOf(d.speaker) }]}
+                      >
+                        {data.speakers[d.speaker]?.name ?? d.speaker}
+                      </Text>
+                      <Text style={s.td}>{d.wpm} p/min</Text>
+                      <Text style={s.td}>
+                        {d.medianResponseS == null ? "—" : `${d.medianResponseS} s`}
+                      </Text>
+                      <Text style={s.td}>
+                        {d.interruptionsMade} / {d.interruptionsReceived}
+                      </Text>
+                      <Text style={s.td}>{d.longestMonologueS} s</Text>
+                      <Text style={s.td}>{d.questions}</Text>
+                      <Text style={s.td}>{d.fillers}</Text>
+                    </View>
+                  ))}
                 </View>
-                {data.dynamics.speakers.map((d) => (
-                  <View key={d.speaker} style={s.tr}>
-                    <Text style={[s.td, { flex: 1.4, fontWeight: 600, color: colorOf(d.speaker) }]}>
-                      {data.speakers[d.speaker]?.name ?? d.speaker}
-                    </Text>
-                    <Text style={s.td}>{d.wpm} p/min</Text>
-                    <Text style={s.td}>
-                      {d.medianResponseS == null ? "—" : `${d.medianResponseS} s`}
-                    </Text>
-                    <Text style={s.td}>
-                      {d.interruptionsMade} / {d.interruptionsReceived}
-                    </Text>
-                    <Text style={s.td}>{d.longestMonologueS} s</Text>
-                    <Text style={s.td}>{d.questions}</Text>
-                    <Text style={s.td}>{d.fillers}</Text>
-                  </View>
-                ))}
-                <Text style={[s.mutedText, { fontSize: 7.5, marginTop: 4 }]}>
-                  {labels.dynamicsNote}
-                </Text>
-              </View>
-            ) : null}
-
-            {a.topics.length > 0 ? (
-              <>
-                <Text style={s.h2} minPresenceAhead={60}>
-                  {labels.topics}
-                </Text>
-                {a.topics.map((tp) => (
-                  <View key={`${tp.name}-${tp.start}`} style={s.row} wrap={false}>
-                    <Text style={s.time}>{formatClock(tp.start)}</Text>
-                    <Text style={{ flex: 1 }}>
-                      <Text style={{ fontWeight: 600 }}>{tp.name}. </Text>
-                      <Text style={s.mutedText}>{tp.summary}</Text>
-                    </Text>
-                  </View>
-                ))}
-              </>
+                <Text style={[s.muted, { fontSize: 7, marginTop: 5 }]}>{labels.dynamicsNote}</Text>
+              </Section>
             ) : null}
           </>
         ) : null}
 
         {turns.length > 0 ? (
           <View break={!!a}>
-            <Text style={[s.h2, { marginTop: 0 }]}>{labels.transcript}</Text>
+            <Text style={s.h2}>{labels.transcript}</Text>
             {turns.map((turn) => (
               <View key={`${turn.speaker}-${turn.start}`} style={s.turn} wrap={false}>
                 <View style={s.turnSide}>
