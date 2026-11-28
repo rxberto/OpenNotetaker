@@ -47,7 +47,7 @@ AI voice recorders are great hardware, but the software behind them usually mean
 |     | Feature                                                                                                                                                                                     | Status     |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | 🎙️  | **Any audio source**: web upload, iOS Shortcut (share from the Plaud app or Voice Memos), API token                                                                                         | ✅ Phase 1 |
-| 📝  | **Transcription with speakers and timestamps** (Mistral Voxtral by default), long audio chunked automatically                                                                               | ✅ Phase 1 |
+| 📝  | **Transcription with speakers and timestamps** (Mistral Voxtral by default, or ElevenLabs Scribe), long audio chunked automatically                                                         | ✅ Phase 1 |
 | 🧠  | **Structured analysis**: TL;DR, decisions, action items with owner and due date, deadlines, commitments, people, amounts                                                                    | ✅ Phase 1 |
 | 📊  | **Infographic + analytics**: talk time per speaker, topics timeline, key figures (rendered from JSON, never LLM HTML)                                                                       | ✅ Phase 1 |
 | ✨  | **"For you" blocks that adapt to each conversation**: a follow-up email after a sales call, a candidate scorecard after an interview, study questions after a class, risks, key quotes…     | ✅         |
@@ -249,14 +249,14 @@ Details: [docs/PLAN.md](docs/PLAN.md).
 
 ## 🛠️ Tech stack
 
-| Layer        | Tech                                                                                |
-| ------------ | ----------------------------------------------------------------------------------- |
-| Web          | Next.js 16 (App Router, RSC) · React 19 · Tailwind v4 · shadcn/ui · next-intl · PWA |
-| Auth         | Auth.js v5 (Google) + email allow-list                                              |
-| Worker       | Node 22 · pg-boss (queue on Postgres, no Redis) · ffmpeg                            |
-| Data         | Postgres 16 · Drizzle ORM · `tsvector` full-text search                             |
-| AI (default) | Mistral Voxtral (speech-to-text) · Anthropic Claude (analysis & chat)               |
-| Quality      | TypeScript strict · Zod at every boundary · Biome · Vitest · GitHub Actions         |
+| Layer        | Tech                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| Web          | Next.js 16 (App Router, RSC) · React 19 · Tailwind v4 · shadcn/ui · next-intl · PWA        |
+| Auth         | Auth.js v5 (Google) + email allow-list                                                     |
+| Worker       | Node 22 · pg-boss (queue on Postgres, no Redis) · ffmpeg                                   |
+| Data         | Postgres 16 · Drizzle ORM · `tsvector` full-text search                                    |
+| AI (default) | Mistral Voxtral or ElevenLabs Scribe (speech-to-text) · Anthropic Claude (analysis & chat) |
+| Quality      | TypeScript strict · Zod at every boundary · Biome · Vitest · GitHub Actions                |
 
 Architecture deep dive: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Prompts and analysis schema: [docs/PROMPTS.md](docs/PROMPTS.md).
 

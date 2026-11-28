@@ -74,3 +74,13 @@ describe("loadWorkerEnv", () => {
     expect(() => loadWorkerEnv({ APP_ENCRYPTION_KEY: key })).toThrow(/DATABASE_URL/);
   });
 });
+
+describe("transcription provider selection", () => {
+  it("defaults to Mistral and accepts ElevenLabs", () => {
+    expect(loadWorkerEnv(base).TRANSCRIPTION_PROVIDER).toBe("mistral");
+    const env = loadWorkerEnv({ ...base, TRANSCRIPTION_PROVIDER: "elevenlabs" });
+    expect(env.TRANSCRIPTION_PROVIDER).toBe("elevenlabs");
+    expect(env.ELEVENLABS_STT_MODEL).toBe("scribe_v3");
+    expect(() => loadWorkerEnv({ ...base, TRANSCRIPTION_PROVIDER: "whisper" })).toThrow();
+  });
+});

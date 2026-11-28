@@ -49,7 +49,12 @@ await boss.send(QUEUES.ping, { at: new Date().toISOString() });
 log.info(
   {
     providers: env.AI_PROVIDERS,
-    mistral: env.AI_PROVIDERS === "fixtures" || !!env.MISTRAL_API_KEY,
+    transcription: env.TRANSCRIPTION_PROVIDER,
+    transcriptionKey:
+      env.AI_PROVIDERS === "fixtures" ||
+      !!(env.TRANSCRIPTION_PROVIDER === "elevenlabs"
+        ? env.ELEVENLABS_API_KEY
+        : env.MISTRAL_API_KEY),
     anthropic: env.AI_PROVIDERS === "fixtures" || !!env.ANTHROPIC_API_KEY,
   },
   "worker ready",

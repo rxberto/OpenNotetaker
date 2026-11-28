@@ -2,6 +2,7 @@ import type { WorkerEnv } from "@opennotetaker/config";
 import { PipelineError } from "@opennotetaker/core";
 import {
   AnthropicLlmProvider,
+  ElevenLabsTranscriptionProvider,
   FixtureLlmProvider,
   FixtureTranscriptionProvider,
   type LlmProvider,
@@ -36,11 +37,18 @@ export function createProviders(env: WorkerEnv): Providers {
   return {
     storage,
     transcription: () =>
-      (transcription ??= new MistralTranscriptionProvider({
-        apiKey: env.MISTRAL_API_KEY ?? notConfigured("MISTRAL_API_KEY"),
-        model: env.MISTRAL_TRANSCRIBE_MODEL,
-        usdToEurRate: env.USD_TO_EUR,
-      })),
+      (transcription ??=
+        env.TRANSCRIPTION_PROVIDER === "elevenlabs"
+          ? new ElevenLabsTranscriptionProvider({
+              apiKey: env.ELEVENLABS_API_KEY ?? notConfigured("ELEVENLABS_API_KEY"),
+              model: env.ELEVENLABS_STT_MODEL,
+              usdToEurRate: env.USD_TO_EUR,
+            })
+          : new MistralTranscriptionProvider({
+              apiKey: env.MISTRAL_API_KEY ?? notConfigured("MISTRAL_API_KEY"),
+              model: env.MISTRAL_TRANSCRIBE_MODEL,
+              usdToEurRate: env.USD_TO_EUR,
+            })),
     llm: () =>
       (llm ??= new AnthropicLlmProvider({
         apiKey: env.ANTHROPIC_API_KEY ?? notConfigured("ANTHROPIC_API_KEY"),

@@ -65,7 +65,7 @@ El repo incluye `docker-compose.yml` con tres servicios:
 
 El audio subido se guarda en el volumen `audio` (montado en `/data` en `web` y `worker`). Inclúyelo en tus copias de seguridad.
 
-Variables de IA útiles (todas en `.env.example`): `MISTRAL_TRANSCRIBE_MODEL` (por defecto `voxtral-small-transcribe-3`), `ANTHROPIC_ANALYSIS_MODEL` (por defecto `claude-sonnet-5-5`), `USD_TO_EUR` (tipo de cambio para el registro de costes) y `AI_PROVIDERS=fixtures` para probar la instalación sin gastar: cada audio devuelve una reunión de ejemplo.
+Variables de IA útiles (todas en `.env.example`): `TRANSCRIPTION_PROVIDER` (`mistral` o `elevenlabs`, con `ELEVENLABS_API_KEY`), `MISTRAL_TRANSCRIBE_MODEL` (por defecto `voxtral-small-transcribe-3`), `ANTHROPIC_ANALYSIS_MODEL` (por defecto `claude-sonnet-5-5`), `USD_TO_EUR` (tipo de cambio para el registro de costes) y `AI_PROVIDERS=fixtures` para probar la instalación sin gastar: cada audio devuelve una reunión de ejemplo.
 
 El contenedor `backup` llega en la fase 4 (ver el paso 9).
 

@@ -1,0 +1,114 @@
+{
+  "language_code": "es",
+  "language_probability": 0.98,
+  "text": "Buenos días, Laura. Nada, encantada. Te mando la propuesta el viernes.",
+  "audio_duration_secs": 9.2,
+  "words": [
+    {
+      "text": "Buenos",
+      "start": 0.12,
+      "end": 0.4,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": -0.01
+    },
+    { "text": " ", "type": "spacing", "speaker_id": "speaker_0", "logprob": 0 },
+    {
+      "text": "días,",
+      "start": 0.42,
+      "end": 0.7,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": -0.02
+    },
+    { "text": " ", "type": "spacing", "speaker_id": "speaker_0", "logprob": 0 },
+    {
+      "text": "Laura.",
+      "start": 0.72,
+      "end": 1.1,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": -0.01
+    },
+    { "text": " ", "type": "spacing", "speaker_id": "speaker_1", "logprob": 0 },
+    {
+      "text": "(risas)",
+      "start": 1.2,
+      "end": 1.6,
+      "type": "audio_event",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "Nada,",
+      "start": 1.7,
+      "end": 1.95,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": -0.03
+    },
+    { "text": " ", "type": "spacing", "speaker_id": "speaker_1", "logprob": 0 },
+    {
+      "text": "encantada.",
+      "start": 2.0,
+      "end": 2.6,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": -0.01
+    },
+    { "text": " ", "type": "spacing", "speaker_id": "speaker_0", "logprob": 0 },
+    {
+      "text": "Te",
+      "start": 5.0,
+      "end": 5.1,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": -0.01
+    },
+    { "text": " ", "type": "spacing", "speaker_id": "speaker_0", "logprob": 0 },
+    {
+      "text": "mando",
+      "start": 5.12,
+      "end": 5.4,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": -0.01
+    },
+    { "text": " ", "type": "spacing", "speaker_id": "speaker_0", "logprob": 0 },
+    {
+      "text": "la",
+      "start": 5.42,
+      "end": 5.5,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": -0.01
+    },
+    { "text": " ", "type": "spacing", "speaker_id": "speaker_0", "logprob": 0 },
+    {
+      "text": "propuesta",
+      "start": 5.52,
+      "end": 6.0,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": -0.01
+    },
+    { "text": " ", "type": "spacing", "speaker_id": "speaker_0", "logprob": 0 },
+    {
+      "text": "el",
+      "start": 6.02,
+      "end": 6.1,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": -0.01
+    },
+    { "text": " ", "type": "spacing", "speaker_id": "speaker_0", "logprob": 0 },
+    {
+      "text": "viernes.",
+      "start": 6.12,
+      "end": 6.6,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": -0.01
+    }
+  ]
+}

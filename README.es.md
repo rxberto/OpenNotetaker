@@ -47,7 +47,7 @@ Las grabadoras con IA son un hardware estupendo, pero el software suele traer **
 |     | Función                                                                                                                                                                                                                  | Estado    |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
 | 🎙️  | **Cualquier fuente de audio**: subida web, Atajo de iOS (compartir desde la app de Plaud o Notas de voz), token de API                                                                                                   | ✅ Fase 1 |
-| 📝  | **Transcripción con hablantes y marcas de tiempo** (Mistral Voxtral por defecto); los audios largos se trocean solos                                                                                                     | ✅ Fase 1 |
+| 📝  | **Transcripción con hablantes y marcas de tiempo** (Mistral Voxtral por defecto, o ElevenLabs Scribe); los audios largos se trocean solos                                                                                | ✅ Fase 1 |
 | 🧠  | **Análisis estructurado**: resumen, decisiones, tareas con responsable y fecha, plazos, compromisos, personas, importes                                                                                                  | ✅ Fase 1 |
 | 📊  | **Infografía y analíticas**: tiempo de habla por persona, temas, cifras clave (pintadas desde JSON, nunca HTML del LLM)                                                                                                  | ✅ Fase 1 |
 | ✨  | **Bloques «Para ti» que se adaptan a cada conversación**: el email de seguimiento tras una reunión comercial, la valoración del candidato tras una entrevista, preguntas de repaso tras una clase, riesgos, citas clave… | ✅        |
@@ -249,14 +249,14 @@ Detalles: [docs/PLAN.md](docs/PLAN.md).
 
 ## 🛠️ Tecnología
 
-| Capa             | Tecnología                                                                          |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| Web              | Next.js 16 (App Router, RSC) · React 19 · Tailwind v4 · shadcn/ui · next-intl · PWA |
-| Auth             | Auth.js v5 (Google) + lista de emails permitidos                                    |
-| Worker           | Node 22 · pg-boss (cola sobre Postgres, sin Redis) · ffmpeg                         |
-| Datos            | Postgres 16 · Drizzle ORM · búsqueda de texto completo con `tsvector`               |
-| IA (por defecto) | Mistral Voxtral (voz a texto) · Anthropic Claude (análisis y chat)                  |
-| Calidad          | TypeScript estricto · Zod en todos los bordes · Biome · Vitest · GitHub Actions     |
+| Capa             | Tecnología                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| Web              | Next.js 16 (App Router, RSC) · React 19 · Tailwind v4 · shadcn/ui · next-intl · PWA    |
+| Auth             | Auth.js v5 (Google) + lista de emails permitidos                                       |
+| Worker           | Node 22 · pg-boss (cola sobre Postgres, sin Redis) · ffmpeg                            |
+| Datos            | Postgres 16 · Drizzle ORM · búsqueda de texto completo con `tsvector`                  |
+| IA (por defecto) | Mistral Voxtral o ElevenLabs Scribe (voz a texto) · Anthropic Claude (análisis y chat) |
+| Calidad          | TypeScript estricto · Zod en todos los bordes · Biome · Vitest · GitHub Actions        |
 
 Arquitectura a fondo: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Prompts y esquema de análisis: [docs/PROMPTS.md](docs/PROMPTS.md).
 

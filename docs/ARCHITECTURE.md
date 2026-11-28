@@ -52,6 +52,8 @@ Reintentos: backoff exponencial, máximo 5 para errores `retryable`. Los de tipo
 
 **Almacenamiento:** en la fase 1 el audio se guarda en local, en un volumen Docker (`audio:/data`) que comparten web y worker, con la ruta `<userId>/<recordingId>/original.<ext>`. Drive y S3 llegan en la fase 4.
 
+**Transcripción intercambiable:** `TRANSCRIPTION_PROVIDER=mistral` (Voxtral, trozos de 20 min) o `elevenlabs` (Scribe `scribe_v3`: marcas por palabra que agrupamos en segmentos, hasta 15 h por archivo sin trocear). Ambos devuelven el mismo `TranscriptionResult` normalizado.
+
 **Proveedores de ejemplo:** con `AI_PROVIDERS=fixtures`, el worker usa proveedores sin red que devuelven una reunión de ejemplo (`packages/prompts/src/fixtures.ts`). Sirven para desarrollo, el e2e de CI (`scripts/e2e-smoke.mjs`) y las capturas del README.
 
 ### Audios largos

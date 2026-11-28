@@ -50,9 +50,13 @@ export const webEnvSchema = baseEnvSchema.extend({
 export const workerEnvSchema = baseEnvSchema.extend({
   /** `live` calls the AI APIs; `fixtures` returns a bundled sample meeting (dev, e2e, demos). */
   AI_PROVIDERS: z.enum(["live", "fixtures"]).default("live"),
+  /** Speech-to-text provider: Mistral Voxtral (default) or ElevenLabs Scribe. */
+  TRANSCRIPTION_PROVIDER: z.enum(["mistral", "elevenlabs"]).default("mistral"),
   // The worker boots without keys; recordings then fail with a clear "not configured" error.
   MISTRAL_API_KEY: optionalString,
   MISTRAL_TRANSCRIBE_MODEL: z.string().default("voxtral-small-transcribe-3"),
+  ELEVENLABS_API_KEY: optionalString,
+  ELEVENLABS_STT_MODEL: z.string().default("scribe_v3"),
   ANTHROPIC_API_KEY: optionalString,
   ANTHROPIC_ANALYSIS_MODEL: z.string().default("claude-sonnet-5-5"),
   /** Providers bill in USD; costs are stored in EUR with this rate. */
