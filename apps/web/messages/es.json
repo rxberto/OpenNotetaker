@@ -23,7 +23,8 @@
     "soon": "Pronto",
     "untitled": "Nueva grabación",
     "menu": "Menú",
-    "seeAll": "Ver todas"
+    "seeAll": "Ver todas",
+    "usage": "Gastos"
   },
   "home": {
     "greeting": {
@@ -494,5 +495,53 @@
       "verify_error": "El proveedor devolvió un error.",
       "error": "Algo ha fallado. Inténtalo de nuevo."
     }
+  },
+  "usage": {
+    "title": "Gastos",
+    "subtitleInstance": "Lo que cuesta OpenNotetaker en tus proveedores de IA (toda la instancia).",
+    "subtitleUser": "Lo que han costado tus grabaciones en los proveedores de IA.",
+    "changeBudget": "Cambiar el tope",
+    "budget": {
+      "spentThisMonth": "Gastado este mes",
+      "of": "de {budget} de tope",
+      "meterLabel": "Gasto del mes frente al tope",
+      "level": {
+        "good": "{pct} % del tope · todo bien",
+        "warning": "{pct} % del tope · cerca del límite",
+        "critical": "Tope alcanzado ({pct} %): las grabaciones nuevas esperan al mes que viene",
+        "none": ""
+      },
+      "noBudget": "Sin tope mensual.",
+      "projected": "Al ritmo actual, cerrarás el mes en {value}."
+    },
+    "tiles": {
+      "lastMonth": "Mes pasado",
+      "vsLastMonth": "{pct} % este mes frente al pasado",
+      "perHour": "Coste por hora de audio",
+      "audio": "Audio procesado este mes",
+      "recordings": "Grabaciones este mes"
+    },
+    "series": {
+      "stt": "Voz",
+      "llm": "Análisis"
+    },
+    "charts": {
+      "daily": "Gasto diario en {month}",
+      "monthly": "Últimos 6 meses",
+      "byProvider": "Por proveedor (este mes)",
+      "topRecordings": "Grabaciones más caras (este mes)",
+      "table": "Ver como tabla"
+    },
+    "providers": {
+      "anthropic": "Claude (Anthropic)",
+      "mistral": "Mistral Voxtral",
+      "elevenlabs": "ElevenLabs Scribe",
+      "openai": "OpenAI",
+      "fixtures": "Ejemplo (sin coste)"
+    },
+    "untitled": "Nueva grabación",
+    "empty": "Todavía no hay gasto este mes.",
+    "note": "Los proveedores cobran en dólares; aquí se muestra en euros con el cambio configurado (USD_TO_EUR). Para el importe exacto, consulta la factura de cada proveedor.",
+    "emptyRecordings": "Ninguna grabación con coste este mes."
   }
 }

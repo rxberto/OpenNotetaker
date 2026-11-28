@@ -59,7 +59,9 @@ Las grabadoras con IA son un hardware estupendo, pero el software suele traer **
 | 📁  | **Archivo en Google Drive**, plazos en Google Calendar (solo si lo confirmas), notificaciones push                                                                                                                       | Fase 4    |
 | 📱  | **PWA instalable** en iPhone y Android, en claro y oscuro según tu sistema                                                                                                                                               | ✅ Hecho  |
 | 🔐  | **Login con Google + lista de emails permitidos**, tokens cifrados, cabeceras estrictas, cero contenido en logs                                                                                                          | ✅ Hecho  |
+| 🛡️  | **Claves de API desde Ajustes, blindadas**: cifrado por sobre, solo escritura, solo admins con sesión reciente, auditoría inalterable, alertas push y CSP estricta ([SECURITY.md](SECURITY.md))                          | ✅        |
 | 💰  | **Registro de costes**: lo que te ha costado cada grabación                                                                                                                                                              | ✅ Fase 1 |
+| 📈  | **Panel de gasto**: tope mensual con marcador, gráficas diarias y mensuales, coste por hora de audio y por proveedor ([captura](docs/assets/screenshots/usage.png))                                                      | ✅        |
 
 ## 📸 Capturas
 

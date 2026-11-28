@@ -1,4 +1,4 @@
-import { loadBaseEnv, loadWebEnv } from "@opennotetaker/config";
+import { loadBaseEnv } from "@opennotetaker/config";
 import { ENV_KEY_FOR, schema } from "@opennotetaker/db";
 import { desc, eq } from "drizzle-orm";
 import { ShieldCheck } from "lucide-react";
@@ -7,7 +7,6 @@ import { getTranslations } from "next-intl/server";
 import { auth } from "@/auth";
 import { ProvidersForm } from "@/components/settings/providers-form";
 import { getDb } from "@/lib/db";
-import { formatDateTime } from "@/lib/format";
 import { isAdmin, isRecentAuth, STEP_UP_WINDOW_MS } from "@/lib/server/admin";
 
 export const dynamic = "force-dynamic";

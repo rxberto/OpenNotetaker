@@ -7,6 +7,14 @@
 
 :root {
   color-scheme: light;
+  /* Data-viz roles (validated categorical palette; see dataviz skill) */
+  --viz-1: #257de0;
+  --viz-2: #f47230;
+  --viz-good: #0aac23;
+  --viz-warning: #fbb315;
+  --viz-critical: #dc3c3d;
+  --viz-track: #e8eef8;
+  --viz-grid: #ececec;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -87,6 +95,13 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
+    --viz-1: #338ced;
+    --viz-2: #e76624;
+    --viz-good: #0aac23;
+    --viz-warning: #fbb315;
+    --viz-critical: #dc3c3d;
+    --viz-track: #1f2a3a;
+    --viz-grid: #2a2a2a;
     --background: oklch(0.12 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.16 0 0);

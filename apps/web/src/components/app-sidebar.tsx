@@ -10,6 +10,7 @@ import {
   Search,
   Settings,
   SquarePen,
+  Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -42,7 +43,7 @@ import {
 } from "@/components/ui/sidebar";
 
 type NavItem = {
-  key: "recordings" | "tasks" | "chat" | "search";
+  key: "recordings" | "tasks" | "chat" | "search" | "usage";
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   /** Not built yet: shown disabled with a "soon" badge. */
@@ -54,6 +55,7 @@ const NAV: NavItem[] = [
   { key: "tasks", href: "/tasks", icon: ListChecks, soon: true },
   { key: "chat", href: "/chat", icon: MessageSquare, soon: true },
   { key: "search", href: "/search", icon: Search, soon: true },
+  { key: "usage", href: "/usage", icon: Wallet },
 ];
 
 export function AppSidebar({

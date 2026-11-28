@@ -59,7 +59,9 @@ AI voice recorders are great hardware, but the software behind them usually mean
 | 📁  | **Google Drive archive**, Google Calendar deadlines (only with your confirmation), web push                                                                                                 | Phase 4    |
 | 📱  | **Installable PWA** for iPhone/Android, light & dark UI that follows your system                                                                                                            | ✅ Done    |
 | 🔐  | **Google login + allow-list**, encrypted tokens, strict headers, no content in logs                                                                                                         | ✅ Done    |
+| 🛡️  | **API keys managed in Settings, hardened**: envelope encryption, write-only keys, admins + recent sign-in, tamper-proof audit log, push alerts, strict CSP ([SECURITY.md](SECURITY.md))     | ✅         |
 | 💰  | **Cost ledger**: see what each recording cost you                                                                                                                                           | ✅ Phase 1 |
+| 📈  | **Spend dashboard**: monthly cap with a live gauge, daily and monthly charts, cost per audio hour, by provider ([screenshot](docs/assets/screenshots/usage.png))                            | ✅         |
 
 ## 📸 Screenshots
 

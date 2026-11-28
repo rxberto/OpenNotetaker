@@ -1,0 +1,67 @@
+import { AlertTriangle, CircleCheck, OctagonAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { formatEur } from "@/lib/format";
+
+/** Hero figure + meter: how much of the monthly cap is used (severity by color AND icon/label). */
+export function BudgetMeter({
+  spent,
+  budget,
+  projected,
+}: {
+  spent: number;
+  budget: number | null;
+  projected: number;
+}) {
+  const t = useTranslations("usage.budget");
+  const share = budget && budget > 0 ? spent / budget : null;
+  const level =
+    share == null ? "none" : share >= 1 ? "critical" : share >= 0.8 ? "warning" : "good";
+  const color =
+    level === "critical"
+      ? "var(--viz-critical)"
+      : level === "warning"
+        ? "var(--viz-warning)"
+        : "var(--viz-1)";
+  const Icon =
+    level === "critical" ? OctagonAlert : level === "warning" ? AlertTriangle : CircleCheck;
+
+  return (
+    <section className="rounded-2xl border bg-card p-5 sm:p-6">
+      <p className="text-sm text-muted-foreground">{t("spentThisMonth")}</p>
+      <p className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="text-5xl font-semibold tracking-tight">{formatEur(spent)}</span>
+        {budget != null && (
+          <span className="text-muted-foreground">{t("of", { budget: formatEur(budget) })}</span>
+        )}
+      </p>
+      {share != null && (
+        <>
+          <meter
+            className="sr-only"
+            min={0}
+            max={budget ?? 0}
+            value={spent}
+            aria-label={t("meterLabel")}
+          />
+          <div
+            aria-hidden
+            className="mt-4 h-2.5 overflow-hidden rounded-full"
+            style={{ background: "var(--viz-track)" }}
+          >
+            <div
+              className="h-full rounded-full"
+              style={{ width: `${Math.min(100, share * 100)}%`, background: color }}
+            />
+          </div>
+          <p className="mt-2 flex items-center gap-1.5 text-sm">
+            <Icon className="size-4" style={{ color }} aria-hidden />
+            {t(`level.${level}`, { pct: Math.round(share * 100) })}
+          </p>
+        </>
+      )}
+      <p className="mt-3 text-sm text-muted-foreground">
+        {share == null ? t("noBudget") : null} {t("projected", { value: formatEur(projected) })}
+      </p>
+    </section>
+  );
+}

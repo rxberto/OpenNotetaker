@@ -1,0 +1,146 @@
+import "server-only";
+import { schema } from "@opennotetaker/db";
+import { and, desc, eq, gte, lt, sql, sum } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+
+export interface UsageOverview {
+  monthLabelDays: number;
+  spentThisMonth: number;
+  spentLastMonth: number;
+  projectedThisMonth: number;
+  budget: number | null;
+  audioHoursThisMonth: number;
+  costPerAudioHour: number | null;
+  recordingsThisMonth: number;
+  daily: { day: number; stt: number; llm: number }[];
+  monthly: { month: string; stt: number; llm: number }[];
+  byProvider: { provider: string; cost: number }[];
+  topRecordings: { id: string; title: string | null; cost: number; durationS: number | null }[];
+}
+
+const startOfMonthUtc = (d: Date, offset = 0) =>
+  new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + offset, 1));
+
+/**
+ * Spend analytics from the usage ledger. Admins see the whole instance (the budget is
+ * instance-wide); other users only their own usage.
+ */
+export async function getUsageOverview(
+  userId: string,
+  scope: "instance" | "user",
+  now = new Date(),
+): Promise<UsageOverview> {
+  const db = getDb();
+  const L = schema.usageLedger;
+  const mine = scope === "user" ? eq(L.userId, userId) : undefined;
+  const thisMonth = startOfMonthUtc(now);
+  const lastMonth = startOfMonthUtc(now, -1);
+  const sixMonthsAgo = startOfMonthUtc(now, -5);
+  const daysInMonth = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  const dayOfMonth = now.getUTCDate();
+
+  const [current, previous, daily, monthly, providers, top, settings, recCount] = await Promise.all(
+    [
+      db
+        .select({
+          total: sum(L.costEur),
+          audioS: sql<string>`coalesce(sum(case when ${L.kind} = 'stt' then ${L.units} else 0 end), 0)`,
+        })
+        .from(L)
+        .where(and(gte(L.createdAt, thisMonth), mine)),
+      db
+        .select({ total: sum(L.costEur) })
+        .from(L)
+        .where(and(gte(L.createdAt, lastMonth), lt(L.createdAt, thisMonth), mine)),
+      db
+        .select({
+          day: sql<number>`extract(day from ${L.createdAt} at time zone 'UTC')::int`,
+          kind: L.kind,
+          cost: sum(L.costEur),
+        })
+        .from(L)
+        .where(and(gte(L.createdAt, thisMonth), mine))
+        .groupBy(sql`1`, L.kind),
+      db
+        .select({
+          month: sql<string>`to_char(date_trunc('month', ${L.createdAt} at time zone 'UTC'), 'YYYY-MM')`,
+          kind: L.kind,
+          cost: sum(L.costEur),
+        })
+        .from(L)
+        .where(and(gte(L.createdAt, sixMonthsAgo), mine))
+        .groupBy(sql`1`, L.kind),
+      db
+        .select({ provider: L.provider, cost: sum(L.costEur) })
+        .from(L)
+        .where(and(gte(L.createdAt, thisMonth), mine))
+        .groupBy(L.provider)
+        .orderBy(desc(sum(L.costEur))),
+      db
+        .select({
+          id: schema.recordings.id,
+          title: schema.recordings.title,
+          durationS: schema.recordings.durationS,
+          cost: sum(L.costEur),
+        })
+        .from(L)
+        .innerJoin(schema.recordings, eq(schema.recordings.id, L.recordingId))
+        .where(and(gte(L.createdAt, thisMonth), mine))
+        .groupBy(schema.recordings.id)
+        .orderBy(desc(sum(L.costEur)))
+        .limit(5),
+      db.query.aiSettings.findFirst({ where: eq(schema.aiSettings.id, 1) }),
+      db
+        .select({ n: sql<number>`count(distinct ${L.recordingId})::int` })
+        .from(L)
+        .where(and(gte(L.createdAt, thisMonth), mine)),
+    ],
+  );
+
+  const spentThisMonth = Number(current[0]?.total ?? 0);
+  const audioHoursThisMonth = Number(current[0]?.audioS ?? 0) / 3600;
+
+  const dayMap = new Map<number, { stt: number; llm: number }>();
+  for (let d = 1; d <= daysInMonth; d++) dayMap.set(d, { stt: 0, llm: 0 });
+  for (const r of daily) {
+    const entry = dayMap.get(r.day);
+    if (entry && (r.kind === "stt" || r.kind === "llm")) entry[r.kind] += Number(r.cost ?? 0);
+  }
+
+  const months: { month: string; stt: number; llm: number }[] = [];
+  for (let i = -5; i <= 0; i++) {
+    const m = startOfMonthUtc(now, i);
+    months.push({
+      month: `${m.getUTCFullYear()}-${String(m.getUTCMonth() + 1).padStart(2, "0")}`,
+      stt: 0,
+      llm: 0,
+    });
+  }
+  for (const r of monthly) {
+    const entry = months.find((m) => m.month === r.month);
+    if (entry && (r.kind === "stt" || r.kind === "llm")) entry[r.kind] += Number(r.cost ?? 0);
+  }
+
+  return {
+    monthLabelDays: daysInMonth,
+    spentThisMonth,
+    spentLastMonth: Number(previous[0]?.total ?? 0),
+    projectedThisMonth:
+      dayOfMonth > 0 ? (spentThisMonth / dayOfMonth) * daysInMonth : spentThisMonth,
+    budget: scope === "instance" ? (settings?.monthlyBudgetEur ?? null) : null,
+    audioHoursThisMonth,
+    costPerAudioHour: audioHoursThisMonth > 0 ? spentThisMonth / audioHoursThisMonth : null,
+    recordingsThisMonth: recCount[0]?.n ?? 0,
+    daily: [...dayMap.entries()].map(([day, v]) => ({ day, ...v })),
+    monthly: months,
+    // Zero-cost rows (e.g. the offline sample providers) add nothing to a spend view.
+    byProvider: providers
+      .map((p) => ({ provider: p.provider, cost: Number(p.cost ?? 0) }))
+      .filter((p) => p.cost > 0),
+    topRecordings: top
+      .map((t) => ({ id: t.id, title: t.title, durationS: t.durationS, cost: Number(t.cost ?? 0) }))
+      .filter((t) => t.cost > 0),
+  };
+}

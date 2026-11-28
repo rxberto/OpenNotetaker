@@ -99,6 +99,26 @@ if (!recordingId) {
   }
 }
 
+// Demo spend history for the Gastos dashboard (fixtures providers cost nothing): ~6 months of
+// Mistral + Claude usage. Only touches the demo user's ledger in this local database.
+sql(`delete from usage_ledger where user_id = '${userId}' and provider in ('mistral','anthropic')`);
+sql(`insert into usage_ledger (user_id, recording_id, provider, kind, units, unit, cost_eur, created_at)
+  select '${userId}', null, p.provider, p.kind::usage_kind,
+    (p.base_units * (0.4 + random() * 1.6))::int, p.unit,
+    round((p.base_cost * (0.4 + random() * 1.6) + d.day_noise * 0)::numeric, 4), d.ts
+  from (
+    select ts, random() as day_noise
+    from generate_series(date_trunc('month', now()) - interval '5 months', now() - interval '1 hour', interval '1 day') as ts
+  ) as d
+  cross join (values
+    ('mistral', 'stt', 2700, 'seconds', 0.16),
+    ('anthropic', 'llm', 35000, 'tokens', 0.07)
+  ) as p(provider, kind, base_units, unit, base_cost)
+  where extract(dow from d.ts) between 1 and 5 and d.day_noise < 0.8`);
+sql(
+  "insert into ai_settings (id, monthly_budget_eur) values (1, 8) on conflict (id) do update set monthly_budget_eur = 8",
+);
+
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
 try {
   const page = await browser.newPage();
@@ -140,6 +160,8 @@ try {
   });
   await shot(rec, "screenshots/recording-analytics.png", { tab: "Analíticas" });
   await shot(rec, "screenshots/recording-mobile.png", { width: 390, height: 844, scale: 3 });
+  await shot(`${BASE}/usage`, "screenshots/usage.png", { height: 1100 });
+  await shot(`${BASE}/usage`, "screenshots/usage-light.png", { height: 1100, scheme: "light" });
   await shot(`${BASE}/`, "screenshots/home-mobile.png", {
     width: 390,
     height: 844,
