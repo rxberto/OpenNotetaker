@@ -81,7 +81,7 @@ export async function analyzeStep(ctx: PipelineContext, recordingId: string) {
     glossary: settings?.glossary ?? [],
   };
 
-  const llm = providers.llm();
+  const llm = await providers.llm();
   const started = Date.now();
   const { data, usage } = await llm.generateStructured(
     AnalysisV2,

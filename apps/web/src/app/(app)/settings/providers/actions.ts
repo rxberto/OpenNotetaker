@@ -1,0 +1,139 @@
+"use server";
+
+import { loadBaseEnv } from "@opennotetaker/config";
+import { deleteProviderKey, saveProviderKey, schema } from "@opennotetaker/db";
+import { verifyProviderKey } from "@opennotetaker/providers";
+import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getDb } from "@/lib/db";
+import { AdminError, requireAdmin } from "@/lib/server/admin";
+import { RateLimiter } from "@/lib/server/tokens";
+import { MODELS } from "./models";
+
+type Result = { ok: true } | { ok: false; error: string };
+
+const fail = (err: unknown): Result => {
+  if (err instanceof AdminError) return { ok: false, error: err.code };
+  if (err instanceof z.ZodError) return { ok: false, error: "invalid" };
+  return { ok: false, error: "error" };
+};
+
+const KeyProvider = z.enum(["anthropic", "mistral", "elevenlabs"]);
+// Reasonable bounds for any provider key; no whitespace or control characters.
+const ApiKey = z
+  .string()
+  .trim()
+  .min(20)
+  .max(300)
+  .regex(/^[\x21-\x7e]+$/);
+
+const Choice = z
+  .object({
+    llmProvider: z.literal("anthropic"),
+    llmModel: z.string(),
+    transcriptionProvider: z.enum(["mistral", "elevenlabs"]),
+    transcriptionModel: z.string(),
+    monthlyBudgetEur: z.number().min(0).max(100_000).nullable(),
+  })
+  .refine((c) => MODELS.anthropic.some((m) => m.id === c.llmModel), { message: "model" })
+  .refine((c) => MODELS[c.transcriptionProvider].some((m) => m.id === c.transcriptionModel), {
+    message: "model",
+  });
+
+export async function saveAiChoice(input: z.input<typeof Choice>): Promise<Result> {
+  try {
+    const { userId } = await requireAdmin({ stepUp: true });
+    const c = Choice.parse(input);
+    const values = { ...c, updatedBy: userId };
+    const db = getDb();
+    await db.transaction(async (tx) => {
+      await tx
+        .insert(schema.aiSettings)
+        .values({ id: 1, ...values })
+        .onConflictDoUpdate({ target: schema.aiSettings.id, set: values });
+      await tx.insert(schema.auditLog).values({
+        userId,
+        action: "ai_settings.updated",
+        target: `${c.llmProvider}/${c.llmModel} · ${c.transcriptionProvider}/${c.transcriptionModel} · ${c.monthlyBudgetEur ?? "∞"} €`,
+      });
+    });
+    revalidatePath("/settings/providers");
+    return { ok: true };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Saves a key (envelope-encrypted) and immediately verifies it. The key never comes back. */
+export async function saveKey(
+  provider: string,
+  apiKey: string,
+): Promise<Result & { verified?: boolean }> {
+  try {
+    const { userId } = await requireAdmin({ stepUp: true });
+    const p = KeyProvider.parse(provider);
+    const key = ApiKey.parse(apiKey);
+    const db = getDb();
+    await saveProviderKey(db, p, key, loadBaseEnv().APP_ENCRYPTION_KEY, userId);
+    const result = await verifyProviderKey(p, key);
+    await db
+      .update(schema.providerCredentials)
+      .set({ lastVerifiedAt: new Date(), lastVerifiedOk: result.ok })
+      .where(eq(schema.providerCredentials.provider, p));
+    revalidatePath("/settings/providers");
+    return { ok: true, verified: result.ok };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+let testLimiter: RateLimiter | undefined;
+
+/** Re-checks a stored key (rate-limited: it calls the provider). */
+export async function testKey(provider: string): Promise<Result & { reason?: string }> {
+  try {
+    const { userId } = await requireAdmin();
+    const p = KeyProvider.parse(provider);
+    testLimiter ??= new RateLimiter(10, 60_000);
+    if (!testLimiter.allow(userId)) return { ok: false, error: "rate_limited" };
+    const { resolveAiConfig } = await import("@opennotetaker/db");
+    const db = getDb();
+    const config = await resolveAiConfig(db, process.env, loadBaseEnv().APP_ENCRYPTION_KEY, {
+      llmProvider: "anthropic",
+      llmModel: "claude-sonnet-5-5",
+      transcriptionProvider: p === "anthropic" ? "mistral" : p,
+      transcriptionModel: "",
+    });
+    const target = p === "anthropic" ? config.llm : config.transcription;
+    if (!target.apiKey || target.provider !== p) return { ok: false, error: "missing" };
+    const result = await verifyProviderKey(p, target.apiKey);
+    if (target.source === "settings") {
+      await db
+        .update(schema.providerCredentials)
+        .set({ lastVerifiedAt: new Date(), lastVerifiedOk: result.ok })
+        .where(eq(schema.providerCredentials.provider, p));
+    }
+    revalidatePath("/settings/providers");
+    return result.ok ? { ok: true } : { ok: false, error: "verify", reason: result.reason };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function removeKey(provider: string): Promise<Result> {
+  try {
+    const { userId } = await requireAdmin({ stepUp: true });
+    await deleteProviderKey(getDb(), KeyProvider.parse(provider), userId);
+    revalidatePath("/settings/providers");
+    return { ok: true };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** Step-up: a fresh Google sign-in (forces the account prompt) before touching keys. */
+export async function reauthenticate() {
+  const { signIn } = await import("@/auth");
+  await signIn("google", { redirectTo: "/settings/providers" }, { prompt: "login" });
+}

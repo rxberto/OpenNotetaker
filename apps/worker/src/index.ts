@@ -23,7 +23,7 @@ boss.on("error", (err) =>
 );
 await boss.start();
 
-const ctx: PipelineContext = { db, boss, env, log, providers: createProviders(env) };
+const ctx: PipelineContext = { db, boss, env, log, providers: createProviders(env, db) };
 await ensureVapidKeys(db, env.APP_ENCRYPTION_KEY);
 
 await boss.createQueue(QUEUES.ping);

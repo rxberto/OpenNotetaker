@@ -272,6 +272,52 @@ export const appSecrets = pgTable("app_secrets", {
   createdAt: createdAt(),
 });
 
+// ── AI providers (managed from Settings by admins) ──────────────────────────
+
+export const aiProvider = pgEnum("ai_provider", ["anthropic", "openai", "mistral", "elevenlabs"]);
+
+/**
+ * One API key per provider, envelope-encrypted (core/crypto sealSecret) with
+ * APP_ENCRYPTION_KEY and bound to `provider:<name>`. Write-only: the UI only ever sees
+ * `hint` (last 4 chars) and `fingerprint`.
+ */
+export const providerCredentials = pgTable("provider_credentials", {
+  provider: aiProvider().primaryKey(),
+  sealedKey: text().notNull(),
+  hint: text().notNull(),
+  fingerprint: text().notNull(),
+  updatedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+  updatedAt: updatedAt(),
+  lastVerifiedAt: timestamp({ withTimezone: true }),
+  lastVerifiedOk: boolean(),
+});
+
+/** Instance-wide AI choices (single row, id = 1). Env vars still take precedence. */
+export const aiSettings = pgTable("ai_settings", {
+  id: integer().primaryKey().default(1),
+  llmProvider: aiProvider().notNull().default("anthropic"),
+  llmModel: text().notNull().default("claude-sonnet-5-5"),
+  transcriptionProvider: aiProvider().notNull().default("mistral"),
+  transcriptionModel: text().notNull().default("voxtral-small-transcribe-3"),
+  /** Monthly spend cap in EUR across providers; null = no cap. */
+  monthlyBudgetEur: eur(),
+  updatedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+  updatedAt: updatedAt(),
+});
+
+/** Security-relevant changes (who/what/when). Never stores secret values. */
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: id(),
+    userId: uuid().references(() => users.id, { onDelete: "set null" }),
+    action: text().notNull(),
+    target: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.createdAt.desc())],
+);
+
 // ── Costs & notifications ───────────────────────────────────────────────────
 
 export const usageLedger = pgTable(

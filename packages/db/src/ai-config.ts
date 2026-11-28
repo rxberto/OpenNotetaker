@@ -1,0 +1,154 @@
+import {
+  decryptSecret,
+  encryptSecret,
+  openSecret,
+  sealSecret,
+  secretFingerprint,
+  secretHint,
+} from "@opennotetaker/core";
+import { eq } from "drizzle-orm";
+import type { Db } from "./client";
+import * as schema from "./schema";
+
+export type AiProviderName = (typeof schema.aiProvider.enumValues)[number];
+export type KeySource = "env" | "settings" | null;
+
+/** Env var names that, when set, override the key stored in Settings ("managed by the server"). */
+export const ENV_KEY_FOR: Record<AiProviderName, string> = {
+  anthropic: "ANTHROPIC_API_KEY",
+  openai: "OPENAI_API_KEY",
+  mistral: "MISTRAL_API_KEY",
+  elevenlabs: "ELEVENLABS_API_KEY",
+};
+
+export const credentialContext = (provider: AiProviderName) => `provider:${provider}`;
+
+export interface ResolvedProvider {
+  provider: AiProviderName;
+  model: string;
+  apiKey: string | null;
+  source: KeySource;
+}
+
+export interface AiConfig {
+  llm: ResolvedProvider;
+  transcription: ResolvedProvider;
+  monthlyBudgetEur: number | null;
+}
+
+type EnvLike = Record<string, string | undefined>;
+
+export interface AiDefaults {
+  llmProvider: AiProviderName;
+  llmModel: string;
+  transcriptionProvider: AiProviderName;
+  transcriptionModel: string;
+}
+
+async function keyFor(db: Db, provider: AiProviderName, env: EnvLike, masterKey: string) {
+  const fromEnv = env[ENV_KEY_FOR[provider]];
+  if (fromEnv) return { apiKey: fromEnv, source: "env" as const };
+  const row = await db.query.providerCredentials.findFirst({
+    where: eq(schema.providerCredentials.provider, provider),
+  });
+  if (!row) return { apiKey: null, source: null };
+  return {
+    apiKey: openSecret(row.sealedKey, masterKey, credentialContext(provider)),
+    source: "settings" as const,
+  };
+}
+
+/**
+ * Which provider, model and key to use right now. Provider/model come from Settings (if an
+ * admin saved them) or the env defaults; keys from env (precedence) or the encrypted store.
+ * Decrypted keys only live in memory for the duration of the call that needs them.
+ */
+export async function resolveAiConfig(
+  db: Db,
+  env: EnvLike,
+  masterKey: string,
+  defaults: AiDefaults,
+): Promise<AiConfig> {
+  const settings = await db.query.aiSettings.findFirst({ where: eq(schema.aiSettings.id, 1) });
+  const llmProvider = settings?.llmProvider ?? defaults.llmProvider;
+  const transcriptionProvider = settings?.transcriptionProvider ?? defaults.transcriptionProvider;
+  const [llmKey, sttKey] = await Promise.all([
+    keyFor(db, llmProvider, env, masterKey),
+    keyFor(db, transcriptionProvider, env, masterKey),
+  ]);
+  return {
+    llm: { provider: llmProvider, model: settings?.llmModel ?? defaults.llmModel, ...llmKey },
+    transcription: {
+      provider: transcriptionProvider,
+      model: settings?.transcriptionModel ?? defaults.transcriptionModel,
+      ...sttKey,
+    },
+    monthlyBudgetEur: settings?.monthlyBudgetEur ?? null,
+  };
+}
+
+/** Stores (or replaces) a provider key, envelope-encrypted, and records it in the audit log. */
+export async function saveProviderKey(
+  db: Db,
+  provider: AiProviderName,
+  apiKey: string,
+  masterKey: string,
+  userId: string,
+) {
+  const values = {
+    provider,
+    sealedKey: sealSecret(apiKey, masterKey, credentialContext(provider)),
+    hint: secretHint(apiKey),
+    fingerprint: secretFingerprint(apiKey),
+    updatedBy: userId,
+    lastVerifiedAt: null,
+    lastVerifiedOk: null,
+  };
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(schema.providerCredentials)
+      .values(values)
+      .onConflictDoUpdate({ target: schema.providerCredentials.provider, set: values });
+    await tx
+      .insert(schema.auditLog)
+      .values({ userId, action: "provider_key.saved", target: `${provider} ${values.hint}` });
+  });
+}
+
+export async function deleteProviderKey(db: Db, provider: AiProviderName, userId: string) {
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(schema.providerCredentials)
+      .where(eq(schema.providerCredentials.provider, provider));
+    await tx
+      .insert(schema.auditLog)
+      .values({ userId, action: "provider_key.deleted", target: provider });
+  });
+}
+
+/** Re-encrypts every stored key with a new master key (rotation). */
+export async function rotateMasterKey(db: Db, oldKey: string, newKey: string) {
+  const rows = await db.query.providerCredentials.findMany();
+  const instanceSecrets = await db.query.appSecrets.findMany();
+  await db.transaction(async (tx) => {
+    for (const secret of instanceSecrets) {
+      await tx
+        .update(schema.appSecrets)
+        .set({ value: encryptSecret(decryptSecret(secret.value, oldKey), newKey) })
+        .where(eq(schema.appSecrets.key, secret.key));
+    }
+    for (const row of rows) {
+      const ctx = credentialContext(row.provider);
+      const plain = openSecret(row.sealedKey, oldKey, ctx);
+      await tx
+        .update(schema.providerCredentials)
+        .set({ sealedKey: sealSecret(plain, newKey, ctx) })
+        .where(eq(schema.providerCredentials.provider, row.provider));
+    }
+    await tx.insert(schema.auditLog).values({
+      action: "master_key.rotated",
+      target: `${rows.length} keys, ${instanceSecrets.length} instance secrets`,
+    });
+  });
+  return rows.length;
+}

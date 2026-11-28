@@ -84,3 +84,23 @@ describe("transcription provider selection", () => {
     expect(() => loadWorkerEnv({ ...base, TRANSCRIPTION_PROVIDER: "whisper" })).toThrow();
   });
 });
+
+describe("secrets from files", () => {
+  it("reads APP_ENCRYPTION_KEY_FILE when the variable itself is not set", async () => {
+    const { mkdtempSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const path = await import("node:path");
+    const dir = mkdtempSync(path.join(tmpdir(), "ont-secret-"));
+    const file = path.join(dir, "key");
+    writeFileSync(file, `${key}\n`);
+    const env = loadWorkerEnv({ DATABASE_URL: base.DATABASE_URL, APP_ENCRYPTION_KEY_FILE: file });
+    expect(env.APP_ENCRYPTION_KEY).toBe(key);
+  });
+
+  it("parses ADMIN_EMAILS as an optional normalized list", () => {
+    expect(loadWebEnv(web).ADMIN_EMAILS).toBeUndefined();
+    expect(loadWebEnv({ ...web, ADMIN_EMAILS: "Boss@Example.com" }).ADMIN_EMAILS).toEqual([
+      "boss@example.com",
+    ]);
+  });
+});

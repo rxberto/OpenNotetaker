@@ -31,6 +31,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
             .values({ email, name: profile.name ?? null, timezone: env.DEFAULT_TIMEZONE })
             .onConflictDoUpdate({ target: schema.users.email, set: { name: profile.name ?? null } })
             .returning({ id: schema.users.id });
+          // When the user actually authenticated with Google (used for step-up checks).
+          token.authTime = Date.now();
           if (user) {
             await getDb()
               .insert(schema.userSettings)
@@ -43,6 +45,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
       },
       session({ session, token }) {
         if (typeof token.userId === "string") session.user.id = token.userId;
+        if (typeof token.authTime === "number") session.authTime = token.authTime;
         return session;
       },
     },

@@ -57,7 +57,7 @@ export async function transcribeStep(ctx: PipelineContext, recordingId: string) 
   if (!recording?.audioRef)
     return log.warn({ recordingId }, "transcribe: recording or audio missing");
 
-  const provider = providers.transcription();
+  const provider = await providers.transcription();
   const existing = await db.query.transcripts.findFirst({
     where: and(
       eq(schema.transcripts.recordingId, recordingId),

@@ -262,6 +262,10 @@
       "denied": "Has bloqueado las notificaciones. Actívalas en los ajustes del navegador.",
       "error": "No se pudieron activar las notificaciones.",
       "notifyOnDone": "Avisarme cuando termine cada grabación"
+    },
+    "providersLink": {
+      "title": "Proveedores de IA",
+      "description": "Claude, Mistral, ElevenLabs y tus claves de API, cifradas."
     }
   },
   "pdf": {
@@ -411,5 +415,84 @@
     "save": "Guardar",
     "saved": "Perfil guardado. Se aplicará a tus próximas grabaciones.",
     "skip": "Saltar por ahora"
+  },
+  "providers": {
+    "title": "Proveedores de IA",
+    "subtitle": "Elige qué IA analiza tus grabaciones y cuál las transcribe, y pon tus claves de API.",
+    "adminOnly": "Solo los administradores pueden ver y cambiar los proveedores y las claves.",
+    "securityNote": "Tus claves se cifran con AES-256-GCM (una clave de datos por proveedor, protegida por la clave maestra del servidor, que nunca se guarda en la base de datos). Nunca vuelven a mostrarse: solo verás sus últimos 4 caracteres. Cada cambio queda registrado.",
+    "reauthNeeded": "Por seguridad, para cambiar proveedores o claves tienes que haber iniciado sesión hace menos de 10 minutos.",
+    "reauth": "Confirmar con Google",
+    "llmTitle": "IA para analizar y chatear",
+    "llmDescription": "Genera los resúmenes, las tareas, los bloques «Para ti» y el informe ejecutivo.",
+    "claudeDescription": "Recomendado. Excelente con transcripciones largas y salida estructurada.",
+    "openaiDescription": "Disponible próximamente.",
+    "soon": "Pronto",
+    "sttTitle": "Voz (transcripción)",
+    "sttDescription": "Convierte el audio en texto separando a cada persona.",
+    "stt": {
+      "mistral": {
+        "title": "Mistral Voxtral",
+        "description": "Europeo. Unos 0,24 $/h. Trocea audios de más de 20 min."
+      },
+      "elevenlabs": {
+        "title": "ElevenLabs Scribe",
+        "description": "Marcas por palabra, hasta 15 h sin trocear. 0,20 $/h; el plan gratuito incluye horas."
+      }
+    },
+    "model": "Modelo",
+    "models": {
+      "claude-sonnet-5-5": "Claude Sonnet 5.5 · recomendado (equilibrio calidad/precio)",
+      "claude-opus-5-5": "Claude Opus 5.5 · máxima calidad",
+      "claude-haiku-5-5": "Claude Haiku 5.5 · el más barato y rápido",
+      "voxtral-small-transcribe-3": "Voxtral Small Transcribe 3 · recomendado",
+      "voxtral-mini-transcribe-3": "Voxtral Mini Transcribe 3 · más barato",
+      "scribe_v3": "Scribe v3 · recomendado",
+      "scribe_v2": "Scribe v2"
+    },
+    "apiKey": "Clave de API",
+    "noKey": "Sin clave",
+    "envManaged": "Gestionada por el servidor (.env)",
+    "verified": "verificada",
+    "notVerified": "no verificada",
+    "replacePlaceholder": "Pega una clave nueva para reemplazarla",
+    "placeholders": {
+      "anthropic": "sk-ant-…",
+      "mistral": "Clave de Mistral",
+      "elevenlabs": "Clave de ElevenLabs"
+    },
+    "saveKey": "Guardar clave",
+    "savedVerified": "Clave guardada y verificada.",
+    "savedNotVerified": "Clave guardada, pero el proveedor no la aceptó. Revísala.",
+    "test": "Probar conexión",
+    "testOk": "Conexión correcta.",
+    "remove": "Eliminar",
+    "budgetTitle": "Tope de gasto mensual",
+    "budgetDescription": "Si se alcanza, las grabaciones esperan al mes siguiente en lugar de seguir gastando. Vacío = sin tope.",
+    "noBudget": "Sin tope",
+    "month": "mes",
+    "save": "Guardar cambios",
+    "saved": "Ajustes guardados. Se aplican en menos de un minuto.",
+    "auditTitle": "Registro de cambios",
+    "auditEmpty": "Todavía no hay cambios.",
+    "audit": {
+      "provider_key.saved": "Clave guardada",
+      "provider_key.deleted": "Clave eliminada",
+      "ai_settings.updated": "Proveedores actualizados",
+      "master_key.rotated": "Clave maestra rotada"
+    },
+    "errors": {
+      "unauthorized": "Tu sesión ha caducado.",
+      "forbidden": "Solo los administradores pueden hacer esto.",
+      "reauth": "Confirma tu identidad con Google para continuar.",
+      "invalid": "Revisa los datos: la clave o el modelo no son válidos.",
+      "rate_limited": "Demasiados intentos. Espera un minuto.",
+      "missing": "No hay clave para este proveedor.",
+      "verify_invalid_key": "El proveedor rechaza la clave (no es válida).",
+      "verify_no_permission": "La clave es válida pero no tiene permisos suficientes.",
+      "verify_unreachable": "No se pudo contactar con el proveedor.",
+      "verify_error": "El proveedor devolvió un error.",
+      "error": "Algo ha fallado. Inténtalo de nuevo."
+    }
   }
 }

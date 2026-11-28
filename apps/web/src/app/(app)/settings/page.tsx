@@ -1,9 +1,12 @@
+import { ChevronRight, Sparkles } from "lucide-react";
 import { headers } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { IngestTokens } from "@/components/settings/ingest-tokens";
 import { NotificationsSettings } from "@/components/settings/notifications";
+import { isAdmin } from "@/lib/server/admin";
 import { getUserSettings, listIngestTokens } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
 
@@ -13,7 +16,11 @@ export default async function SettingsPage() {
   const userId = await currentUserId();
   if (!userId) redirect("/login");
   const t = await getTranslations("settings");
-  const [tokens, settings] = await Promise.all([listIngestTokens(userId), getUserSettings(userId)]);
+  const [tokens, settings, admin] = await Promise.all([
+    listIngestTokens(userId),
+    getUserSettings(userId),
+    isAdmin(userId),
+  ]);
   const h = await headers();
   const origin =
     process.env.AUTH_URL ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
@@ -37,6 +44,21 @@ export default async function SettingsPage() {
           }}
         />
       </section>
+      {admin && (
+        <Link
+          href="/settings/providers"
+          className="flex items-center gap-3 rounded-2xl border bg-card p-5 transition-colors hover:bg-muted"
+        >
+          <Sparkles className="size-5" />
+          <span className="flex-1">
+            <span className="block font-medium">{t("providersLink.title")}</span>
+            <span className="block text-sm text-muted-foreground">
+              {t("providersLink.description")}
+            </span>
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </Link>
+      )}
       <NotificationsSettings notifyOnDone={settings?.notifyOnDone ?? true} />
       <IngestTokens
         origin={origin}

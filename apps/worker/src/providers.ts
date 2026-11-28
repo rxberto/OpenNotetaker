@@ -1,5 +1,6 @@
 import type { WorkerEnv } from "@opennotetaker/config";
 import { PipelineError } from "@opennotetaker/core";
+import { type AiConfig, type Db, resolveAiConfig } from "@opennotetaker/db";
 import {
   AnthropicLlmProvider,
   ElevenLabsTranscriptionProvider,
@@ -12,48 +13,81 @@ import {
 } from "@opennotetaker/providers";
 
 export interface Providers {
-  transcription: () => TranscriptionProvider;
-  llm: () => LlmProvider;
+  transcription: () => Promise<TranscriptionProvider>;
+  llm: () => Promise<LlmProvider>;
+  config: () => Promise<AiConfig | null>;
   storage: LocalStorageProvider;
 }
 
-const notConfigured = (name: string): never => {
+const notConfigured = (what: string): never => {
   throw new PipelineError(
     "fatal",
-    `${name} is not configured: set it in .env and restart the worker`,
+    `${what} is not configured: add the API key in Settings → AI providers`,
   );
 };
 
-/** Builds providers lazily so a missing key fails the recording, not the worker boot. */
-export function createProviders(env: WorkerEnv): Providers {
+const CACHE_MS = 30_000;
+
+/**
+ * Providers are resolved per job from Settings (admin-managed, encrypted keys) with env
+ * vars taking precedence. Cached for 30 s so a key change applies almost immediately.
+ */
+export function createProviders(env: WorkerEnv, db: Db): Providers {
   const storage = new LocalStorageProvider(env.STORAGE_DIR);
   if (env.AI_PROVIDERS === "fixtures") {
     const t = new FixtureTranscriptionProvider();
     const l = new FixtureLlmProvider();
-    return { storage, transcription: () => t, llm: () => l };
+    return { storage, transcription: async () => t, llm: async () => l, config: async () => null };
   }
-  let transcription: TranscriptionProvider | undefined;
-  let llm: LlmProvider | undefined;
+
+  let cached: { at: number; config: AiConfig } | undefined;
+  const config = async () => {
+    if (!cached || Date.now() - cached.at > CACHE_MS) {
+      cached = {
+        at: Date.now(),
+        config: await resolveAiConfig(db, process.env, env.APP_ENCRYPTION_KEY, {
+          llmProvider: "anthropic",
+          llmModel: env.ANTHROPIC_ANALYSIS_MODEL,
+          transcriptionProvider: env.TRANSCRIPTION_PROVIDER,
+          transcriptionModel:
+            env.TRANSCRIPTION_PROVIDER === "elevenlabs"
+              ? env.ELEVENLABS_STT_MODEL
+              : env.MISTRAL_TRANSCRIBE_MODEL,
+        }),
+      };
+    }
+    return cached.config;
+  };
+
   return {
     storage,
-    transcription: () =>
-      (transcription ??=
-        env.TRANSCRIPTION_PROVIDER === "elevenlabs"
-          ? new ElevenLabsTranscriptionProvider({
-              apiKey: env.ELEVENLABS_API_KEY ?? notConfigured("ELEVENLABS_API_KEY"),
-              model: env.ELEVENLABS_STT_MODEL,
-              usdToEurRate: env.USD_TO_EUR,
-            })
-          : new MistralTranscriptionProvider({
-              apiKey: env.MISTRAL_API_KEY ?? notConfigured("MISTRAL_API_KEY"),
-              model: env.MISTRAL_TRANSCRIBE_MODEL,
-              usdToEurRate: env.USD_TO_EUR,
-            })),
-    llm: () =>
-      (llm ??= new AnthropicLlmProvider({
-        apiKey: env.ANTHROPIC_API_KEY ?? notConfigured("ANTHROPIC_API_KEY"),
-        model: env.ANTHROPIC_ANALYSIS_MODEL,
-        usdToEurRate: env.USD_TO_EUR,
-      })),
+    config,
+    transcription: async () => {
+      const { transcription: t } = await config();
+      const apiKey = t.apiKey ?? notConfigured(`${t.provider} transcription`);
+      if (t.provider === "elevenlabs") {
+        return new ElevenLabsTranscriptionProvider({
+          apiKey,
+          model: t.model,
+          usdToEurRate: env.USD_TO_EUR,
+        });
+      }
+      if (t.provider === "mistral") {
+        return new MistralTranscriptionProvider({
+          apiKey,
+          model: t.model,
+          usdToEurRate: env.USD_TO_EUR,
+        });
+      }
+      throw new PipelineError("fatal", `Transcription provider ${t.provider} is not supported yet`);
+    },
+    llm: async () => {
+      const { llm } = await config();
+      const apiKey = llm.apiKey ?? notConfigured(`${llm.provider} analysis`);
+      if (llm.provider === "anthropic") {
+        return new AnthropicLlmProvider({ apiKey, model: llm.model, usdToEurRate: env.USD_TO_EUR });
+      }
+      throw new PipelineError("fatal", `Analysis provider ${llm.provider} is not supported yet`);
+    },
   };
 }

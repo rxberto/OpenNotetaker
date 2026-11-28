@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { z } from "zod";
 
 type EnvSource = Record<string, string | undefined>;
@@ -43,6 +44,8 @@ export const webEnvSchema = baseEnvSchema.extend({
   GOOGLE_CLIENT_ID: z.string().min(1),
   GOOGLE_CLIENT_SECRET: z.string().min(1),
   ALLOWED_EMAILS: emailList,
+  /** Who can manage AI providers and API keys. Empty = the first user who signed in. */
+  ADMIN_EMAILS: z.preprocess(emptyToUndefined, emailList.optional()),
   MAX_UPLOAD_MB: positiveInt(500),
   INGEST_RATE_LIMIT_PER_HOUR: positiveInt(30),
 });
@@ -76,8 +79,29 @@ export class EnvValidationError extends Error {
   }
 }
 
+/**
+ * `<NAME>_FILE` support (Docker/Kubernetes secrets): the value is read from that file so the
+ * secret never appears in the process environment listing or in compose files.
+ */
+const FILE_VARS = ["APP_ENCRYPTION_KEY", "AUTH_SECRET"] as const;
+
+export function resolveFileVars(source: EnvSource): EnvSource {
+  const out = { ...source };
+  for (const name of FILE_VARS) {
+    const file = source[`${name}_FILE`];
+    if (!out[name] && file) {
+      try {
+        out[name] = readFileSync(file, "utf8").trim();
+      } catch {
+        throw new EnvValidationError([`${name}_FILE: cannot read the secret file`]);
+      }
+    }
+  }
+  return out;
+}
+
 function parseEnv<S extends z.ZodType>(schema: S, source: EnvSource): z.infer<S> {
-  const result = schema.safeParse(source);
+  const result = schema.safeParse(resolveFileVars(source));
   if (!result.success) {
     // Only variable names and messages: never echo values, they may be secrets.
     throw new EnvValidationError(

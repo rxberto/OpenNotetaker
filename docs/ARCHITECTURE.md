@@ -168,6 +168,7 @@ interface RecordingSource {
 
 - Auth.js (v5) con Google; solo entran los emails de `ALLOWED_EMAILS` con email verificado. Sesiones JWT, sin tablas del adaptador de Auth.js: el primer login crea la fila en `users` y `user_settings`. Los tokens de Drive/Calendar se guardarán cifrados en `integrations` (fase 4), nunca en texto plano.
 - Cabeceras: CSP estricta (sin `unsafe-inline` en scripts), HSTS, `X-Frame-Options: DENY`.
-- Cifrado de secretos: AES-256-GCM con `APP_ENCRYPTION_KEY` (32 bytes en base64).
+- Cifrado de secretos: AES-256-GCM con `APP_ENCRYPTION_KEY` (32 bytes en base64, o `APP_ENCRYPTION_KEY_FILE` como Docker secret). Las claves de API de Ajustes usan cifrado por sobre (`sealSecret`: clave de datos por proveedor envuelta por la clave maestra, con AAD `provider:<nombre>`), son de solo escritura, solo las gestionan administradores con reautenticación reciente (<10 min) y cada cambio va a `audit_log`. Detalles en `SECURITY.md`.
+- Proveedores en tiempo de ejecución: el worker resuelve proveedor, modelo y clave por trabajo (`resolveAiConfig`, caché de 30 s); las variables de entorno tienen prioridad sobre Ajustes. Tope de gasto mensual opcional antes de cada paso.
 - Ingesta: token con hash SHA-256, límite de 30 peticiones/hora, tamaño máximo configurable (500 MB por defecto) y comprobación con ffprobe.
 - Logs estructurados (pino) sin contenido: el modo `redact` elimina `text`, `content`, `prompt` y `token`.
