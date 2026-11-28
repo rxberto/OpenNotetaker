@@ -44,18 +44,22 @@ Las grabadoras con IA son un hardware estupendo, pero el software suele traer **
 
 ## ✨ Funciones
 
-|     | Función                                                                                                                 | Estado    |
-| --- | ----------------------------------------------------------------------------------------------------------------------- | --------- |
-| 🎙️  | **Cualquier fuente de audio**: subida web, Atajo de iOS (compartir desde la app de Plaud o Notas de voz), token de API  | ✅ Fase 1 |
-| 📝  | **Transcripción con hablantes y marcas de tiempo** (Mistral Voxtral por defecto); los audios largos se trocean solos    | ✅ Fase 1 |
-| 🧠  | **Análisis estructurado**: resumen, decisiones, tareas con responsable y fecha, plazos, compromisos, personas, importes | ✅ Fase 1 |
-| 📊  | **Infografía y analíticas**: tiempo de habla por persona, temas, cifras clave (pintadas desde JSON, nunca HTML del LLM) | ✅ Fase 1 |
-| 🔄  | **Importación automática desde la nube de Plaud**: grabas, sincronizas y listo                                          | Fase 2    |
-| 💬  | **Chat por reunión y sobre todas las reuniones**, con citas `[mm:ss]` que saltan al audio                               | Fase 3    |
-| 📁  | **Archivo en Google Drive**, plazos en Google Calendar (solo si lo confirmas), notificaciones push                      | Fase 4    |
-| 📱  | **PWA instalable** en iPhone y Android, en claro y oscuro según tu sistema                                              | ✅ Hecho  |
-| 🔐  | **Login con Google + lista de emails permitidos**, tokens cifrados, cabeceras estrictas, cero contenido en logs         | ✅ Hecho  |
-| 💰  | **Registro de costes**: lo que te ha costado cada grabación                                                             | ✅ Fase 1 |
+|     | Función                                                                                                                                                                                                                  | Estado    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| 🎙️  | **Cualquier fuente de audio**: subida web, Atajo de iOS (compartir desde la app de Plaud o Notas de voz), token de API                                                                                                   | ✅ Fase 1 |
+| 📝  | **Transcripción con hablantes y marcas de tiempo** (Mistral Voxtral por defecto); los audios largos se trocean solos                                                                                                     | ✅ Fase 1 |
+| 🧠  | **Análisis estructurado**: resumen, decisiones, tareas con responsable y fecha, plazos, compromisos, personas, importes                                                                                                  | ✅ Fase 1 |
+| 📊  | **Infografía y analíticas**: tiempo de habla por persona, temas, cifras clave (pintadas desde JSON, nunca HTML del LLM)                                                                                                  | ✅ Fase 1 |
+| ✨  | **Bloques «Para ti» que se adaptan a cada conversación**: el email de seguimiento tras una reunión comercial, la valoración del candidato tras una entrevista, preguntas de repaso tras una clase, riesgos, citas clave… | ✅        |
+| 📄  | **PDF con branding de la conversación entera**: resumen, cifras, tareas, plazos, bloques «Para ti», tiempo de habla y transcripción completa ([ver un ejemplo](docs/assets/examples/informe-ejemplo.pdf))                | ✅        |
+| 🎯  | **Se adapta a ti**: estudiante, directivo, ventas, muchas llamadas, profesional con clientes… más tu contexto y tu glosario                                                                                              | ✅        |
+| 🔔  | **Notificaciones push** (PWA instalada, también en iPhone) cuando una grabación está lista                                                                                                                               | ✅        |
+| 🔄  | **Importación automática desde la nube de Plaud**: grabas, sincronizas y listo                                                                                                                                           | Fase 2    |
+| 💬  | **Chat por reunión y sobre todas las reuniones**, con citas `[mm:ss]` que saltan al audio                                                                                                                                | Fase 3    |
+| 📁  | **Archivo en Google Drive**, plazos en Google Calendar (solo si lo confirmas), notificaciones push                                                                                                                       | Fase 4    |
+| 📱  | **PWA instalable** en iPhone y Android, en claro y oscuro según tu sistema                                                                                                                                               | ✅ Hecho  |
+| 🔐  | **Login con Google + lista de emails permitidos**, tokens cifrados, cabeceras estrictas, cero contenido en logs                                                                                                          | ✅ Hecho  |
+| 💰  | **Registro de costes**: lo que te ha costado cada grabación                                                                                                                                                              | ✅ Fase 1 |
 
 ## 📸 Capturas
 
@@ -72,6 +76,14 @@ Las grabadoras con IA son un hardware estupendo, pero el software suele traer **
   <tr>
     <td><sub><b>Infografía</b>: titular, cifras clave, lo más importante, siguientes pasos, temas y quién habló (dibujada desde JSON validado)</sub></td>
     <td><sub><b>Tareas</b>: responsable, fecha (vencida / próxima), plazos y quién prometió qué a quién. Márcalas como hechas</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/recording-insights.png" alt="Para ti: bloques a medida como un email de seguimiento listo para enviar"></td>
+    <td><a href="docs/assets/examples/informe-ejemplo.pdf"><img src="docs/assets/screenshots/recording-mobile.png" alt="Grabación en el móvil" width="60%"></a></td>
+  </tr>
+  <tr>
+    <td><sub><b>Para ti</b>: bloques elegidos para esta conversación (aquí: email de seguimiento listo para enviar, lo que pide el cliente, riesgos, citas clave)</sub></td>
+    <td><sub><b>Móvil</b>, al estilo ChatGPT. Cada grabación se exporta también a un <a href="docs/assets/examples/informe-ejemplo.pdf">PDF con branding</a></sub></td>
   </tr>
   <tr>
     <td><img src="docs/assets/screenshots/recording-transcript.png" alt="Transcript with speakers and search"></td>

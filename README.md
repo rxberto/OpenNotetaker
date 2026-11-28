@@ -44,18 +44,22 @@ AI voice recorders are great hardware, but the software behind them usually mean
 
 ## ✨ Features
 
-|     | Feature                                                                                                                  | Status     |
-| --- | ------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| 🎙️  | **Any audio source**: web upload, iOS Shortcut (share from the Plaud app or Voice Memos), API token                      | ✅ Phase 1 |
-| 📝  | **Transcription with speakers and timestamps** (Mistral Voxtral by default), long audio chunked automatically            | ✅ Phase 1 |
-| 🧠  | **Structured analysis**: TL;DR, decisions, action items with owner and due date, deadlines, commitments, people, amounts | ✅ Phase 1 |
-| 📊  | **Infographic + analytics**: talk time per speaker, topics timeline, key figures (rendered from JSON, never LLM HTML)    | ✅ Phase 1 |
-| 🔄  | **Automatic import from Plaud cloud**: record, sync, done                                                                | Phase 2    |
-| 💬  | **Chat per meeting and across all meetings**, with clickable `[mm:ss]` citations                                         | Phase 3    |
-| 📁  | **Google Drive archive**, Google Calendar deadlines (only with your confirmation), web push                              | Phase 4    |
-| 📱  | **Installable PWA** for iPhone/Android, light & dark UI that follows your system                                         | ✅ Done    |
-| 🔐  | **Google login + allow-list**, encrypted tokens, strict headers, no content in logs                                      | ✅ Done    |
-| 💰  | **Cost ledger**: see what each recording cost you                                                                        | ✅ Phase 1 |
+|     | Feature                                                                                                                                                                                     | Status     |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 🎙️  | **Any audio source**: web upload, iOS Shortcut (share from the Plaud app or Voice Memos), API token                                                                                         | ✅ Phase 1 |
+| 📝  | **Transcription with speakers and timestamps** (Mistral Voxtral by default), long audio chunked automatically                                                                               | ✅ Phase 1 |
+| 🧠  | **Structured analysis**: TL;DR, decisions, action items with owner and due date, deadlines, commitments, people, amounts                                                                    | ✅ Phase 1 |
+| 📊  | **Infographic + analytics**: talk time per speaker, topics timeline, key figures (rendered from JSON, never LLM HTML)                                                                       | ✅ Phase 1 |
+| ✨  | **"For you" blocks that adapt to each conversation**: a follow-up email after a sales call, a candidate scorecard after an interview, study questions after a class, risks, key quotes…     | ✅         |
+| 📄  | **Branded PDF of the whole conversation**: summary, figures, tasks, deadlines, "for you" blocks, talk time and full transcript ([see an example](docs/assets/examples/informe-ejemplo.pdf)) | ✅         |
+| 🎯  | **It adapts to you**: student, executive, sales, lots of phone calls, professional with clients… plus your context and glossary                                                             | ✅         |
+| 🔔  | **Push notifications** (installed PWA, iPhone too) when a recording is ready                                                                                                                | ✅         |
+| 🔄  | **Automatic import from Plaud cloud**: record, sync, done                                                                                                                                   | Phase 2    |
+| 💬  | **Chat per meeting and across all meetings**, with clickable `[mm:ss]` citations                                                                                                            | Phase 3    |
+| 📁  | **Google Drive archive**, Google Calendar deadlines (only with your confirmation), web push                                                                                                 | Phase 4    |
+| 📱  | **Installable PWA** for iPhone/Android, light & dark UI that follows your system                                                                                                            | ✅ Done    |
+| 🔐  | **Google login + allow-list**, encrypted tokens, strict headers, no content in logs                                                                                                         | ✅ Done    |
+| 💰  | **Cost ledger**: see what each recording cost you                                                                                                                                           | ✅ Phase 1 |
 
 ## 📸 Screenshots
 
@@ -72,6 +76,14 @@ AI voice recorders are great hardware, but the software behind them usually mean
   <tr>
     <td><sub><b>Infographic</b>: headline, key figures, highlights, next steps, topics and who spoke (drawn from validated JSON)</sub></td>
     <td><sub><b>Tasks</b>: owner, due date (overdue / soon), deadlines and who promised what to whom. Tick them off</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/recording-insights.png" alt="For you: adaptive blocks such as a ready-to-send follow-up email"></td>
+    <td><a href="docs/assets/examples/informe-ejemplo.pdf"><img src="docs/assets/screenshots/recording-mobile.png" alt="Recording on mobile" width="60%"></a></td>
+  </tr>
+  <tr>
+    <td><sub><b>For you</b>: blocks chosen for this conversation (here: a follow-up email ready to send, what the client asked for, risks, key quotes)</sub></td>
+    <td><sub><b>Mobile</b>, ChatGPT-style. Every recording also exports to a <a href="docs/assets/examples/informe-ejemplo.pdf">branded PDF</a></sub></td>
   </tr>
   <tr>
     <td><img src="docs/assets/screenshots/recording-transcript.png" alt="Transcript with speakers and search"></td>

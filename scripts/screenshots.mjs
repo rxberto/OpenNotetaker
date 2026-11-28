@@ -26,7 +26,8 @@ const { encode } = await import(
   createRequire(`${root}apps/web/package.json`).resolve("next-auth/jwt")
 );
 
-const compose = (...args) => execFileSync("docker", ["compose", ...args], { cwd: root });
+const compose = (...args) =>
+  execFileSync("docker", ["compose", ...args], { cwd: root, maxBuffer: 256 * 1024 * 1024 });
 const sql = (q) =>
   compose("exec", "-T", "db", "psql", "-U", "ont", "-d", "opennotetaker", "-tAc", q)
     .toString()
@@ -131,6 +132,7 @@ try {
   await shot(`${BASE}/`, "screenshots/home-light.png", { scheme: "light" });
   await shot(rec, "screenshots/recording-summary.png", { tab: "Resumen" });
   await shot(rec, "screenshots/recording-tasks.png", { tab: "Tareas" });
+  await shot(rec, "screenshots/recording-insights.png", { tab: "Para ti", scheme: "light" });
   await shot(rec, "screenshots/recording-infographic.png", { tab: "Infografía", scheme: "light" });
   await shot(rec, "screenshots/recording-transcript.png", {
     tab: "Transcripción",
