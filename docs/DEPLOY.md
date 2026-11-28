@@ -1,0 +1,164 @@
+# Despliegue
+
+Guía pensada para un VPS que **ya tiene otra aplicación** (por ejemplo, un Hetzner CX23 con 2 vCPU, 4 GB y 40 GB). OpenNotetaker corre en su propio stack de Docker, aislado y con límites de recursos.
+
+## 0. Requisitos
+
+- Ubuntu 22.04/24.04 con Docker Engine y el plugin Compose v2.
+- Un subdominio apuntando a la IP del VPS (por ejemplo, `notes.tudominio.com`). Sin dominio, puedes usar `TU_IP.sslip.io` con Let's Encrypt.
+- Claves y credenciales:
+  - **Mistral:** en el panel de administración → Claves API. Crea una clave solo para OpenNotetaker.
+  - **Anthropic:** en la consola de Anthropic → API Keys.
+  - **Google Cloud:** cliente OAuth (ver el paso 3).
+
+## 1. Proveedores: límites de gasto (antes que nada)
+
+**Mistral** (`admin.mistral.ai`):
+
+- El plan incluye un cupo mensual compartido entre Studio, la API y Vibe, que se gasta antes que nada.
+- Para gastar por encima del cupo hace falta tener activado el pago por uso **y** saldo de créditos positivo. Sin créditos, las peticiones fallan con el error 402 y OpenNotetaker deja la grabación en `quota_blocked`.
+- Activa el "Tope mensual de gasto adicional": 0 € si solo quieres usar el cupo, o 3–5 € si quieres margen.
+- En Privacidad, confirma que los datos de la API no se usan para entrenar modelos.
+
+**Anthropic:** pon un límite de gasto mensual para la organización o el espacio de trabajo en la consola.
+
+## 2. Preparar el servidor
+
+```bash
+sudo mkdir -p /opt/opennotetaker && sudo chown $USER /opt/opennotetaker && cd /opt/opennotetaker
+git clone https://github.com/rxberto/OpenNotetaker.git .
+cp .env.example .env
+openssl rand -base64 32   # → APP_ENCRYPTION_KEY
+openssl rand -base64 32   # → AUTH_SECRET
+openssl rand -hex 24      # → POSTGRES_PASSWORD (ponla también dentro de DATABASE_URL)
+nano .env
+```
+
+Cortafuegos (si no está ya configurado):
+
+```bash
+sudo ufw allow OpenSSH && sudo ufw allow 80,443/tcp && sudo ufw enable
+```
+
+## 3. Google Cloud (login, Drive y Calendar)
+
+1. En Google Cloud Console, crea un proyecto `opennotetaker`.
+2. Habilita las APIs de **Google Drive** y **Google Calendar**.
+3. Configura la pantalla de consentimiento de OAuth con tipo **External**.
+   - Permisos: `openid`, `email`, `profile`, `https://www.googleapis.com/auth/drive.file` y, si usas Calendar, `https://www.googleapis.com/auth/calendar.events`.
+   - **Importante:** si la dejas en modo _Testing_, los tokens de actualización caducan a los 7 días y Drive deja de funcionar. Para uso personal, pásala a **In production**: verás el aviso de "app no verificada" al iniciar sesión, y para un uso propio es aceptable. **VERIFICAR** si `calendar.events` obliga a pasar la verificación de Google en tu caso.
+4. Crea las credenciales: ID de cliente OAuth de tipo **Aplicación web**.
+   - URI de redirección autorizado: `https://notes.tudominio.com/api/auth/callback/google`
+5. Copia el ID y el secreto en `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`).
+
+Con `drive.file`, OpenNotetaker solo ve los archivos que crea ella misma (en la carpeta `OpenNotetaker/`). No tiene acceso al resto de tu Drive.
+
+## 4. Docker Compose
+
+El repo incluye `docker-compose.yml` con tres servicios:
+
+| Servicio | Qué hace                                                                                | Límite de memoria |
+| -------- | --------------------------------------------------------------------------------------- | ----------------- |
+| `db`     | Postgres 16. Solo en la red interna de Docker, nunca publicado                          | 512 MB            |
+| `worker` | Pipeline y cola (pg-boss). **Aplica las migraciones al arrancar**                       | 768 MB, 1 CPU     |
+| `web`    | PWA + API. Escucha en `127.0.0.1:${WEB_PORT:-3100}`, solo accesible desde el propio VPS | 512 MB            |
+
+El contenedor `backup` llega en la fase 4 (ver el paso 9).
+
+Los límites suman unos 1,8 GB como máximo, así que a tu otra app le quedan más de 2 GB.
+
+## 5. Reverse proxy (elige el que ya tengas)
+
+**Nginx:**
+
+```nginx
+server {
+  server_name notes.tudominio.com;
+  client_max_body_size 500M;
+  location / {
+    proxy_pass http://127.0.0.1:3100;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_buffering off;           # streaming del chat
+    proxy_read_timeout 300s;
+  }
+}
+```
+Después: `sudo certbot --nginx -d notes.tudominio.com`.
+
+**Caddy:**
+
+```caddy
+notes.tudominio.com {
+  request_body { max_size 500MB }
+  reverse_proxy 127.0.0.1:3100
+}
+```
+
+**Traefik:** con un `docker-compose.override.yml`, quita `ports` del servicio `web`, únelo a la red de Traefik y añade etiquetas:
+
+```yaml
+labels:
+  - traefik.enable=true
+  - traefik.http.routers.ont.rule=Host(`notes.tudominio.com`)
+  - traefik.http.routers.ont.tls.certresolver=letsencrypt
+  - traefik.http.services.ont.loadbalancer.server.port=3000
+```
+
+**Sin proxy previo:** el perfil con un Caddy incluido (`docker compose --profile caddy up -d`) llega en la fase 5. Mientras tanto, instala Caddy en el host con la configuración de arriba.
+
+## 6. Arrancar
+
+```bash
+docker compose up -d --build   # construye las imágenes desde el código
+docker compose logs -f worker  # debe mostrar "migrations applied" y "worker ready"
+```
+
+Las imágenes publicadas en GHCR (`docker compose pull`) llegan en la fase 5; hasta entonces se construyen en el propio servidor.
+
+Abre `https://notes.tudominio.com` y entra con Google. Conectar Drive en Ajustes llega en la fase 4.
+
+## 7. Atajo de iOS (subida desde la app de Plaud o desde Notas de voz)
+
+1. En OpenNotetaker: Ajustes → Tokens de ingesta → crea un token y cópialo.
+2. En Atajos, crea uno nuevo que aparezca en la hoja de compartir y acepte archivos.
+3. Añade la acción "Obtener contenido de URL":
+   - URL: `https://notes.tudominio.com/api/ingest`
+   - Método: POST · Cuerpo: formulario → campo `file` = entrada del atajo
+   - Cabecera: `Authorization: Bearer <token>`
+4. Desde la app de Plaud: Compartir → Exportar audio → elige tu atajo.
+
+## 8. Instalar la PWA en el iPhone
+
+Abre la web en Safari → Compartir → Añadir a pantalla de inicio. Abre la app desde el icono y acepta las notificaciones; en iOS solo funcionan con la PWA instalada.
+
+## 9. Copias de seguridad y restauración
+
+> Llega en la fase 4. Mientras tanto, haz copias a mano: `docker compose exec -T db pg_dump -Fc -U ont opennotetaker > opennotetaker-$(date +%F).dump`
+
+- El contenedor `backup` ejecuta `pg_dump -Fc` cada día a las 03:30 y lo sube a `OpenNotetaker/Backups/` en Drive (se guardan 14 diarias y 8 semanales).
+- Restaurar:
+```bash
+docker compose exec -T db pg_restore -U ont -d opennotetaker --clean < opennotetaker-AAAA-MM-DD.dump
+```
+
+- Prueba una restauración al menos una vez después del primer despliegue.
+
+## 10. Actualizar
+
+```bash
+cd /opt/opennotetaker && git pull
+docker compose up -d --build   # el worker aplica las migraciones nuevas al arrancar
+```
+Fija `ONT_VERSION` a una versión concreta en producción. Usar `latest` solo te lo recomiendo para pruebas.
+
+## 11. Problemas habituales
+
+| Síntoma                          | Causa probable                                                                   |
+| -------------------------------- | -------------------------------------------------------------------------------- |
+| Grabaciones en `quota_blocked`   | Cupo de Mistral agotado y sin créditos → espera al día 1 o añade créditos        |
+| Drive deja de subir a los 7 días | Pantalla de consentimiento de OAuth en modo _Testing_ → pásala a _In production_ |
+| Error 413 al subir               | `client_max_body_size` o `max_size` del proxy                                    |
+| El chat se corta                 | Falta `proxy_buffering off` o el timeout del proxy es corto                      |
+| La otra app va lenta             | Revisa `docker stats`; baja `cpus` del worker                                    |

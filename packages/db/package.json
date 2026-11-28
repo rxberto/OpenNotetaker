@@ -1,0 +1,26 @@
+{
+  "name": "@opennotetaker/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts",
+    "./migrate": "./src/migrate.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "generate": "drizzle-kit generate",
+    "migrate": "tsx src/migrate-cli.ts"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.11",
+    "tsx": "4.23.15"
+  },
+  "dependencies": {
+    "@opennotetaker/config": "workspace:*",
+    "@opennotetaker/core": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "postgres": "4.1.1"
+  }
+}

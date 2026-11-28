@@ -1,0 +1,16 @@
+# Local development: only Postgres, published on 127.0.0.1 so `pnpm dev` can reach it.
+name: opennotetaker-dev
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: opennotetaker
+      POSTGRES_USER: ont
+      POSTGRES_PASSWORD: ont
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ont -d opennotetaker"]
+      interval: 5s
+volumes:
+  db: {}

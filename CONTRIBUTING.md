@@ -1,0 +1,35 @@
+# Contributing to OpenNotetaker
+
+Thanks for helping! OpenNotetaker is a self-hosted, privacy-first project. Please keep that spirit in every change.
+
+## Getting started
+
+Requires Node 22+ and pnpm (`corepack enable`).
+
+```bash
+git clone https://github.com/rxberto/OpenNotetaker.git opennotetaker && cd opennotetaker
+pnpm install
+cp .env.example .env   # for local dev: DATABASE_URL=postgres://ont:ont@localhost:5432/opennotetaker
+pnpm db:up             # Postgres in Docker, on 127.0.0.1:5432
+pnpm db:migrate
+pnpm dev               # web on http://localhost:3000 + worker
+```
+
+## Ground rules
+
+- Read [CLAUDE.md](CLAUDE.md): it is the source of truth for architecture rules and conventions (for humans too).
+- New AI/storage/source integrations go in `packages/providers` behind the existing interfaces.
+- No telemetry, no content in logs, no LLM-generated HTML rendered in the UI.
+- Tests must not call real APIs; use recorded fixtures.
+- Use Conventional Commits. One topic per PR.
+
+## Good first contributions
+
+- New transcription providers (Groq, AssemblyAI, local Whisper)
+- Translations (`apps/web/messages/*.json`)
+- Analysis templates for specific meeting types
+- Docs and deployment guides for other platforms
+
+## Reporting bugs
+
+Open an issue with steps to reproduce, your deployment type and logs **with all personal content removed**. For security issues, see [SECURITY.md](SECURITY.md).

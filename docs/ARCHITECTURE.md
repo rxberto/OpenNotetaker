@@ -1,0 +1,165 @@
+# Arquitectura
+
+## Componentes
+
+```
+┌──────────────────── VPS (docker compose "opennotetaker") ────────────────────┐
+│                                                                              │
+│  ┌─────────────┐     ┌─────────────┐     ┌──────────────┐                    │
+│  │  web        │◄───►│  postgres   │◄───►│  worker      │──► Mistral (STT)   │
+│  │  Next.js    │     │  + pg-boss  │     │  pipeline    │──► Anthropic (LLM) │
+│  │  PWA + API  │     └─────────────┘     │  + poller    │──► Google Drive    │
+│  └──────▲──────┘                         └──────▲───────┘──► Plaud API       │
+│         │                                       │                            │
+│  ┌──────┴──────┐                         ┌──────┴───────┐                    │
+│  │ proxy (TLS) │                         │  backup      │──► Drive/Backups   │
+│  └──────▲──────┘                         └──────────────┘                    │
+└─────────┼────────────────────────────────────────────────────────────────────┘
+          │ HTTPS
+   iPhone (PWA, Atajo de iOS) · navegador
+```
+
+- **web:** UI, autenticación, API REST interna, endpoint de ingesta, chat en streaming y Web Push.
+- **worker:** consume la cola de pg-boss, ejecuta los pasos del pipeline y el poller de fuentes (Plaud). Al arrancar aplica las migraciones de Drizzle (`packages/db/drizzle`), así que basta con `docker compose up -d`.
+- **postgres:** datos de la aplicación y cola de trabajos.
+- **backup** (fase 4): contenedor con cron que ejecuta `pg_dump` y lo sube a Drive.
+- **proxy:** el que ya tenga el VPS (Nginx, Caddy o Traefik) o el Caddy incluido como perfil opcional (fase 5).
+
+## Pipeline
+
+```
+discovered ─► downloading ─► stored ─► transcribing ─► transcribed ─► analyzing ─► done
+     │             │            │            │                            │
+     └─────────────┴────────────┴──── failed (retryable / fatal) ─────────┘
+                                          quota_blocked (402) ──► reintento al reiniciarse la cuota
+```
+
+| Paso (job)   | Entrada                         | Salida                                  | Idempotencia                                                  |
+| ------------ | ------------------------------- | --------------------------------------- | ------------------------------------------------------------- |
+| `ingest`     | fuente + `external_id` o subida | fila `recordings` (`discovered`)        | único (`source`, `external_id`) o hash SHA-256 del archivo    |
+| `download`   | grabación                       | audio en almacenamiento temporal        | se omite si `audio_sha256` ya existe                          |
+| `normalize`  | audio original                  | mono 16 kHz Opus; trozos si hace falta  | determinista                                                  |
+| `archive`    | audio                           | archivo en Drive/local/S3 (`audio_ref`) | se omite si `audio_ref` existe                                |
+| `transcribe` | audio normalizado               | fila `transcripts`                      | se omite si ya existe para (`recording`, `provider`, `model`) |
+| `stats`      | segmentos                       | `speaker_stats` en `analyses`           | puro, sin coste                                               |
+| `analyze`    | transcripción + contexto        | fila `analyses` (versión de prompt)     | se omite si existe para (`recording`, `prompt_version`)       |
+| `export`     | análisis                        | `.md` + PNG en Drive                    | sobrescribe                                                   |
+| `notify`     | grabación lista                 | push / Telegram                         | `notified_at`                                                 |
+
+Reintentos: backoff exponencial, máximo 5 para errores `retryable`. Los de tipo `quota` se reprograman al primer día del mes siguiente o cuando el usuario pulsa "reintentar".
+
+### Audios largos
+
+- Si el audio supera el límite del proveedor (**VERIFICAR** el de Voxtral), se trocea en partes de unos 20 minutos con 5 segundos de solapamiento, se transcriben en paralelo (máximo 2 a la vez) y se fusionan ajustando las marcas de tiempo.
+- Las etiquetas de hablante pueden no coincidir entre trozos. En el MVP, Claude las unifica en el análisis (`speaker_map`); más adelante, con embeddings de voz.
+- Transcripciones de más de 60k tokens: primero un resumen por trozo y después un análisis de los resúmenes.
+
+## Modelo de datos (Drizzle / Postgres)
+
+```
+users            id, email (único), name, timezone, created_at
+user_settings    user_id, context_profile (texto: quién soy, clientes, glosario),
+                 glossary (text[]), analysis_language, auto_calendar (bool, false),
+                 delete_from_source_after_archive (bool, false)
+integrations     id, user_id, provider (google|plaud|telegram), encrypted_tokens,
+                 scopes, status, last_sync_at, cursor
+ingest_tokens    id, user_id, token_hash, label, last_used_at, revoked_at
+
+recordings       id, user_id, source (plaud|upload|api), external_id, title,
+                 recorded_at, duration_s, language, status, error_kind, error_msg,
+                 audio_sha256, audio_mime, audio_bytes, storage (drive|local|s3),
+                 audio_ref, created_at, updated_at
+                 UNIQUE(user_id, source, external_id)
+transcripts      id, recording_id, provider, model, language, text,
+                 segments jsonb [{start, end, speaker, text}], search tsvector,
+                 created_at
+analyses         id, recording_id, model, prompt_version, data jsonb (AnalysisV1),
+                 speaker_stats jsonb, created_at
+action_items     id, recording_id, text, owner, due_date, status (open|done),
+                 calendar_event_id
+speakers         id, recording_id, label (S1, S2…), display_name, person_id?
+people           id, user_id, name, aliases text[], notes   (agenda propia, opcional)
+
+chats            id, user_id, recording_id (null = global), title, created_at
+messages         id, chat_id, role, content, citations jsonb, model,
+                 input_tokens, output_tokens, cost_eur, created_at
+
+usage_ledger     id, user_id, recording_id?, provider, kind (stt|llm|storage),
+                 units, unit, cost_eur, created_at
+push_subscriptions id, user_id, endpoint, keys jsonb, created_at
+```
+
+Índices: `recordings(user_id, recorded_at desc)`, GIN sobre `transcripts.search`, GIN sobre `analyses.data`.
+
+## Interfaces de proveedor
+
+```ts
+interface TranscriptionProvider {
+  id: string; // "mistral", "groq", "local-whisper"
+  maxDurationS?: number; // para decidir si se trocea
+  transcribe(
+    input: AudioInput,
+    opts: {
+      language?: string;
+      diarize: boolean;
+      glossary?: string[];
+    },
+  ): Promise<{ segments: Segment[]; language: string; durationS: number; usage: Usage }>;
+}
+
+interface LlmProvider {
+  id: string; // "anthropic", "openai-compatible"
+  generateStructured<T>(
+    schema: ZodSchema<T>,
+    messages: Msg[],
+    opts: LlmOpts,
+  ): Promise<{ data: T; usage: Usage }>;
+  chat(messages: Msg[], opts: LlmOpts): AsyncIterable<ChatChunk>;
+}
+
+interface StorageProvider {
+  id: "drive" | "local" | "s3";
+  put(path: string, data: Readable, mime: string): Promise<{ ref: string }>;
+  getPlaybackUrl(ref: string): Promise<string>; // Drive: proxy autenticado vía /api/audio/:id
+  delete(ref: string): Promise<void>;
+}
+
+interface RecordingSource {
+  id: "plaud" | "upload" | "api";
+  listNew(cursor?: string): Promise<{ items: SourceItem[]; cursor: string }>;
+  download(externalId: string): Promise<Readable>;
+  deleteRemote?(externalId: string): Promise<void>;
+}
+```
+
+## Interfaz
+
+- shadcn/ui (estilo `base-nova`, primitivas de Base UI, iconos lucide) sobre Tailwind v4. Los componentes generados viven en `apps/web/src/components/ui` (se añaden con `pnpm dlx shadcn@<versión> add …`; Biome no los lintea).
+- Tema oscuro por defecto (tokens en `globals.css`); el tema claro está definido para un selector futuro.
+- Patrón de la app: barra lateral plegable al estilo de ChatGPT (nueva grabación, navegación, recientes y usuario abajo) y área central con saludo, un _composer_ redondeado y tarjetas de sugerencia. En móvil, la barra lateral es un panel deslizante.
+- Todos los textos van en `apps/web/messages/es.json` (next-intl).
+
+## Reproducción del audio
+
+- La web nunca expone enlaces públicos de Drive. `/api/audio/:id` comprueba la sesión y hace de proxy en streaming con soporte de `Range`, para poder saltar a cualquier minuto.
+- Botón "Abrir en Drive" con el enlace al archivo (solo visible para el dueño en Drive).
+
+## Infografía
+
+- El LLM devuelve un `InfographicSpec` (JSON) dentro del análisis: titular, 3–6 cifras clave, línea de tiempo de temas, decisiones, siguientes pasos y reparto de tiempo de habla (este último calculado en local).
+- La web lo dibuja con componentes React y gráficos propios. Para exportarlo a PNG se renderiza la misma vista en el servidor (Playwright headless en el worker, solo en el paso `export`; **VERIFICAR** el consumo de memoria en un VPS de 4 GB, y si no cabe, usar `satori`).
+- Nunca se inyecta HTML del modelo.
+
+## Chat
+
+- **Por grabación:** sistema (instrucciones + perfil de contexto, en caché) + análisis + transcripción con marcas `[mm:ss S1]` + historial.
+- **Global:** `websearch_to_tsquery` sobre las transcripciones y resúmenes → las mejores N grabaciones → fragmentos de ±2 minutos alrededor de cada coincidencia → LLM con la instrucción de citar `{recordingId, t}`. La UI convierte las citas en enlaces que saltan al minuto.
+- Todo se guarda en `chats` y `messages`.
+
+## Seguridad
+
+- Auth.js (v5) con Google; solo entran los emails de `ALLOWED_EMAILS` con email verificado. Sesiones JWT, sin tablas del adaptador de Auth.js: el primer login crea la fila en `users` y `user_settings`. Los tokens de Drive/Calendar se guardarán cifrados en `integrations` (fase 4), nunca en texto plano.
+- Cabeceras: CSP estricta (sin `unsafe-inline` en scripts), HSTS, `X-Frame-Options: DENY`.
+- Cifrado de secretos: AES-256-GCM con `APP_ENCRYPTION_KEY` (32 bytes en base64).
+- Ingesta: token con hash SHA-256, límite de 30 peticiones/hora, tamaño máximo configurable (500 MB por defecto) y comprobación con ffprobe.
+- Logs estructurados (pino) sin contenido: el modo `redact` elimina `text`, `content`, `prompt` y `token`.

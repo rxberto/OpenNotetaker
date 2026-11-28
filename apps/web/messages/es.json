@@ -1,0 +1,58 @@
+{
+  "app": {
+    "name": "OpenNotetaker",
+    "tagline": "Tus reuniones, transcritas y resumidas en tu propio servidor."
+  },
+  "login": {
+    "title": "Entra en OpenNotetaker",
+    "google": "Continuar con Google",
+    "notAllowed": "Esta cuenta no tiene acceso. Pide que añadan tu email a ALLOWED_EMAILS.",
+    "error": "No se pudo iniciar sesión. Inténtalo de nuevo.",
+    "footer": "Self-hosted y open source. Tus datos se guardan en tu servidor."
+  },
+  "nav": {
+    "newRecording": "Nueva grabación",
+    "recordings": "Grabaciones",
+    "tasks": "Tareas y plazos",
+    "chat": "Chat",
+    "search": "Buscar",
+    "recent": "Recientes",
+    "noRecent": "Aún no hay grabaciones.",
+    "settings": "Ajustes",
+    "signOut": "Cerrar sesión",
+    "soon": "Pronto"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Buenos días, {name}",
+      "afternoon": "Buenas tardes, {name}",
+      "evening": "Buenas noches, {name}"
+    },
+    "greetingNoName": {
+      "morning": "Buenos días",
+      "afternoon": "Buenas tardes",
+      "evening": "Buenas noches"
+    },
+    "subtitle": "Sube una grabación y te la devuelvo transcrita, resumida y con sus tareas.",
+    "composer": "Sube un audio o arrástralo aquí…",
+    "soon": "Pronto",
+    "suggestions": {
+      "upload": {
+        "title": "Sube tu primera grabación",
+        "description": "Desde la web o con el Atajo de iOS"
+      },
+      "plaud": {
+        "title": "Conecta tu Plaud",
+        "description": "Importa tus grabaciones automáticamente"
+      },
+      "ask": {
+        "title": "Pregunta a tus reuniones",
+        "description": "Respuestas con el minuto exacto citado"
+      },
+      "deadlines": {
+        "title": "No pierdas ningún plazo",
+        "description": "Tareas y fechas extraídas de cada reunión"
+      }
+    }
+  }
+}

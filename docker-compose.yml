@@ -1,0 +1,44 @@
+# Production stack. `docker compose up -d --build` builds from source;
+# `docker compose pull && docker compose up -d` uses published images (phase 5).
+name: opennotetaker
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: opennotetaker
+      POSTGRES_USER: ont
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [db:/var/lib/postgresql/data]
+    networks: [internal] # never published outside the Docker network
+    mem_limit: 512m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ont -d opennotetaker"]
+      interval: 10s
+
+  worker:
+    image: ghcr.io/rxberto/opennotetaker-worker:${ONT_VERSION:-latest}
+    build: { context: ., dockerfile: docker/worker.Dockerfile }
+    env_file: .env
+    depends_on: { db: { condition: service_healthy } }
+    networks: [internal]
+    volumes: [tmp:/tmp/opennotetaker]
+    mem_limit: 768m
+    cpus: 1.0
+    restart: unless-stopped
+
+  web:
+    image: ghcr.io/rxberto/opennotetaker-web:${ONT_VERSION:-latest}
+    build: { context: ., dockerfile: docker/web.Dockerfile }
+    env_file: .env
+    depends_on: { db: { condition: service_healthy } }
+    networks: [internal]
+    ports: ["127.0.0.1:${WEB_PORT:-3100}:3000"] # only reachable from the host; use a reverse proxy
+    mem_limit: 512m
+    restart: unless-stopped
+
+volumes:
+  db: {}
+  tmp: {}
+networks:
+  internal: {}

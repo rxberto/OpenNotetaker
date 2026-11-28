@@ -1,0 +1,286 @@
+import { ERROR_KINDS, RECORDING_STATUSES, USAGE_KINDS } from "@opennotetaker/core";
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  customType,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+/** Full-text search column (filled from transcript text; see docs/ARCHITECTURE.md → Chat). */
+const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
+
+const id = () => uuid().primaryKey().defaultRandom();
+const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+const updatedAt = () =>
+  timestamp({ withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date());
+/** Money in EUR with enough precision for per-token costs. */
+const eur = () => numeric({ precision: 12, scale: 6, mode: "number" });
+
+export const recordingStatus = pgEnum("recording_status", RECORDING_STATUSES);
+export const errorKind = pgEnum("error_kind", ERROR_KINDS);
+export const recordingSource = pgEnum("recording_source", ["plaud", "upload", "api"]);
+export const storageKind = pgEnum("storage_kind", ["drive", "local", "s3"]);
+export const integrationProvider = pgEnum("integration_provider", ["google", "plaud", "telegram"]);
+export const actionItemStatus = pgEnum("action_item_status", ["open", "done"]);
+export const messageRole = pgEnum("message_role", ["system", "user", "assistant"]);
+export const usageKind = pgEnum("usage_kind", USAGE_KINDS);
+
+// ── Users & settings ────────────────────────────────────────────────────────
+
+export const users = pgTable("users", {
+  id: id(),
+  email: text().notNull().unique(),
+  name: text(),
+  timezone: text().notNull().default("Europe/Madrid"),
+  createdAt: createdAt(),
+});
+
+export const userSettings = pgTable("user_settings", {
+  userId: uuid()
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** Free text: who I am, clients, jargon. Used as analysis context. */
+  contextProfile: text().notNull().default(""),
+  glossary: text().array().notNull().default(sql`'{}'::text[]`),
+  analysisLanguage: text().notNull().default("es"),
+  autoCalendar: boolean().notNull().default(false),
+  deleteFromSourceAfterArchive: boolean().notNull().default(false),
+  updatedAt: updatedAt(),
+});
+
+export const integrations = pgTable(
+  "integrations",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: integrationProvider().notNull(),
+    /** AES-256-GCM ciphertext (APP_ENCRYPTION_KEY). Never store tokens in plain text. */
+    encryptedTokens: text().notNull(),
+    scopes: text().array().notNull().default(sql`'{}'::text[]`),
+    status: text().notNull().default("active"),
+    lastSyncAt: timestamp({ withTimezone: true }),
+    cursor: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex().on(t.userId, t.provider)],
+);
+
+export const ingestTokens = pgTable("ingest_tokens", {
+  id: id(),
+  userId: uuid()
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** SHA-256 of the token; the token itself is shown once and never stored. */
+  tokenHash: text().notNull().unique(),
+  label: text().notNull(),
+  lastUsedAt: timestamp({ withTimezone: true }),
+  revokedAt: timestamp({ withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+// ── Recordings & pipeline outputs ───────────────────────────────────────────
+
+export const recordings = pgTable(
+  "recordings",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    source: recordingSource().notNull(),
+    /** Source-side ID (Plaud file id) or the audio SHA-256 for uploads. */
+    externalId: text().notNull(),
+    title: text(),
+    recordedAt: timestamp({ withTimezone: true }),
+    durationS: real(),
+    language: text(),
+    status: recordingStatus().notNull().default("discovered"),
+    errorKind: errorKind(),
+    /** Short technical message only: never transcript or prompt content. */
+    errorMsg: text(),
+    audioSha256: text(),
+    audioMime: text(),
+    audioBytes: bigint({ mode: "number" }),
+    storage: storageKind(),
+    audioRef: text(),
+    notifiedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex().on(t.userId, t.source, t.externalId),
+    index().on(t.userId, t.recordedAt.desc()),
+    index().on(t.status),
+  ],
+);
+
+export type Segment = { start: number; end: number; speaker: string; text: string };
+
+export const transcripts = pgTable(
+  "transcripts",
+  {
+    id: id(),
+    recordingId: uuid()
+      .notNull()
+      .references(() => recordings.id, { onDelete: "cascade" }),
+    provider: text().notNull(),
+    model: text().notNull(),
+    language: text(),
+    text: text().notNull(),
+    segments: jsonb().$type<Segment[]>().notNull(),
+    search: tsvector(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.recordingId, t.provider, t.model), index().using("gin", t.search)],
+);
+
+export const analyses = pgTable(
+  "analyses",
+  {
+    id: id(),
+    recordingId: uuid()
+      .notNull()
+      .references(() => recordings.id, { onDelete: "cascade" }),
+    model: text().notNull(),
+    promptVersion: text().notNull(),
+    /** AnalysisV1 (packages/prompts), validated with Zod before insert. */
+    data: jsonb().notNull(),
+    /** Computed locally from segments, never by the LLM. */
+    speakerStats: jsonb(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.recordingId, t.promptVersion), index().using("gin", t.data)],
+);
+
+export const actionItems = pgTable(
+  "action_items",
+  {
+    id: id(),
+    recordingId: uuid()
+      .notNull()
+      .references(() => recordings.id, { onDelete: "cascade" }),
+    text: text().notNull(),
+    owner: text(),
+    dueDate: date(),
+    status: actionItemStatus().notNull().default("open"),
+    calendarEventId: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.recordingId)],
+);
+
+export const people = pgTable(
+  "people",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    aliases: text().array().notNull().default(sql`'{}'::text[]`),
+    notes: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId)],
+);
+
+export const speakers = pgTable(
+  "speakers",
+  {
+    id: id(),
+    recordingId: uuid()
+      .notNull()
+      .references(() => recordings.id, { onDelete: "cascade" }),
+    /** Provider label: S1, S2… */
+    label: text().notNull(),
+    displayName: text(),
+    personId: uuid().references(() => people.id, { onDelete: "set null" }),
+  },
+  (t) => [uniqueIndex().on(t.recordingId, t.label)],
+);
+
+// ── Chat ────────────────────────────────────────────────────────────────────
+
+export const chats = pgTable(
+  "chats",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** null = global chat across all recordings. */
+    recordingId: uuid().references(() => recordings.id, { onDelete: "cascade" }),
+    title: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId, t.createdAt.desc())],
+);
+
+export type Citation = { recordingId: string; t: number };
+
+export const messages = pgTable(
+  "messages",
+  {
+    id: id(),
+    chatId: uuid()
+      .notNull()
+      .references(() => chats.id, { onDelete: "cascade" }),
+    role: messageRole().notNull(),
+    content: text().notNull(),
+    citations: jsonb().$type<Citation[]>(),
+    model: text(),
+    inputTokens: integer(),
+    outputTokens: integer(),
+    costEur: eur(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.chatId, t.createdAt)],
+);
+
+// ── Costs & notifications ───────────────────────────────────────────────────
+
+export const usageLedger = pgTable(
+  "usage_ledger",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    recordingId: uuid().references(() => recordings.id, { onDelete: "set null" }),
+    provider: text().notNull(),
+    kind: usageKind().notNull(),
+    units: numeric({ precision: 14, scale: 3, mode: "number" }).notNull(),
+    unit: text().notNull(),
+    costEur: eur().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId, t.createdAt.desc()), index().on(t.recordingId)],
+);
+
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: id(),
+  userId: uuid()
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  endpoint: text().notNull().unique(),
+  keys: jsonb().$type<{ p256dh: string; auth: string }>().notNull(),
+  createdAt: createdAt(),
+});

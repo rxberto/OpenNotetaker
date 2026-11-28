@@ -1,0 +1,87 @@
+import type { Readable } from "node:stream";
+import type { Usage } from "@opennotetaker/core";
+import type { ZodType } from "zod";
+
+/**
+ * Provider interfaces (see docs/ARCHITECTURE.md → Interfaces de proveedor).
+ * Adapters live in transcription/, llm/, storage/ and sources/ and are the ONLY place
+ * allowed to import a provider SDK. Concrete adapters arrive in phase 1+.
+ */
+
+export interface Segment {
+  start: number;
+  end: number;
+  speaker: string;
+  text: string;
+}
+
+export interface AudioInput {
+  path: string;
+  mime: string;
+  durationS: number;
+}
+
+export interface TranscriptionResult {
+  segments: Segment[];
+  language: string;
+  durationS: number;
+  usage: Usage;
+}
+
+export interface TranscriptionProvider {
+  id: string;
+  /** Max audio length the provider accepts; longer audio is chunked by ffmpeg. */
+  maxDurationS?: number;
+  transcribe(
+    input: AudioInput,
+    opts: { language?: string; diarize: boolean; glossary?: string[] },
+  ): Promise<TranscriptionResult>;
+}
+
+export interface Msg {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+export interface LlmOpts {
+  model?: string;
+  maxTokens?: number;
+  temperature?: number;
+  /** Cache the system prompt / fixed context where the provider supports it. */
+  cacheSystem?: boolean;
+}
+
+export type ChatChunk = { type: "text"; text: string } | { type: "done"; usage: Usage };
+
+export interface LlmProvider {
+  id: string;
+  generateStructured<T>(
+    schema: ZodType<T>,
+    messages: Msg[],
+    opts: LlmOpts,
+  ): Promise<{ data: T; usage: Usage }>;
+  chat(messages: Msg[], opts: LlmOpts): AsyncIterable<ChatChunk>;
+}
+
+export interface StorageProvider {
+  id: "drive" | "local" | "s3";
+  put(path: string, data: Readable, mime: string): Promise<{ ref: string }>;
+  get(ref: string): Promise<Readable>;
+  getPlaybackUrl(ref: string): Promise<string>;
+  delete(ref: string): Promise<void>;
+}
+
+export interface SourceItem {
+  externalId: string;
+  title?: string;
+  recordedAt?: Date;
+  durationS?: number;
+}
+
+export interface RecordingSource {
+  id: "plaud" | "upload" | "api";
+  listNew(cursor?: string): Promise<{ items: SourceItem[]; cursor: string }>;
+  download(externalId: string): Promise<Readable>;
+  /** Only called when the user explicitly enabled it (off by default). */
+  deleteRemote?(externalId: string): Promise<void>;
+}
