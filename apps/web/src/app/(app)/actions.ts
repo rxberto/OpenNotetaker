@@ -1,0 +1,110 @@
+"use server";
+
+import path from "node:path";
+import { schema } from "@opennotetaker/db";
+import { and, eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { getDb } from "@/lib/db";
+import { enqueue } from "@/lib/server/queue";
+import { currentUserId } from "@/lib/server/session";
+import { getStorage } from "@/lib/server/storage";
+import { generateIngestToken } from "@/lib/server/tokens";
+
+async function requireUser() {
+  const userId = await currentUserId();
+  if (!userId) redirect("/login");
+  return userId;
+}
+
+const uuid = z.uuid();
+
+async function ownRecording(userId: string, id: string) {
+  if (!uuid.safeParse(id).success) return null;
+  return getDb().query.recordings.findFirst({
+    where: and(eq(schema.recordings.id, id), eq(schema.recordings.userId, userId)),
+  });
+}
+
+/** Deletes the recording and everything derived from it (cascade) plus its audio files. */
+export async function deleteRecording(id: string) {
+  const userId = await requireUser();
+  const rec = await ownRecording(userId, id);
+  if (!rec) return;
+  await getDb().delete(schema.recordings).where(eq(schema.recordings.id, rec.id));
+  if (rec.audioRef) {
+    await getStorage()
+      .delete(path.posix.dirname(rec.audioRef))
+      .catch(() => {});
+  }
+  revalidatePath("/", "layout");
+  redirect("/");
+}
+
+/** Re-runs from the first missing step; finished steps are skipped by the worker. */
+export async function retryRecording(id: string) {
+  const userId = await requireUser();
+  const rec = await ownRecording(userId, id);
+  if (!rec || (rec.status !== "failed" && rec.status !== "quota_blocked")) return;
+  const hasTranscript = await getDb().query.transcripts.findFirst({
+    where: eq(schema.transcripts.recordingId, rec.id),
+    columns: { id: true },
+  });
+  const step = hasTranscript ? "analyze" : "transcribe";
+  await getDb()
+    .update(schema.recordings)
+    .set({ status: hasTranscript ? "transcribed" : "stored", errorKind: null, errorMsg: null })
+    .where(eq(schema.recordings.id, rec.id));
+  await enqueue(step, rec.id, `${step}:retry:${Date.now()}`);
+  revalidatePath(`/recordings/${rec.id}`);
+}
+
+export async function setActionItemDone(itemId: string, done: boolean) {
+  const userId = await requireUser();
+  if (!uuid.safeParse(itemId).success) return;
+  const db = getDb();
+  const item = await db
+    .select({ id: schema.actionItems.id, recordingId: schema.actionItems.recordingId })
+    .from(schema.actionItems)
+    .innerJoin(schema.recordings, eq(schema.recordings.id, schema.actionItems.recordingId))
+    .where(and(eq(schema.actionItems.id, itemId), eq(schema.recordings.userId, userId)));
+  if (!item[0]) return;
+  await db
+    .update(schema.actionItems)
+    .set({ status: done ? "done" : "open" })
+    .where(eq(schema.actionItems.id, itemId));
+  revalidatePath(`/recordings/${item[0].recordingId}`);
+}
+
+export async function renameRecording(id: string, title: string) {
+  const userId = await requireUser();
+  const clean = title.trim().slice(0, 120);
+  const rec = await ownRecording(userId, id);
+  if (!rec || !clean) return;
+  await getDb()
+    .update(schema.recordings)
+    .set({ title: clean })
+    .where(eq(schema.recordings.id, rec.id));
+  revalidatePath("/", "layout");
+}
+
+/** Returns the token once; only its hash is stored. */
+export async function createIngestToken(label: string): Promise<{ token: string } | null> {
+  const userId = await requireUser();
+  const clean = label.trim().slice(0, 60) || "Atajo de iOS";
+  const { token, hash } = generateIngestToken();
+  await getDb().insert(schema.ingestTokens).values({ userId, label: clean, tokenHash: hash });
+  revalidatePath("/settings");
+  return { token };
+}
+
+export async function revokeIngestToken(id: string) {
+  const userId = await requireUser();
+  if (!uuid.safeParse(id).success) return;
+  await getDb()
+    .update(schema.ingestTokens)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(schema.ingestTokens.id, id), eq(schema.ingestTokens.userId, userId)));
+  revalidatePath("/settings");
+}

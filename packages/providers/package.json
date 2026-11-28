@@ -10,7 +10,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
     "@opennotetaker/core": "workspace:*",
+    "@opennotetaker/prompts": "workspace:*",
     "zod": "4.6.7"
   }
 }

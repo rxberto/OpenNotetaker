@@ -12,15 +12,18 @@ COPY packages/config/package.json packages/config/
 COPY packages/db/package.json packages/db/
 COPY packages/providers/package.json packages/providers/
 COPY packages/prompts/package.json packages/prompts/
+COPY packages/audio/package.json packages/audio/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --prod --filter @opennotetaker/worker...
 
 FROM base AS runner
 ENV NODE_ENV=production
+# ffmpeg/ffprobe: probe, normalize and chunk audio before transcription.
+RUN apk add --no-cache ffmpeg
 COPY --from=deps /app /app
 COPY packages packages
 COPY apps/worker apps/worker
-RUN mkdir -p /tmp/opennotetaker && chown node:node /tmp/opennotetaker
+RUN mkdir -p /tmp/opennotetaker /data && chown node:node /tmp/opennotetaker /data
 USER node
 WORKDIR /app/apps/worker
 CMD ["node", "--import", "tsx", "src/index.ts"]

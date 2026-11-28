@@ -8,16 +8,16 @@ Tener una "Plaud propia" funcionando en uso real en 3–4 semanas y publicarla c
 
 ## Decisiones tomadas
 
-| Tema            | Decisión                                                                                     | Motivo                                                                                                                     |
-| --------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Transcripción   | Mistral Voxtral Mini Transcribe (`voxtral-mini-latest`)                                      | Separa hablantes, marcas de tiempo, empresa de la UE, ~0,17 €/h; el cupo mensual incluido de Mistral cubre el uso personal |
-| Análisis y chat | Anthropic Claude: `claude-sonnet-5-5` para analizar, `claude-opus-5-5` opcional para el chat | Calidad del JSON estructurado y del razonamiento sobre transcripciones largas                                              |
-| Servidor        | Hetzner CX23 ya existente (2 vCPU, 4 GB, 40 GB), en un stack aislado                         | Ya pagado; OpenNotetaker no ejecuta modelos en local                                                                       |
-| Audio           | Google Drive (2 TB de Google AI Pro)                                                         | Espacio de sobra; el usuario reproduce o abre desde Drive                                                                  |
-| Datos           | Postgres en el VPS + `pg_dump` cada noche a Drive                                            | Registro completo de chats y análisis, recuperable                                                                         |
-| Frontend        | Next.js PWA en el mismo VPS                                                                  | Un único `docker compose`; instalable en el iPhone                                                                         |
-| Licencia        | AGPL-3.0                                                                                     | Uso libre; quien lo ofrezca como SaaS modificado tiene que publicar sus cambios                                            |
-| Nombre          | "OpenNotetaker"                                                                              | Se entiende solo ("AI notetaker" es como se llama la categoría), sirve como SEO y no usa la marca Plaud                    |
+| Tema            | Decisión                                                                                                                                                                                                            | Motivo                                                                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Transcripción   | Mistral **Voxtral Small Transcribe 3** (`voxtral-small-transcribe-3`, configurable con `MISTRAL_TRANSCRIBE_MODEL`). Decidido el 28-11-2026 al verificar la API: Voxtral 3 salió el 20-10-2026 (en _public preview_) | Separa hablantes (`diarize`), marcas de tiempo por segmento, glosario (`context_bias`), empresa de la UE. 0,004 $/min (~0,22 €/h); Mini cuesta 0,0035 $/min |
+| Análisis y chat | Anthropic Claude: `claude-sonnet-5-5` para analizar, `claude-opus-5-5` opcional para el chat                                                                                                                        | Calidad del JSON estructurado y del razonamiento sobre transcripciones largas                                                                               |
+| Servidor        | Hetzner CX23 ya existente (2 vCPU, 4 GB, 40 GB), en un stack aislado                                                                                                                                                | Ya pagado; OpenNotetaker no ejecuta modelos en local                                                                                                        |
+| Audio           | Google Drive (2 TB de Google AI Pro)                                                                                                                                                                                | Espacio de sobra; el usuario reproduce o abre desde Drive                                                                                                   |
+| Datos           | Postgres en el VPS + `pg_dump` cada noche a Drive                                                                                                                                                                   | Registro completo de chats y análisis, recuperable                                                                                                          |
+| Frontend        | Next.js PWA en el mismo VPS                                                                                                                                                                                         | Un único `docker compose`; instalable en el iPhone                                                                                                          |
+| Licencia        | AGPL-3.0                                                                                                                                                                                                            | Uso libre; quien lo ofrezca como SaaS modificado tiene que publicar sus cambios                                                                             |
+| Nombre          | "OpenNotetaker"                                                                                                                                                                                                     | Se entiende solo ("AI notetaker" es como se llama la categoría), sirve como SEO y no usa la marca Plaud                                                     |
 
 ## Fases
 
@@ -31,11 +31,11 @@ Tener una "Plaud propia" funcionando en uso real en 3–4 semanas y publicarla c
 
 **Hecho cuando:** `pnpm dev` levanta la web con login de Google y el worker conecta a la cola.
 
-### Fase 1 — MVP del pipeline con subida manual (4–6 días)
+### Fase 1 — MVP del pipeline con subida manual (4–6 días) · 🧪 construida, pendiente de validar con claves reales
 
 - Ingesta: subida desde la web (arrastrar y soltar) + `POST /api/ingest` con token, para el Atajo de iOS.
-- ffmpeg: normalizar audio y trocearlo si supera el límite del proveedor (**VERIFICAR** el límite de duración y tamaño de Voxtral).
-- Adaptador de Mistral: transcripción con separación de hablantes y marcas de tiempo, con glosario del usuario como sesgo de contexto si la API lo permite (**VERIFICAR**).
+- ffmpeg: normalizar audio y trocearlo si supera el límite del proveedor. _Verificado:_ Voxtral no publica un límite de duración ni de tamaño; el límite real es la ventana de contexto (32K o 65K tokens según la página, unos 22 tokens/s de audio). Se trocea en partes de 20 minutos con 5 s de solapamiento.
+- Adaptador de Mistral: transcripción con separación de hablantes y marcas de tiempo, con el glosario del usuario como `context_bias`. _Verificado:_ `diarize=true` exige `timestamp_granularities=segment`; no hay marcas por palabra; el español está soportado.
 - Adaptador de Anthropic: análisis estructurado con el esquema de `docs/PROMPTS.md`.
 - Estadísticas calculadas en local sin LLM: tiempo de habla por hablante, turnos, duración.
 - UI: lista de grabaciones con estado en vivo; ficha con reproductor y transcripción sincronizada, resumen, tareas, plazos, personas e infografía.
@@ -91,21 +91,21 @@ Tener una "Plaud propia" funcionando en uso real en 3–4 semanas y publicarla c
 
 ## Riesgos
 
-| Riesgo                                                        | Impacto                    | Mitigación                                                                                      |
-| ------------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------- |
-| La API de Plaud no permite bajar el audio en el plan gratuito | Sin importación automática | Atajo de iOS como vía principal; `RecordingSource` desacoplada                                  |
-| Plaud cambia la API o sus condiciones                         | Se rompe la importación    | Fuente aislada en un adaptador, alerta cuando falla, plan B manual                              |
-| Límite de duración o tamaño de Voxtral                        | Fallan los audios largos   | Troceo con ffmpeg y fusión de segmentos; consistencia de hablantes entre trozos (**VERIFICAR**) |
-| Coste fuera de control por un bucle                           | Gasto                      | Idempotencia, tope de gasto en el proveedor, registro de costes y alerta diaria                 |
-| Grabar sin consentimiento                                     | Legal (RGPD)               | Avisos en la UI y `PRIVACY.md`; plantillas de aviso de grabación                                |
-| Recursos compartidos con otra app del VPS                     | Degradación                | Límites de memoria y CPU en el compose, sin procesamiento pesado local                          |
+| Riesgo                                                        | Impacto                    | Mitigación                                                                                                                                                                                                               |
+| ------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| La API de Plaud no permite bajar el audio en el plan gratuito | Sin importación automática | Atajo de iOS como vía principal; `RecordingSource` desacoplada                                                                                                                                                           |
+| Plaud cambia la API o sus condiciones                         | Se rompe la importación    | Fuente aislada en un adaptador, alerta cuando falla, plan B manual                                                                                                                                                       |
+| Límite de contexto de Voxtral                                 | Fallan los audios largos   | Troceo con ffmpeg en partes de 20 min y fusión de segmentos. Las etiquetas de hablante de trozos distintos (S1-2…) las unifica el análisis; más adelante, con las _speaker references_ de Voxtral (hasta 8 clips de voz) |
+| Coste fuera de control por un bucle                           | Gasto                      | Idempotencia, tope de gasto en el proveedor, registro de costes y alerta diaria                                                                                                                                          |
+| Grabar sin consentimiento                                     | Legal (RGPD)               | Avisos en la UI y `PRIVACY.md`; plantillas de aviso de grabación                                                                                                                                                         |
+| Recursos compartidos con otra app del VPS                     | Degradación                | Límites de memoria y CPU en el compose, sin procesamiento pesado local                                                                                                                                                   |
 
 ## Costes estimados (uso personal, ~10 h de audio al mes)
 
-| Concepto                                 | Coste                                                      |
-| ---------------------------------------- | ---------------------------------------------------------- |
-| VPS (ya pagado)                          | 0 € adicional                                              |
-| Mistral Voxtral (~0,17 €/h)              | ~1,7 €, cubierto por el cupo mensual incluido de la cuenta |
-| Claude: análisis (~0,05–0,15 €/h) y chat | ~1–3 €                                                     |
-| Google Drive                             | incluido en Google AI Pro                                  |
-| **Total**                                | **~1–3 €/mes**                                             |
+| Concepto                                 | Coste                                                               |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| VPS (ya pagado)                          | 0 € adicional                                                       |
+| Mistral Voxtral Small 3 (~0,22 €/h)      | ~2,2 €, a menudo cubierto por el cupo mensual incluido de la cuenta |
+| Claude: análisis (~0,05–0,15 €/h) y chat | ~1–3 €                                                              |
+| Google Drive                             | incluido en Google AI Pro                                           |
+| **Total**                                | **~1–3 €/mes**                                                      |

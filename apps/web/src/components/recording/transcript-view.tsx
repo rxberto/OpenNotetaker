@@ -1,0 +1,102 @@
+"use client";
+
+import type { TimedSegment } from "@opennotetaker/audio";
+import { Search } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
+import { formatClock } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { usePlayer } from "./player";
+import type { SpeakerInfo } from "./speakers";
+
+type Turn = { speaker: string; start: number; segments: TimedSegment[] };
+
+function toTurns(segments: TimedSegment[]): Turn[] {
+  const turns: Turn[] = [];
+  for (const s of segments) {
+    const last = turns.at(-1);
+    if (last && last.speaker === s.speaker) last.segments.push(s);
+    else turns.push({ speaker: s.speaker, start: s.start, segments: [s] });
+  }
+  return turns;
+}
+
+export function TranscriptView({
+  segments,
+  speakers,
+}: {
+  segments: TimedSegment[];
+  speakers: Record<string, SpeakerInfo>;
+}) {
+  const t = useTranslations("recording.transcript");
+  const { currentTime, seek } = usePlayer();
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const filtered = useMemo(
+    () => (q ? segments.filter((s) => s.text.toLowerCase().includes(q)) : segments),
+    [segments, q],
+  );
+  const turns = useMemo(() => toTurns(filtered), [filtered]);
+
+  if (segments.length === 0) return <p className="text-sm text-muted-foreground">{t("empty")}</p>;
+
+  return (
+    <div className="space-y-4">
+      <label className="flex items-center gap-2 rounded-full border bg-card px-4 py-2">
+        <Search className="size-4 text-muted-foreground" aria-hidden />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("search")}
+          className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+        />
+      </label>
+      {turns.length === 0 && <p className="text-sm text-muted-foreground">{t("noResults")}</p>}
+      <ol className="space-y-5">
+        {turns.map((turn) => {
+          const info = speakers[turn.speaker];
+          return (
+            <li
+              key={`${turn.speaker}-${turn.start}`}
+              className="grid gap-1 sm:grid-cols-[140px_1fr] sm:gap-4"
+            >
+              <div className="flex items-center gap-2 sm:flex-col sm:items-start sm:gap-0.5">
+                <span
+                  className={cn("flex items-center gap-1.5 text-sm font-medium", info?.color.text)}
+                >
+                  <span className={cn("size-2 rounded-full", info?.color.dot)} />
+                  {info?.name ?? turn.speaker}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => seek(turn.start)}
+                  className="text-xs tabular-nums text-muted-foreground hover:text-foreground"
+                >
+                  {formatClock(turn.start)}
+                </button>
+              </div>
+              <p className="text-[15px] leading-relaxed">
+                {turn.segments.map((s) => {
+                  const active = currentTime >= s.start && currentTime < s.end;
+                  return (
+                    <button
+                      type="button"
+                      key={`${s.start}-${s.end}`}
+                      onClick={() => seek(s.start)}
+                      className={cn(
+                        "rounded px-0.5 text-left transition-colors hover:bg-muted",
+                        active && "bg-foreground/10",
+                      )}
+                    >
+                      {s.text}{" "}
+                    </button>
+                  );
+                })}
+              </p>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

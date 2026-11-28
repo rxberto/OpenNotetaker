@@ -4,7 +4,7 @@ Thanks for helping! OpenNotetaker is a self-hosted, privacy-first project. Pleas
 
 ## Getting started
 
-Requires Node 22+ and pnpm (`corepack enable`).
+Requires Node 22+, pnpm (`corepack enable`) and ffmpeg (`brew install ffmpeg` / `apt install ffmpeg`) for the worker. Set `AI_PROVIDERS=fixtures` and `STORAGE_DIR=./.data` in `.env` to develop without API keys.
 
 ```bash
 git clone https://github.com/rxberto/OpenNotetaker.git opennotetaker && cd opennotetaker
@@ -22,6 +22,12 @@ pnpm dev               # web on http://localhost:3000 + worker
 - No telemetry, no content in logs, no LLM-generated HTML rendered in the UI.
 - Tests must not call real APIs; use recorded fixtures.
 - Use Conventional Commits. One topic per PR.
+
+## Tests
+
+- `pnpm test`: unit tests (Vitest). Provider adapters use recorded/documented fixtures, never real APIs.
+- `pnpm e2e`: end-to-end smoke test against the Docker stack in `AI_PROVIDERS=fixtures` mode (also runs in CI).
+- `pnpm screenshots`: regenerates the README images from the real app (see `docs/assets/README.md`).
 
 ## Good first contributions
 

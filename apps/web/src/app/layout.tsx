@@ -14,12 +14,18 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "OpenNotetaker", statusBarStyle: "black-translucent" },
 };
 
-export const viewport: Viewport = { themeColor: "#0a0a0a" };
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0b0b" },
+  ],
+};
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   return (
-    <html lang={locale} className={cn("dark font-sans", geist.variable)}>
+    <html lang={locale} className={cn("font-sans", geist.variable)}>
       <body className="min-h-dvh antialiased">
         <NextIntlClientProvider>
           <TooltipProvider>{children}</TooltipProvider>

@@ -1,0 +1,50 @@
+import { Clock3, ListChecks } from "lucide-react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { formatDateTime, formatDuration } from "@/lib/format";
+import type { RecordingSummary } from "@/lib/server/recordings";
+import { StatusBadge } from "./status-badge";
+
+export function RecordingList({
+  recordings,
+  timeZone,
+}: {
+  recordings: RecordingSummary[];
+  timeZone: string;
+}) {
+  const t = useTranslations();
+  return (
+    <ul className="grid gap-3">
+      {recordings.map((r) => (
+        <li key={r.id}>
+          <Link
+            href={`/recordings/${r.id}`}
+            className="group block rounded-2xl border bg-card/60 p-4 transition-colors hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate font-medium">{r.title ?? t("recording.untitled")}</p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                  {r.meetingType && <span>{t(`meetingType.${r.meetingType}`)}</span>}
+                  <span>{formatDateTime(r.recordedAt, timeZone)}</span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock3 className="size-3" aria-hidden />
+                    {formatDuration(r.durationS)}
+                  </span>
+                  {r.openTasks > 0 && (
+                    <span className="inline-flex items-center gap-1">
+                      <ListChecks className="size-3" aria-hidden />
+                      {t("recording.openTasks", { count: r.openTasks })}
+                    </span>
+                  )}
+                </p>
+              </div>
+              {r.status !== "done" && <StatusBadge status={r.status} />}
+            </div>
+            {r.tldr && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{r.tldr}</p>}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}

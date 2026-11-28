@@ -30,6 +30,8 @@ export interface TranscriptionResult {
 
 export interface TranscriptionProvider {
   id: string;
+  /** Model identifier stored with the transcript (idempotency key part). */
+  readonly model: string;
   /** Max audio length the provider accepts; longer audio is chunked by ffmpeg. */
   maxDurationS?: number;
   transcribe(
@@ -55,6 +57,7 @@ export type ChatChunk = { type: "text"; text: string } | { type: "done"; usage: 
 
 export interface LlmProvider {
   id: string;
+  readonly model: string;
   generateStructured<T>(
     schema: ZodType<T>,
     messages: Msg[],

@@ -1,8 +1,12 @@
 import { loadWorkerEnv } from "@opennotetaker/config";
 import { createLogger } from "@opennotetaker/core/logger";
+import { createDb } from "@opennotetaker/db";
 import { runMigrations } from "@opennotetaker/db/migrate";
 import { PgBoss } from "pg-boss";
-import { QUEUES } from "./queues";
+import type { PipelineContext } from "./pipeline/context";
+import { markExhausted, runStep } from "./pipeline/run";
+import { createProviders } from "./providers";
+import { type PipelineJob, QUEUES } from "./queues";
 
 const log = createLogger("worker");
 const env = loadWorkerEnv();
@@ -11,22 +15,45 @@ const env = loadWorkerEnv();
 await runMigrations(env.DATABASE_URL);
 log.info("migrations applied");
 
+const { db, close } = createDb(env.DATABASE_URL, { max: 5 });
 const boss = new PgBoss({ connectionString: env.DATABASE_URL, schema: "pgboss" });
 boss.on("error", (err) =>
   log.error({ err: { name: err.name, message: err.message } }, "pg-boss error"),
 );
 await boss.start();
 
+const ctx: PipelineContext = { db, boss, env, log, providers: createProviders(env) };
+
 await boss.createQueue(QUEUES.ping);
+await boss.createQueue(QUEUES.failed);
+const retry = { retryLimit: 5, retryDelay: 30, retryBackoff: true, deadLetter: QUEUES.failed };
+await boss.createQueue(QUEUES.transcribe, { ...retry, expireInSeconds: 2 * 60 * 60 });
+await boss.createQueue(QUEUES.analyze, { ...retry, expireInSeconds: 30 * 60 });
+
+await boss.work<PipelineJob>(QUEUES.transcribe, { localConcurrency: 2 }, async ([job]) => {
+  if (job) await runStep(ctx, "transcribe", job.data.recordingId);
+});
+await boss.work<PipelineJob>(QUEUES.analyze, { localConcurrency: 2 }, async ([job]) => {
+  if (job) await runStep(ctx, "analyze", job.data.recordingId);
+});
+await boss.work<PipelineJob>(QUEUES.failed, async ([job]) => {
+  if (job) await markExhausted(ctx, job.data.recordingId);
+});
 await boss.work<{ at: string }>(QUEUES.ping, async ([job]) => {
   log.info({ jobId: job?.id, queue: QUEUES.ping }, "queue ok");
 });
 await boss.send(QUEUES.ping, { at: new Date().toISOString() });
 
 log.info(
-  { providers: { mistral: !!env.MISTRAL_API_KEY, anthropic: !!env.ANTHROPIC_API_KEY } },
+  {
+    providers: env.AI_PROVIDERS,
+    mistral: env.AI_PROVIDERS === "fixtures" || !!env.MISTRAL_API_KEY,
+    anthropic: env.AI_PROVIDERS === "fixtures" || !!env.ANTHROPIC_API_KEY,
+  },
   "worker ready",
 );
+if (env.AI_PROVIDERS === "fixtures")
+  log.warn("AI_PROVIDERS=fixtures: every recording gets the sample meeting");
 
 let stopping = false;
 async function shutdown(signal: string) {
@@ -34,6 +61,7 @@ async function shutdown(signal: string) {
   stopping = true;
   log.info({ signal }, "shutting down");
   await boss.stop({ graceful: true, timeout: 30_000 });
+  await close();
   process.exit(0);
 }
 process.on("SIGTERM", () => void shutdown("SIGTERM"));

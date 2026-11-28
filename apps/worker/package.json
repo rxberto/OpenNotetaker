@@ -9,9 +9,13 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@opennotetaker/audio": "workspace:*",
     "@opennotetaker/config": "workspace:*",
     "@opennotetaker/core": "workspace:*",
     "@opennotetaker/db": "workspace:*",
+    "@opennotetaker/prompts": "workspace:*",
+    "@opennotetaker/providers": "workspace:*",
+    "drizzle-orm": "0.45.4",
     "pg-boss": "12.40.0",
     "tsx": "4.23.15"
   }

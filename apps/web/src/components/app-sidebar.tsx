@@ -4,6 +4,7 @@ import {
   ChevronsUpDown,
   FileAudio,
   ListChecks,
+  Loader2,
   LogOut,
   MessageSquare,
   Search,
@@ -56,8 +57,10 @@ const NAV: NavItem[] = [
 
 export function AppSidebar({
   user,
+  recent,
 }: {
   user: { name: string | null; email: string | null; initials: string };
+  recent: { id: string; title: string | null; processing: boolean }[];
 }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
@@ -74,15 +77,12 @@ export function AppSidebar({
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
-              disabled
               tooltip={t("newRecording")}
               className="border bg-sidebar-accent/40"
+              render={<Link href="/" />}
             >
               <SquarePen />
               <span>{t("newRecording")}</span>
-              <Badge variant="secondary" className="ml-auto">
-                {t("soon")}
-              </Badge>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -118,7 +118,25 @@ export function AppSidebar({
 
         <SidebarGroup className="group-data-[collapsible=icon]:hidden">
           <SidebarGroupLabel>{t("recent")}</SidebarGroupLabel>
-          <p className="px-2 py-1 text-sm text-muted-foreground">{t("noRecent")}</p>
+          {recent.length === 0 ? (
+            <p className="px-2 py-1 text-sm text-muted-foreground">{t("noRecent")}</p>
+          ) : (
+            <SidebarMenu>
+              {recent.map((r) => (
+                <SidebarMenuItem key={r.id}>
+                  <SidebarMenuButton
+                    isActive={pathname === `/recordings/${r.id}`}
+                    render={<Link href={`/recordings/${r.id}`} />}
+                  >
+                    <span className="truncate">{r.title ?? t("untitled")}</span>
+                    {r.processing && (
+                      <Loader2 className="ml-auto size-3 animate-spin text-muted-foreground" />
+                    )}
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          )}
         </SidebarGroup>
       </SidebarContent>
 
@@ -145,12 +163,9 @@ export function AppSidebar({
                   <DropdownMenuLabel className="truncate">{user.email}</DropdownMenuLabel>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem disabled>
+                <DropdownMenuItem render={<Link href="/settings" />}>
                   <Settings />
                   {t("settings")}
-                  <Badge variant="outline" className="ml-auto">
-                    {t("soon")}
-                  </Badge>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => void signOutAction()}>
                   <LogOut />

@@ -1,84 +1,150 @@
-// Regenerates the README images in docs/assets/.
-//   pnpm build && pnpm screenshots
-// Real screenshots: starts the built web app with throwaway secrets and a minted session cookie
-// (no Google login, no database writes). Concepts: renders docs/assets/concepts/*.html.
+// Regenerates the README images in docs/assets/ from the REAL app.
+//   1. .env with AI_PROVIDERS=fixtures   2. docker compose up -d --build   3. pnpm screenshots
+// Seeds a demo user, uploads a synthetic 52-minute audio (the fixtures providers return the
+// bundled sample meeting), waits for the pipeline and captures light/dark/mobile views.
+// Concept images (screens that don't exist yet) are rendered from docs/assets/concepts/*.html.
 // Needs Google Chrome (override with CHROME_PATH).
-import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const webRequire = createRequire(`${root}apps/web/package.json`);
-const { encode } = await import(webRequire.resolve("next-auth/jwt"));
-
+const env = Object.fromEntries(
+  readFileSync(`${root}.env`, "utf8")
+    .split("\n")
+    .filter((l) => /^[A-Z_]+=/.test(l))
+    .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
+);
+if (env.AI_PROVIDERS !== "fixtures") throw new Error("Set AI_PROVIDERS=fixtures in .env first");
+const BASE = process.env.BASE_URL ?? `http://localhost:${env.WEB_PORT ?? 3100}`;
 const CHROME =
   process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const PORT = 3990;
-const BASE = `http://localhost:${PORT}`;
-const secret = randomBytes(32).toString("base64");
 const COOKIE = "authjs.session-token";
+const { encode } = await import(
+  createRequire(`${root}apps/web/package.json`).resolve("next-auth/jwt")
+);
 
-const server = spawn("node", ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], {
-  cwd: `${root}apps/web`,
-  stdio: "ignore",
-  env: {
-    ...process.env,
-    NODE_ENV: "production",
-    DATABASE_URL: "postgres://unused:unused@localhost:1/unused",
-    APP_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
-    AUTH_SECRET: secret,
-    GOOGLE_CLIENT_ID: "screenshots",
-    GOOGLE_CLIENT_SECRET: "screenshots",
-    ALLOWED_EMAILS: "demo@example.com",
-  },
+const compose = (...args) => execFileSync("docker", ["compose", ...args], { cwd: root });
+const sql = (q) =>
+  compose("exec", "-T", "db", "psql", "-U", "ont", "-d", "opennotetaker", "-tAc", q)
+    .toString()
+    .trim();
+
+// Demo user + one finished recording (idempotent: reuses the previous run's recording).
+const userId = sql(
+  "insert into users(email, name) values ('demo@example.com', 'Roberto Gabriel') on conflict (email) do update set name = excluded.name returning id",
+).split("\n")[0];
+sql(`insert into user_settings(user_id) values ('${userId}') on conflict do nothing`);
+const token = await encode({
+  secret: env.AUTH_SECRET,
+  salt: COOKIE,
+  token: { name: "Roberto Gabriel", email: "demo@example.com", sub: "demo", userId },
 });
 
-async function waitForServer() {
-  for (let i = 0; i < 60; i++) {
-    try {
-      if ((await fetch(`${BASE}/api/health`)).ok) return;
-    } catch {}
-    await new Promise((r) => setTimeout(r, 500));
+let recordingId = sql(
+  `select id from recordings where user_id = '${userId}' and status = 'done' limit 1`,
+);
+if (!recordingId) {
+  compose(
+    "exec",
+    "-T",
+    "worker",
+    "ffmpeg",
+    "-loglevel",
+    "error",
+    "-y",
+    "-f",
+    "lavfi",
+    "-i",
+    "sine=frequency=180:sample_rate=16000",
+    "-af",
+    "volume=0.02",
+    "-t",
+    "3128",
+    "-ac",
+    "1",
+    "-b:a",
+    "24k",
+    "/tmp/opennotetaker/demo.mp3",
+  );
+  const audio = compose("exec", "-T", "worker", "cat", "/tmp/opennotetaker/demo.mp3");
+  const form = new FormData();
+  form.append("file", new Blob([audio], { type: "audio/mpeg" }), "demo.mp3");
+  form.append("recordedAt", "2026-11-28T09:02:00Z");
+  const res = await fetch(`${BASE}/api/recordings`, {
+    method: "POST",
+    body: form,
+    headers: { cookie: `${COOKIE}=${token}` },
+  });
+  ({ recordingId } = await res.json());
+  for (
+    let i = 0;
+    i < 60 && sql(`select status from recordings where id = '${recordingId}'`) !== "done";
+    i++
+  ) {
+    await new Promise((r) => setTimeout(r, 1000));
   }
-  throw new Error("web server did not start (did you run `pnpm build`?)");
 }
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
 try {
-  await waitForServer();
-  const token = await encode({
-    secret,
-    salt: COOKIE,
-    token: { name: "Roberto Gabriel", email: "demo@example.com", sub: "demo" },
-  });
   const page = await browser.newPage();
-  const shot = async (url, path, width, height, scale = 2) => {
+  const shot = async (
+    url,
+    path,
+    { width = 1440, height = 900, scale = 2, scheme = "dark", tab } = {},
+  ) => {
+    await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
     await page.setViewport({ width, height, deviceScaleFactor: scale });
     await page.goto(url, { waitUntil: "networkidle0" });
+    if (tab) {
+      const [button] = await page.$$(`xpath/.//button[@role="tab"][contains(., "${tab}")]`);
+      await button?.click();
+      await new Promise((r) => setTimeout(r, 300));
+    }
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: `${root}docs/assets/${path}` });
     console.log(`✓ docs/assets/${path}`);
   };
 
-  await shot(`${BASE}/login`, "screenshots/login.png", 1280, 800);
-  await browser.setCookie({ name: COOKIE, value: token, domain: "localhost", path: "/" });
-  await shot(`${BASE}/`, "screenshots/home.png", 1440, 900);
-  await shot(`${BASE}/`, "screenshots/home-mobile.png", 390, 844, 3);
+  await shot(`${BASE}/login`, "screenshots/login.png", { width: 1280, height: 800 });
+  await browser.setCookie({
+    name: COOKIE,
+    value: token,
+    domain: new URL(BASE).hostname,
+    path: "/",
+  });
+  const rec = `${BASE}/recordings/${recordingId}`;
+  await shot(`${BASE}/`, "screenshots/home.png");
+  await shot(`${BASE}/`, "screenshots/home-light.png", { scheme: "light" });
+  await shot(rec, "screenshots/recording-summary.png", { tab: "Resumen" });
+  await shot(rec, "screenshots/recording-tasks.png", { tab: "Tareas" });
+  await shot(rec, "screenshots/recording-infographic.png", { tab: "Infografía", scheme: "light" });
+  await shot(rec, "screenshots/recording-transcript.png", {
+    tab: "Transcripción",
+    scheme: "light",
+  });
+  await shot(rec, "screenshots/recording-analytics.png", { tab: "Analíticas" });
+  await shot(rec, "screenshots/recording-mobile.png", { width: 390, height: 844, scale: 3 });
+  await shot(`${BASE}/`, "screenshots/home-mobile.png", {
+    width: 390,
+    height: 844,
+    scale: 3,
+    scheme: "light",
+  });
 
-  for (const name of ["recording", "chat"]) {
-    await shot(
-      `file://${root}docs/assets/concepts/${name}.html`,
-      `concepts/${name}.png`,
-      1440,
-      900,
-    );
-  }
-  // The banner embeds concepts/recording.png, so it goes last.
-  await shot(`file://${root}docs/assets/concepts/hero.html`, "hero.png", 1280, 640);
-  await shot(`file://${root}docs/assets/concepts/hero.html?lang=es`, "hero-es.png", 1280, 640);
+  await shot(`file://${root}docs/assets/concepts/chat.html`, "concepts/chat.png");
+  // The banners embed screenshots/recording-summary.png, so they go last.
+  await shot(`file://${root}docs/assets/concepts/hero.html`, "hero.png", {
+    width: 1280,
+    height: 640,
+  });
+  await shot(`file://${root}docs/assets/concepts/hero.html?lang=es`, "hero-es.png", {
+    width: 1280,
+    height: 640,
+  });
 } finally {
   await browser.close();
-  server.kill();
 }

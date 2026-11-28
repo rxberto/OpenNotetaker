@@ -1,0 +1,125 @@
+import "server-only";
+import type { SpeakerStats, TimedSegment } from "@opennotetaker/audio";
+import type { RecordingStatus } from "@opennotetaker/core";
+import { schema } from "@opennotetaker/db";
+import type { AnalysisV1 } from "@opennotetaker/prompts";
+import { and, asc, desc, eq, inArray, sum } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+
+export const ACTIVE_STATUSES: RecordingStatus[] = [
+  "discovered",
+  "downloading",
+  "stored",
+  "transcribing",
+  "transcribed",
+  "analyzing",
+];
+
+export interface RecordingSummary {
+  id: string;
+  title: string | null;
+  status: RecordingStatus;
+  recordedAt: Date;
+  durationS: number | null;
+  tldr: string | null;
+  meetingType: AnalysisV1["meeting_type"] | null;
+  openTasks: number;
+}
+
+export async function listRecordings(userId: string, limit = 50): Promise<RecordingSummary[]> {
+  const db = getDb();
+  const rows = await db
+    .select({
+      id: schema.recordings.id,
+      title: schema.recordings.title,
+      status: schema.recordings.status,
+      recordedAt: schema.recordings.recordedAt,
+      createdAt: schema.recordings.createdAt,
+      durationS: schema.recordings.durationS,
+    })
+    .from(schema.recordings)
+    .where(eq(schema.recordings.userId, userId))
+    .orderBy(desc(schema.recordings.recordedAt), desc(schema.recordings.createdAt))
+    .limit(limit);
+  if (rows.length === 0) return [];
+
+  const ids = rows.map((r) => r.id);
+  const [analyses, tasks] = await Promise.all([
+    db
+      .select({ recordingId: schema.analyses.recordingId, data: schema.analyses.data })
+      .from(schema.analyses)
+      .where(inArray(schema.analyses.recordingId, ids))
+      .orderBy(asc(schema.analyses.createdAt)),
+    db
+      .select({ recordingId: schema.actionItems.recordingId })
+      .from(schema.actionItems)
+      .where(
+        and(inArray(schema.actionItems.recordingId, ids), eq(schema.actionItems.status, "open")),
+      ),
+  ]);
+  const analysisById = new Map(analyses.map((a) => [a.recordingId, a.data as AnalysisV1]));
+  const openTasks = new Map<string, number>();
+  for (const t of tasks) openTasks.set(t.recordingId, (openTasks.get(t.recordingId) ?? 0) + 1);
+
+  return rows.map((r) => {
+    const a = analysisById.get(r.id);
+    return {
+      id: r.id,
+      title: r.title,
+      status: r.status,
+      recordedAt: r.recordedAt ?? r.createdAt,
+      durationS: r.durationS,
+      tldr: a?.summary.tldr ?? null,
+      meetingType: a?.meeting_type ?? null,
+      openTasks: openTasks.get(r.id) ?? 0,
+    };
+  });
+}
+
+export async function getRecordingDetail(userId: string, id: string) {
+  const db = getDb();
+  const recording = await db.query.recordings.findFirst({
+    where: and(eq(schema.recordings.id, id), eq(schema.recordings.userId, userId)),
+  });
+  if (!recording) return null;
+
+  const [transcript, analysis, actionItems, cost] = await Promise.all([
+    db.query.transcripts.findFirst({
+      where: eq(schema.transcripts.recordingId, id),
+      orderBy: desc(schema.transcripts.createdAt),
+      columns: { segments: true, language: true },
+    }),
+    db.query.analyses.findFirst({
+      where: eq(schema.analyses.recordingId, id),
+      orderBy: desc(schema.analyses.createdAt),
+      columns: { data: true, speakerStats: true },
+    }),
+    db.query.actionItems.findMany({
+      where: eq(schema.actionItems.recordingId, id),
+      orderBy: asc(schema.actionItems.createdAt),
+    }),
+    db
+      .select({ total: sum(schema.usageLedger.costEur) })
+      .from(schema.usageLedger)
+      .where(eq(schema.usageLedger.recordingId, id)),
+  ]);
+
+  return {
+    recording: { ...recording, recordedAt: recording.recordedAt ?? recording.createdAt },
+    segments: (transcript?.segments ?? []) as TimedSegment[],
+    analysis: (analysis?.data ?? null) as AnalysisV1 | null,
+    stats: (analysis?.speakerStats ?? null) as SpeakerStats | null,
+    actionItems,
+    costEur: Number(cost[0]?.total ?? 0),
+  };
+}
+
+export type RecordingDetail = NonNullable<Awaited<ReturnType<typeof getRecordingDetail>>>;
+
+export async function listIngestTokens(userId: string) {
+  return getDb().query.ingestTokens.findMany({
+    where: eq(schema.ingestTokens.userId, userId),
+    orderBy: desc(schema.ingestTokens.createdAt),
+    columns: { id: true, label: true, lastUsedAt: true, revokedAt: true, createdAt: true },
+  });
+}

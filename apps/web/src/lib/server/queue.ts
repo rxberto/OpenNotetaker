@@ -1,0 +1,34 @@
+import "server-only";
+import { loadBaseEnv } from "@opennotetaker/config";
+import { PgBoss } from "pg-boss";
+
+/** Queue names shared with apps/worker/src/queues.ts. */
+export const QUEUES = { transcribe: "pipeline.transcribe", analyze: "pipeline.analyze" } as const;
+
+let boss: Promise<PgBoss> | undefined;
+
+/** Send-only pg-boss client: no maintenance, no schema migration (the worker owns both). */
+function getBoss(): Promise<PgBoss> {
+  boss ??= (async () => {
+    const b = new PgBoss({
+      connectionString: loadBaseEnv().DATABASE_URL,
+      schema: "pgboss",
+      supervise: false,
+      schedule: false,
+      migrate: false,
+      max: 2,
+    });
+    b.on("error", () => {});
+    return b.start();
+  })();
+  return boss;
+}
+
+export async function enqueue(
+  queue: keyof typeof QUEUES,
+  recordingId: string,
+  key: string = queue,
+) {
+  const b = await getBoss();
+  await b.send(QUEUES[queue], { recordingId }, { singletonKey: `${recordingId}:${key}` });
+}

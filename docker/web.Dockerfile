@@ -12,6 +12,7 @@ COPY packages/config/package.json packages/config/
 COPY packages/db/package.json packages/db/
 COPY packages/providers/package.json packages/providers/
 COPY packages/prompts/package.json packages/prompts/
+COPY packages/audio/package.json packages/audio/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter @opennotetaker/web...
 COPY packages packages
@@ -20,6 +21,8 @@ RUN pnpm --filter @opennotetaker/web build
 
 FROM node:22-alpine AS runner
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+# ffprobe validates the real format of every upload.
+RUN apk add --no-cache ffmpeg && mkdir -p /data && chown node:node /data
 WORKDIR /app
 COPY --from=build --chown=node:node /app/apps/web/.next/standalone ./
 COPY --from=build --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static

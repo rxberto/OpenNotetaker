@@ -1,0 +1,82 @@
+export const ANALYSIS_PROMPT_VERSION = "analysis.v1";
+
+export interface TranscriptSegment {
+  start: number;
+  end: number;
+  speaker: string;
+  text: string;
+}
+
+export interface AnalysisInput {
+  segments: TranscriptSegment[];
+  recordedAt: Date;
+  durationS: number;
+  timezone: string;
+  analysisLanguage: string;
+  contextProfile: string;
+}
+
+/** Stable system prompt (cacheable): it only changes with the user's settings. */
+export function analysisSystemPrompt(
+  input: Pick<AnalysisInput, "analysisLanguage" | "contextProfile">,
+) {
+  return `Eres un analista de reuniones. Recibes la transcripción de una grabación con marcas
+[mm:ss Sx] y devuelves EXCLUSIVAMENTE un objeto que cumpla el esquema proporcionado.
+
+Reglas:
+- Escribe en el idioma con código "${input.analysisLanguage}".
+- No inventes. Si un dato no aparece en la transcripción, usa null o una lista vacía.
+- Fechas: convierte a ISO 8601 (AAAA-MM-DD) solo si son inequívocas tomando como referencia
+  la fecha de grabación y la zona horaria indicadas; guarda siempre el texto literal en *_text.
+- "t", "start" y "end" son segundos desde el inicio de la grabación (para enlazar al audio).
+- Nombres de hablantes: sugiérelos solo si alguien se presenta o se le nombra claramente;
+  si no, null. El usuario es "yo" si el perfil de contexto lo identifica.
+- Las etiquetas de hablante pueden venir de trozos distintos (p. ej. "S1-2"): si por el
+  contenido son la misma persona que otra etiqueta, dales el mismo suggested_name.
+- action_items: solo tareas concretas con un verbo de acción. No incluyas ideas vagas.
+- commitments: promesas explícitas ("te mando", "me encargo de", "lo tienes el lunes").
+- Longitudes: title ≤ 80 caracteres, tldr de 2–3 frases, cada bullet de una línea,
+  infographic.headline ≤ 90 caracteres, key_figures con valores cortos ("48.000 €", "15 ene").
+- Sé conciso. Calidad antes que cantidad.
+
+Perfil de contexto del usuario (úsalo para reconocer nombres, clientes y términos):
+<context>
+${input.contextProfile.trim() || "(vacío)"}
+</context>`;
+}
+
+export function formatTimestamp(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const mm = String(m).padStart(2, "0");
+  const ss = String(sec).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+/** `[mm:ss S1] text` lines, the format the prompts and chat citations rely on. */
+export function formatTranscript(segments: TranscriptSegment[]): string {
+  return segments
+    .map((s) => `[${formatTimestamp(s.start)} ${s.speaker}] ${s.text.trim()}`)
+    .join("\n");
+}
+
+export function analysisUserMessage(input: AnalysisInput): string {
+  const recordedAt = new Intl.DateTimeFormat("es-ES", {
+    dateStyle: "full",
+    timeStyle: "short",
+    timeZone: input.timezone,
+  }).format(input.recordedAt);
+  return `Fecha de grabación: ${recordedAt} (zona horaria ${input.timezone}; ISO ${input.recordedAt.toISOString()})
+Duración: ${formatTimestamp(input.durationS)}
+Transcripción:
+<transcript>
+${formatTranscript(input.segments)}
+</transcript>`;
+}
+
+/** Message appended when the first answer failed validation (one retry, then `failed`). */
+export function analysisRetryMessage(validationError: string): string {
+  return `Tu respuesta anterior no cumplía el esquema. Error de validación:\n${validationError}\nDevuelve de nuevo el objeto completo corrigiéndolo.`;
+}

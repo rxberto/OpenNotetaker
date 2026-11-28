@@ -1,0 +1,225 @@
+import type { TranscriptSegment } from "./analysis-prompt";
+import type { AnalysisV1 } from "./analysis-v1";
+
+/**
+ * Fictional sample meeting used by tests, the `fixtures` AI providers (dev/e2e without API
+ * calls) and README screenshots. Not real data. Timestamps assume a 52-minute recording.
+ */
+export const SAMPLE_DURATION_S = 3128;
+
+export const sampleSegments: TranscriptSegment[] = [
+  {
+    start: 2,
+    end: 9,
+    speaker: "S1",
+    text: "Buenos días, Laura. Gracias por sacar un hueco esta semana.",
+  },
+  {
+    start: 9,
+    end: 19,
+    speaker: "S2",
+    text: "Nada, encantada. Viene también Marcos, que lleva la parte técnica en Acme.",
+  },
+  {
+    start: 19,
+    end: 27,
+    speaker: "S3",
+    text: "Hola a los dos. Yo me encargo del ERP, así que me interesa mucho la integración.",
+  },
+  {
+    start: 120,
+    end: 141,
+    speaker: "S1",
+    text: "Perfecto. Os cuento cómo va el proyecto: el módulo de pedidos está terminado y estamos con informes.",
+  },
+  {
+    start: 494,
+    end: 512,
+    speaker: "S2",
+    text: "Nos gustaría hacer un piloto antes de ampliar. ¿Nos podrías mandar una propuesta con alcance y fechas?",
+  },
+  {
+    start: 512,
+    end: 524,
+    speaker: "S1",
+    text: "Claro, te mando la propuesta del piloto el sábado 5 de diciembre.",
+  },
+  {
+    start: 751,
+    end: 770,
+    speaker: "S2",
+    text: "Si el piloto sale bien, ampliamos el contrato a doce meses. Hablamos de unos 48.000 euros.",
+  },
+  {
+    start: 1300,
+    end: 1316,
+    speaker: "S3",
+    text: "Os paso la documentación de la API del ERP para que vayáis mirando los endpoints.",
+  },
+  {
+    start: 1985,
+    end: 2004,
+    speaker: "S2",
+    text: "La condición es que la integración con el ERP esté entregada antes del 15 de enero.",
+  },
+  {
+    start: 2004,
+    end: 2015,
+    speaker: "S1",
+    text: "Lo vemos viable. Nos comprometemos a esa fecha con el equipo actual.",
+  },
+  {
+    start: 2472,
+    end: 2490,
+    speaker: "S2",
+    text: "Y el precio lo revisamos en la reunión de febrero, cuando tengamos datos del piloto.",
+  },
+  {
+    start: 2820,
+    end: 2834,
+    speaker: "S3",
+    text: "Una duda: ¿quién da soporte durante el piloto? Eso aún no lo tengo claro.",
+  },
+  {
+    start: 2834,
+    end: 2850,
+    speaker: "S1",
+    text: "Buena pregunta, lo confirmo con el equipo y te digo.",
+  },
+  {
+    start: 3100,
+    end: 3120,
+    speaker: "S2",
+    text: "Pues quedamos así. Piloto de tres semanas con dos departamentos. Gracias a los dos.",
+  },
+];
+
+export const sampleAnalysis: AnalysisV1 = {
+  title: "Reunión semanal con Acme",
+  language: "es",
+  meeting_type: "meeting",
+  summary: {
+    tldr: "Acme ampliará el contrato a 12 meses (≈48.000 €) si la integración con su ERP está entregada antes del 15 de enero. Se acuerda un piloto de 3 semanas y revisar precios en febrero.",
+    bullets: [
+      "El módulo de pedidos está terminado; ahora se trabaja en informes.",
+      "Acme quiere un piloto de 3 semanas con 2 departamentos antes de ampliar.",
+      "La ampliación depende de entregar la integración con el ERP antes del 15 de enero.",
+      "El precio se revisará en la reunión de febrero con los datos del piloto.",
+    ],
+  },
+  speaker_map: [
+    { label: "S1", suggested_name: "Yo", role: "proveedor", confidence: 0.9 },
+    { label: "S2", suggested_name: "Laura", role: "cliente (Acme)", confidence: 0.95 },
+    { label: "S3", suggested_name: "Marcos", role: "técnico de Acme", confidence: 0.9 },
+  ],
+  topics: [
+    {
+      name: "Estado del proyecto",
+      start: 0,
+      end: 494,
+      summary: "Pedidos terminado, informes en curso.",
+    },
+    { name: "Piloto", start: 494, end: 1300, summary: "Piloto de 3 semanas antes de ampliar." },
+    {
+      name: "Integración ERP",
+      start: 1300,
+      end: 2472,
+      summary: "Documentación de la API y fecha límite del 15 de enero.",
+    },
+    {
+      name: "Precios y soporte",
+      start: 2472,
+      end: 3128,
+      summary: "Revisión de precios en febrero; soporte del piloto pendiente.",
+    },
+  ],
+  decisions: [
+    { text: "Hacer un piloto de 3 semanas con 2 departamentos.", t: 3100 },
+    { text: "Revisar el precio en la reunión de febrero.", t: 2472 },
+  ],
+  action_items: [
+    {
+      text: "Enviar la propuesta del piloto con alcance y fechas",
+      owner: "Yo",
+      due: "2026-12-05",
+      due_text: "el sábado 5 de diciembre",
+      t: 512,
+    },
+    {
+      text: "Compartir la documentación de la API del ERP",
+      owner: "Marcos",
+      due: null,
+      due_text: null,
+      t: 1300,
+    },
+    {
+      text: "Entregar la integración con el ERP",
+      owner: "Equipo",
+      due: "2027-01-15",
+      due_text: "antes del 15 de enero",
+      t: 1985,
+    },
+    {
+      text: "Confirmar quién da soporte durante el piloto",
+      owner: "Yo",
+      due: null,
+      due_text: null,
+      t: 2834,
+    },
+  ],
+  deadlines: [
+    {
+      text: "Propuesta del piloto",
+      date: "2026-12-05",
+      date_text: "el 5 de diciembre",
+      importance: "medium",
+      t: 512,
+    },
+    {
+      text: "Integración con el ERP entregada",
+      date: "2027-01-15",
+      date_text: "antes del 15 de enero",
+      importance: "high",
+      t: 1985,
+    },
+  ],
+  commitments: [
+    {
+      who: "Yo",
+      to_whom: "Laura",
+      text: "Mandar la propuesta del piloto el 5 de diciembre",
+      t: 512,
+    },
+    { who: "Yo", to_whom: "Acme", text: "Entregar la integración antes del 15 de enero", t: 2004 },
+    { who: "Marcos", to_whom: "Yo", text: "Pasar la documentación de la API del ERP", t: 1300 },
+  ],
+  open_questions: ["¿Quién da soporte durante el piloto?"],
+  people_mentioned: [
+    { name: "Laura", context: "Cliente, Acme" },
+    { name: "Marcos", context: "Responsable del ERP en Acme" },
+  ],
+  amounts: [{ value: "48.000 €", context: "Ampliación del contrato a 12 meses", t: 751 }],
+  sentiment: {
+    overall: "positive",
+    notes: "Buena sintonía; el cliente condiciona la ampliación a la fecha del ERP.",
+  },
+  infographic: {
+    headline: "Acme amplía a 12 meses si el ERP llega antes del 15 de enero",
+    key_figures: [
+      { label: "Importe en juego", value: "48.000 €" },
+      { label: "Plazo clave", value: "15 ene" },
+      { label: "Piloto", value: "3 semanas" },
+      { label: "Tareas", value: "4" },
+    ],
+    highlights: [
+      "Pedidos terminado, informes en curso",
+      "Piloto con 2 departamentos",
+      "Precio a revisar en febrero",
+    ],
+    next_steps: [
+      "Propuesta del piloto el 5 dic",
+      "Documentación de la API del ERP",
+      "Integración antes del 15 ene",
+    ],
+  },
+};

@@ -4,6 +4,8 @@ Los prompts viven en `packages/prompts` y tienen versión (`analysis.v1`, `chat.
 
 ## Esquema `AnalysisV1` (Zod)
 
+> Implementado en `packages/prompts/src/analysis-v1.ts`. Diferencia con lo de abajo: los límites de **longitud de texto** (`max(80)`, `max(400)`…) se piden en el prompt pero no se validan, para que una frase un poco larga no haga fallar un análisis ya pagado. Los límites de tamaño de las listas sí se validan.
+
 ```ts
 const AnalysisV1 = z.object({
   title: z.string().max(80), // título corto y descriptivo
@@ -140,7 +142,7 @@ varias grabaciones, cada uno con su id, título, fecha y marcas de tiempo.
 
 `user_settings.glossary` (nombres de clientes, siglas, términos técnicos) se envía:
 
-1. Al proveedor de transcripción como contexto o sesgo, si lo admite (**VERIFICAR** el parámetro en la API de Voxtral).
+1. Al proveedor de transcripción como `context_bias` de Voxtral (verificado: un campo por término; el límite es la ventana de contexto compartida con el audio, así que se envían como mucho 100 términos).
 2. Dentro del perfil de contexto del análisis.
 
 ## Evaluación

@@ -63,6 +63,10 @@ El repo incluye `docker-compose.yml` con tres servicios:
 | `worker` | Pipeline y cola (pg-boss). **Aplica las migraciones al arrancar**                       | 768 MB, 1 CPU     |
 | `web`    | PWA + API. Escucha en `127.0.0.1:${WEB_PORT:-3100}`, solo accesible desde el propio VPS | 512 MB            |
 
+El audio subido se guarda en el volumen `audio` (montado en `/data` en `web` y `worker`). Inclúyelo en tus copias de seguridad.
+
+Variables de IA útiles (todas en `.env.example`): `MISTRAL_TRANSCRIBE_MODEL` (por defecto `voxtral-small-transcribe-3`), `ANTHROPIC_ANALYSIS_MODEL` (por defecto `claude-sonnet-5-5`), `USD_TO_EUR` (tipo de cambio para el registro de costes) y `AI_PROVIDERS=fixtures` para probar la instalación sin gastar: cada audio devuelve una reunión de ejemplo.
+
 El contenedor `backup` llega en la fase 4 (ver el paso 9).
 
 Los límites suman unos 1,8 GB como máximo, así que a tu otra app le quedan más de 2 GB.
@@ -129,6 +133,8 @@ Abre `https://notes.tudominio.com` y entra con Google. Conectar Drive en Ajustes
    - Cabecera: `Authorization: Bearer <token>`
 4. Desde la app de Plaud: Compartir → Exportar audio → elige tu atajo.
 
+Para probarlo desde la terminal: `curl -H "Authorization: Bearer ont_…" -F file=@reunion.m4a https://notes.tudominio.com/api/ingest`. El límite por defecto es de 30 subidas por hora y token (`INGEST_RATE_LIMIT_PER_HOUR`).
+
 ## 8. Instalar la PWA en el iPhone
 
 Abre la web en Safari → Compartir → Añadir a pantalla de inicio. Abre la app desde el icono y acepta las notificaciones; en iOS solo funcionan con la PWA instalada.
@@ -155,10 +161,12 @@ Fija `ONT_VERSION` a una versión concreta en producción. Usar `latest` solo te
 
 ## 11. Problemas habituales
 
-| Síntoma                          | Causa probable                                                                   |
-| -------------------------------- | -------------------------------------------------------------------------------- |
-| Grabaciones en `quota_blocked`   | Cupo de Mistral agotado y sin créditos → espera al día 1 o añade créditos        |
-| Drive deja de subir a los 7 días | Pantalla de consentimiento de OAuth en modo _Testing_ → pásala a _In production_ |
-| Error 413 al subir               | `client_max_body_size` o `max_size` del proxy                                    |
-| El chat se corta                 | Falta `proxy_buffering off` o el timeout del proxy es corto                      |
-| La otra app va lenta             | Revisa `docker stats`; baja `cpus` del worker                                    |
+| Síntoma                                | Causa probable                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Grabaciones en `quota_blocked`         | Cupo de Mistral agotado y sin créditos → espera al día 1 o añade créditos                        |
+| Drive deja de subir a los 7 días       | Pantalla de consentimiento de OAuth en modo _Testing_ → pásala a _In production_                 |
+| Error 413 al subir                     | `client_max_body_size` o `max_size` del proxy, o `MAX_UPLOAD_MB`                                 |
+| Grabación en `failed` "not configured" | Falta `MISTRAL_API_KEY` o `ANTHROPIC_API_KEY` en `.env`; reinicia el worker y pulsa "Reintentar" |
+| Error 415 al subir                     | El archivo no tiene audio que ffprobe reconozca                                                  |
+| El chat se corta                       | Falta `proxy_buffering off` o el timeout del proxy es corto                                      |
+| La otra app va lenta                   | Revisa `docker stats`; baja `cpus` del worker                                                    |

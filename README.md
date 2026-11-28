@@ -4,7 +4,7 @@
 
 <img src="docs/assets/hero.png" alt="OpenNotetaker: your meetings, transcribed, summarized and searchable, on your own server" width="100%">
 
-<sub><i>The screen in the banner is a design concept of the recording view (Phase 1). See the <a href="#-screenshots">real screenshots</a> below.</i></sub>
+<sub><i>Real screenshot of the recording view, with the sample meeting from <code>AI_PROVIDERS=fixtures</code>.</i></sub>
 
 # OpenNotetaker
 
@@ -27,7 +27,7 @@ a summary, action items, deadlines and a chat that answers questions about **all
 ---
 
 > [!IMPORTANT]
-> **Status: early development (Phase 0 of 5 done ✅).** The foundation is working: monorepo, database, Google login, job queue, Docker images and the app shell. **Audio upload, transcription and analysis arrive in Phase 1.** ⭐ Star the repo to follow progress. Contributions are welcome.
+> **Status: Phase 1 of 5 built ✅.** Upload audio (web, iOS Shortcut or API) → transcription with speakers → structured analysis → recording view with summary, tasks, infographic, transcript and analytics. Next: automatic import from Plaud (Phase 2). ⭐ Star the repo to follow progress. Contributions are welcome.
 
 ## 🤔 Why OpenNotetaker?
 
@@ -44,31 +44,54 @@ AI voice recorders are great hardware, but the software behind them usually mean
 
 ## ✨ Features
 
-|     | Feature                                                                                                                  | Status         |
-| --- | ------------------------------------------------------------------------------------------------------------------------ | -------------- |
-| 🎙️  | **Any audio source**: web upload, iOS Shortcut (share from the Plaud app or Voice Memos), API token                      | Phase 1        |
-| 📝  | **Transcription with speakers and timestamps** (Mistral Voxtral by default), long audio chunked automatically            | Phase 1        |
-| 🧠  | **Structured analysis**: TL;DR, decisions, action items with owner and due date, deadlines, commitments, people, amounts | Phase 1        |
-| 📊  | **Infographic + analytics**: talk time per speaker, topics timeline, key figures (rendered from JSON, never LLM HTML)    | Phase 1        |
-| 🔄  | **Automatic import from Plaud cloud**: record, sync, done                                                                | Phase 2        |
-| 💬  | **Chat per meeting and across all meetings**, with clickable `[mm:ss]` citations                                         | Phase 3        |
-| 📁  | **Google Drive archive**, Google Calendar deadlines (only with your confirmation), web push                              | Phase 4        |
-| 📱  | **Installable PWA** for iPhone/Android, dark UI inspired by the AI apps you already use                                  | ✅ Shell ready |
-| 🔐  | **Google login + allow-list**, encrypted tokens, strict headers, no content in logs                                      | ✅ Done        |
-| 💰  | **Cost ledger**: see what each recording cost you                                                                        | Phase 1        |
+|     | Feature                                                                                                                  | Status     |
+| --- | ------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| 🎙️  | **Any audio source**: web upload, iOS Shortcut (share from the Plaud app or Voice Memos), API token                      | ✅ Phase 1 |
+| 📝  | **Transcription with speakers and timestamps** (Mistral Voxtral by default), long audio chunked automatically            | ✅ Phase 1 |
+| 🧠  | **Structured analysis**: TL;DR, decisions, action items with owner and due date, deadlines, commitments, people, amounts | ✅ Phase 1 |
+| 📊  | **Infographic + analytics**: talk time per speaker, topics timeline, key figures (rendered from JSON, never LLM HTML)    | ✅ Phase 1 |
+| 🔄  | **Automatic import from Plaud cloud**: record, sync, done                                                                | Phase 2    |
+| 💬  | **Chat per meeting and across all meetings**, with clickable `[mm:ss]` citations                                         | Phase 3    |
+| 📁  | **Google Drive archive**, Google Calendar deadlines (only with your confirmation), web push                              | Phase 4    |
+| 📱  | **Installable PWA** for iPhone/Android, light & dark UI that follows your system                                         | ✅ Done    |
+| 🔐  | **Google login + allow-list**, encrypted tokens, strict headers, no content in logs                                      | ✅ Done    |
+| 💰  | **Cost ledger**: see what each recording cost you                                                                        | ✅ Phase 1 |
 
 ## 📸 Screenshots
 
-**Real screenshots** of the current build (Phase 0). The UI is in Spanish for now; English arrives in Phase 5.
+**Real screenshots** of the current build: the sample meeting shown here is what you get with `AI_PROVIDERS=fixtures` (no API keys needed). Light and dark mode follow your system. The UI is in Spanish for now; English arrives in Phase 5.
+
+<img src="docs/assets/screenshots/recording-summary.png" alt="Recording view: player, TL;DR, key points, decisions, key figures">
+<sub>Recording view: player with clickable timestamps everywhere, TL;DR, key points, decisions and key figures</sub>
 
 <table>
   <tr>
-    <td width="72%"><img src="docs/assets/screenshots/home.png" alt="Home: sidebar, greeting, upload composer and suggestion cards"></td>
-    <td width="28%"><img src="docs/assets/screenshots/home-mobile.png" alt="Home on mobile"></td>
+    <td width="50%"><img src="docs/assets/screenshots/recording-infographic.png" alt="Infographic generated from the analysis"></td>
+    <td width="50%"><img src="docs/assets/screenshots/recording-tasks.png" alt="Tasks with owners, due dates, deadlines and commitments"></td>
   </tr>
   <tr>
-    <td><sub>Home: ChatGPT-style sidebar, greeting in your time zone, upload composer</sub></td>
-    <td><sub>Mobile / installed PWA</sub></td>
+    <td><sub><b>Infographic</b>: headline, key figures, highlights, next steps, topics and who spoke (drawn from validated JSON)</sub></td>
+    <td><sub><b>Tasks</b>: owner, due date (overdue / soon), deadlines and who promised what to whom. Tick them off</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/recording-transcript.png" alt="Transcript with speakers and search"></td>
+    <td><img src="docs/assets/screenshots/recording-analytics.png" alt="Talk time, turns, topics and sentiment"></td>
+  </tr>
+  <tr>
+    <td><sub><b>Transcript</b> by speaker, searchable; click any sentence to jump there in the audio</sub></td>
+    <td><sub><b>Analytics</b>: talk time and turns per person (computed locally), topics and tone</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="64%"><img src="docs/assets/screenshots/home.png" alt="Home: upload composer and your recordings"></td>
+    <td width="18%"><img src="docs/assets/screenshots/recording-mobile.png" alt="Recording on mobile"></td>
+    <td width="18%"><img src="docs/assets/screenshots/home-mobile.png" alt="Home on mobile, light mode"></td>
+  </tr>
+  <tr>
+    <td><sub>Home: drop an audio anywhere on the page, follow its progress live</sub></td>
+    <td colspan="2"><sub>Mobile / installed PWA, dark and light</sub></td>
   </tr>
 </table>
 
@@ -78,21 +101,13 @@ AI voice recorders are great hardware, but the software behind them usually mean
 <img src="docs/assets/screenshots/login.png" alt="Login with Google">
 </details>
 
-### 🎨 Coming next: design concepts
+### 🎨 Coming next: design concept
 
 > [!NOTE]
-> These are **design concepts** of screens that do not exist yet, built with the same design system. They will be replaced with real screenshots as each phase ships.
+> A **design concept** of a screen that does not exist yet, built with the same design system. It will be replaced with a real screenshot when it ships.
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/assets/concepts/recording.png" alt="Concept: recording view with summary, tasks, talk time and topics"></td>
-    <td width="50%"><img src="docs/assets/concepts/chat.png" alt="Concept: chat across all meetings with citations"></td>
-  </tr>
-  <tr>
-    <td><sub><b>Recording view</b> (Phase 1): player, TL;DR, tasks with owners and dates, talk time, topics</sub></td>
-    <td><sub><b>Chat across meetings</b> (Phase 3): "What did I promise Laura in October?" answered with citations</sub></td>
-  </tr>
-</table>
+<img src="docs/assets/concepts/chat.png" alt="Concept: chat across all meetings with citations">
+<sub><b>Chat across meetings</b> (Phase 3): "What did I promise Laura in October?" answered with citations to the exact minute</sub>
 
 ## 🧭 How it works
 
@@ -151,12 +166,12 @@ stateDiagram-v2
 
 OpenNotetaker is free. You only pay the AI providers you choose, directly, at their API prices. Estimate for **~10 hours of audio per month**:
 
-| Item                                                     | Cost                                                                                 |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Server                                                   | €0 extra if you already have one (2 vCPU / 2–4 GB is plenty; no local AI by default) |
-| Transcription (Mistral Voxtral, ≈ €0.17/h)               | ≈ €1.70, often covered by Mistral's included monthly allowance                       |
-| Analysis + chat (Claude, ≈ €0.05–0.15 per hour of audio) | ≈ €1–3                                                                               |
-| **Total**                                                | **≈ €1–3 / month**                                                                   |
+| Item                                                          | Cost                                                                                 |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Server                                                        | €0 extra if you already have one (2 vCPU / 2–4 GB is plenty; no local AI by default) |
+| Transcription (Mistral Voxtral Small 3, $0.004/min ≈ €0.22/h) | ≈ €2.20, often covered by Mistral's included monthly allowance                       |
+| Analysis + chat (Claude, ≈ €0.05–0.15 per hour of audio)      | ≈ €1–3                                                                               |
+| **Total**                                                     | **≈ €1–3 / month**                                                                   |
 
 Set a spending cap in each provider's console and OpenNotetaker can never surprise you. Each recording's cost is recorded in the app.
 
@@ -171,6 +186,9 @@ docker compose up -d --build
 ```
 
 Open `http://localhost:3100` (or put it behind your reverse proxy) and sign in with Google. The database migrates itself on first boot.
+
+> [!TIP]
+> **Try it before adding API keys:** set `AI_PROVIDERS=fixtures` in `.env`. Every audio you upload returns a sample meeting, so you can see the whole flow for free. Switch to `live` when you're ready.
 
 📖 **Full guide:** [docs/DEPLOY.md](docs/DEPLOY.md). It covers the server, Google Cloud, Nginx/Caddy/Traefik, HTTPS, the iOS Shortcut, installing the PWA, backups and updates.
 
@@ -205,15 +223,15 @@ Found a vulnerability? See [SECURITY.md](SECURITY.md).
 
 ## 📍 Roadmap
 
-| Phase                 | What you get                                                                                                                        | Status  |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| **0 · Foundation**    | Monorepo, DB schema, Google login, job queue, Docker, CI, app shell                                                                 | ✅ Done |
-| **1 · Core pipeline** | Upload → transcription → analysis → recording view + infographic + costs                                                            | 🚧 Next |
-| **2 · Plaud import**  | Automatic import from Plaud cloud (iOS Shortcut as plan B)                                                                          | ⏳      |
-| **3 · Chat & search** | Chat per recording and across all meetings, full-text search, citations                                                             | ⏳      |
-| **4 · Integrations**  | Google Drive archive, Calendar, web push, Telegram, nightly backups                                                                 | ⏳      |
-| **5 · Launch**        | English UI, installer, GHCR images (amd64 + arm64), docs and demo                                                                   | ⏳      |
-| **Later**             | Local Whisper (100% offline), more providers (Groq, OpenAI-compatible, Ollama), multi-user, semantic search, Notion/Obsidian export | 💡      |
+| Phase                 | What you get                                                                                                                        | Status   |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| **0 · Foundation**    | Monorepo, DB schema, Google login, job queue, Docker, CI, app shell                                                                 | ✅ Done  |
+| **1 · Core pipeline** | Upload → transcription → analysis → recording view + infographic + costs                                                            | ✅ Built |
+| **2 · Plaud import**  | Automatic import from Plaud cloud (iOS Shortcut as plan B)                                                                          | 🚧 Next  |
+| **3 · Chat & search** | Chat per recording and across all meetings, full-text search, citations                                                             | ⏳       |
+| **4 · Integrations**  | Google Drive archive, Calendar, web push, Telegram, nightly backups                                                                 | ⏳       |
+| **5 · Launch**        | English UI, installer, GHCR images (amd64 + arm64), docs and demo                                                                   | ⏳       |
+| **Later**             | Local Whisper (100% offline), more providers (Groq, OpenAI-compatible, Ollama), multi-user, semantic search, Notion/Obsidian export | 💡       |
 
 Details: [docs/PLAN.md](docs/PLAN.md).
 

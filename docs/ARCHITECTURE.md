@@ -34,23 +34,29 @@ discovered ─► downloading ─► stored ─► transcribing ─► transcrib
                                           quota_blocked (402) ──► reintento al reiniciarse la cuota
 ```
 
-| Paso (job)   | Entrada                         | Salida                                  | Idempotencia                                                  |
-| ------------ | ------------------------------- | --------------------------------------- | ------------------------------------------------------------- |
-| `ingest`     | fuente + `external_id` o subida | fila `recordings` (`discovered`)        | único (`source`, `external_id`) o hash SHA-256 del archivo    |
-| `download`   | grabación                       | audio en almacenamiento temporal        | se omite si `audio_sha256` ya existe                          |
-| `normalize`  | audio original                  | mono 16 kHz Opus; trozos si hace falta  | determinista                                                  |
-| `archive`    | audio                           | archivo en Drive/local/S3 (`audio_ref`) | se omite si `audio_ref` existe                                |
-| `transcribe` | audio normalizado               | fila `transcripts`                      | se omite si ya existe para (`recording`, `provider`, `model`) |
-| `stats`      | segmentos                       | `speaker_stats` en `analyses`           | puro, sin coste                                               |
-| `analyze`    | transcripción + contexto        | fila `analyses` (versión de prompt)     | se omite si existe para (`recording`, `prompt_version`)       |
-| `export`     | análisis                        | `.md` + PNG en Drive                    | sobrescribe                                                   |
-| `notify`     | grabación lista                 | push / Telegram                         | `notified_at`                                                 |
+| Paso (job)   | Entrada                         | Salida                                        | Idempotencia                                                  |
+| ------------ | ------------------------------- | --------------------------------------------- | ------------------------------------------------------------- |
+| `ingest`     | fuente + `external_id` o subida | fila `recordings` (`stored` si es subida)     | único (`source`, `external_id`) o hash SHA-256 del archivo    |
+| `download`   | grabación                       | audio en almacenamiento temporal              | se omite si `audio_sha256` ya existe                          |
+| `normalize`  | audio original                  | mono 16 kHz MP3 32 kbps; trozos si hace falta | determinista (dentro de `transcribe`, en `/tmp`)              |
+| `archive`    | audio                           | archivo en Drive/local/S3 (`audio_ref`)       | se omite si `audio_ref` existe                                |
+| `transcribe` | audio normalizado               | fila `transcripts`                            | se omite si ya existe para (`recording`, `provider`, `model`) |
+| `stats`      | segmentos                       | `speaker_stats` en `analyses`                 | puro, sin coste (dentro de `analyze`)                         |
+| `analyze`    | transcripción + contexto        | fila `analyses` (versión de prompt)           | se omite si existe para (`recording`, `prompt_version`)       |
+| `export`     | análisis                        | `.md` + PNG en Drive                          | sobrescribe                                                   |
+| `notify`     | grabación lista                 | push / Telegram                               | `notified_at`                                                 |
 
 Reintentos: backoff exponencial, máximo 5 para errores `retryable`. Los de tipo `quota` se reprograman al primer día del mes siguiente o cuando el usuario pulsa "reintentar".
 
+**Implementación (fase 1):** dos colas de pg-boss, `pipeline.transcribe` (normaliza, trocea, transcribe y guarda la transcripción) y `pipeline.analyze` (estadísticas locales + análisis con el LLM), cada una con `singletonKey = recordingId:paso`. Los jobs que agotan sus reintentos van a la cola _dead letter_ `pipeline.failed`, que marca la grabación como `failed`. El coste se apunta en `usage_ledger` en la misma transacción que el resultado, así que un reintento nunca cobra dos veces. La subida (`POST /api/recordings` con sesión o `POST /api/ingest` con token) la hace la web en streaming: hash SHA-256, límite de tamaño, ffprobe y deduplicación antes de encolar.
+
+**Almacenamiento:** en la fase 1 el audio se guarda en local, en un volumen Docker (`audio:/data`) que comparten web y worker, con la ruta `<userId>/<recordingId>/original.<ext>`. Drive y S3 llegan en la fase 4.
+
+**Proveedores de ejemplo:** con `AI_PROVIDERS=fixtures`, el worker usa proveedores sin red que devuelven una reunión de ejemplo (`packages/prompts/src/fixtures.ts`). Sirven para desarrollo, el e2e de CI (`scripts/e2e-smoke.mjs`) y las capturas del README.
+
 ### Audios largos
 
-- Si el audio supera el límite del proveedor (**VERIFICAR** el de Voxtral), se trocea en partes de unos 20 minutos con 5 segundos de solapamiento, se transcriben en paralelo (máximo 2 a la vez) y se fusionan ajustando las marcas de tiempo.
+- Si el audio supera el límite del proveedor (Voxtral: la ventana de contexto; se usan trozos de 20 minutos, ver `packages/audio`), se trocea en partes de unos 20 minutos con 5 segundos de solapamiento, se transcriben en paralelo (máximo 2 a la vez) y se fusionan ajustando las marcas de tiempo.
 - Las etiquetas de hablante pueden no coincidir entre trozos. En el MVP, Claude las unifica en el análisis (`speaker_map`); más adelante, con embeddings de voz.
 - Transcripciones de más de 60k tokens: primero un resumen por trozo y después un análisis de los resúmenes.
 
@@ -135,7 +141,7 @@ interface RecordingSource {
 ## Interfaz
 
 - shadcn/ui (estilo `base-nova`, primitivas de Base UI, iconos lucide) sobre Tailwind v4. Los componentes generados viven en `apps/web/src/components/ui` (se añaden con `pnpm dlx shadcn@<versión> add …`; Biome no los lintea).
-- Tema oscuro por defecto (tokens en `globals.css`); el tema claro está definido para un selector futuro.
+- Tema claro y oscuro que siguen automáticamente al sistema (`prefers-color-scheme`), tokens en `globals.css`.
 - Patrón de la app: barra lateral plegable al estilo de ChatGPT (nueva grabación, navegación, recientes y usuario abajo) y área central con saludo, un _composer_ redondeado y tarjetas de sugerencia. En móvil, la barra lateral es un panel deslizante.
 - Todos los textos van en `apps/web/messages/es.json` (next-intl).
 

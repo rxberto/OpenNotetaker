@@ -23,6 +23,8 @@ describe("loadWebEnv", () => {
     expect(env.NODE_ENV).toBe("development");
     expect(env.DEFAULT_TIMEZONE).toBe("Europe/Madrid");
     expect(env.AUTH_URL).toBeUndefined();
+    expect(env.MAX_UPLOAD_MB).toBe(500);
+    expect(env.STORAGE_DIR).toBe("/data");
   });
 
   it("rejects invalid emails", () => {
@@ -58,6 +60,14 @@ describe("loadWorkerEnv", () => {
     const env = loadWorkerEnv({ ...base, MISTRAL_API_KEY: "" });
     expect(env.MISTRAL_API_KEY).toBeUndefined();
     expect(env.ANTHROPIC_API_KEY).toBeUndefined();
+  });
+
+  it("defaults to live providers, Voxtral Small and Sonnet 5.5", () => {
+    const env = loadWorkerEnv(base);
+    expect(env.AI_PROVIDERS).toBe("live");
+    expect(env.MISTRAL_TRANSCRIBE_MODEL).toBe("voxtral-small-transcribe-3");
+    expect(env.ANTHROPIC_ANALYSIS_MODEL).toBe("claude-sonnet-5-5");
+    expect(env.USD_TO_EUR).toBe(0.9);
   });
 
   it("requires DATABASE_URL", () => {

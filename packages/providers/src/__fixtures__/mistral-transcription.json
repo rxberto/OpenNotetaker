@@ -1,0 +1,37 @@
+{
+  "model": "voxtral-small-transcribe-3",
+  "text": " Buenos días, Laura. Nada, encantada. Perfecto, te mando la propuesta el viernes.",
+  "language": null,
+  "segments": [
+    {
+      "type": "transcription_segment",
+      "text": " Buenos días, Laura.",
+      "start": 0.4,
+      "end": 2.1,
+      "speaker_id": "speaker_0"
+    },
+    {
+      "type": "transcription_segment",
+      "text": " Nada, encantada.",
+      "start": 2.3,
+      "end": 3.9,
+      "speaker_id": "speaker_1"
+    },
+    {
+      "type": "transcription_segment",
+      "text": " Perfecto, te mando la propuesta el viernes.",
+      "start": 4.2,
+      "end": 7.8,
+      "speaker_id": "speaker_0"
+    }
+  ],
+  "usage": {
+    "prompt_audio_seconds": 8,
+    "prompt_tokens": 3,
+    "total_tokens": 210,
+    "completion_tokens": 30,
+    "prompt_tokens_details": { "cached_tokens": 0, "audio_tokens": 177 },
+    "service_tier": "standard"
+  },
+  "finish_reason": null
+}

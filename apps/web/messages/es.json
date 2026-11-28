@@ -20,7 +20,8 @@
     "noRecent": "Aún no hay grabaciones.",
     "settings": "Ajustes",
     "signOut": "Cerrar sesión",
-    "soon": "Pronto"
+    "soon": "Pronto",
+    "untitled": "Nueva grabación"
   },
   "home": {
     "greeting": {
@@ -53,6 +54,160 @@
         "title": "No pierdas ningún plazo",
         "description": "Tareas y fechas extraídas de cada reunión"
       }
+    },
+    "recent": "Tus grabaciones",
+    "seeAll": "Ver todas"
+  },
+  "upload": {
+    "composer": "Sube un audio o arrástralo aquí…",
+    "composerHint": "MP3, M4A, WAV, OGG, WebM… hasta {maxMb} MB",
+    "choose": "Elegir archivo",
+    "dropTitle": "Suelta el audio para subirlo",
+    "uploading": "Subiendo {name}…",
+    "done": "Grabación subida. La estoy transcribiendo.",
+    "duplicate": "Ya habías subido este audio. Te llevo a esa grabación.",
+    "errors": {
+      "too_large": "El archivo supera el tamaño máximo.",
+      "unsupported": "Ese archivo no parece un audio compatible.",
+      "no_file": "No se ha recibido ningún archivo.",
+      "generic": "No se pudo subir el archivo. Inténtalo de nuevo."
+    }
+  },
+  "status": {
+    "discovered": "En cola",
+    "downloading": "Descargando",
+    "stored": "En cola",
+    "transcribing": "Transcribiendo",
+    "transcribed": "Analizando",
+    "analyzing": "Analizando",
+    "done": "Lista",
+    "failed": "Error",
+    "quota_blocked": "Sin cuota"
+  },
+  "meetingType": {
+    "meeting": "Reunión",
+    "call": "Llamada",
+    "interview": "Entrevista",
+    "class": "Clase",
+    "consultation": "Consulta",
+    "note": "Nota",
+    "other": "Grabación"
+  },
+  "recording": {
+    "untitled": "Nueva grabación",
+    "speakers": "{count, plural, one {# hablante} other {# hablantes}}",
+    "openTasks": "{count, plural, one {# tarea abierta} other {# tareas abiertas}}",
+    "cost": "Coste: {value}",
+    "rename": "Renombrar",
+    "delete": "Eliminar",
+    "deleteTitle": "¿Eliminar esta grabación?",
+    "deleteDescription": "Se borrarán el audio, la transcripción, el análisis y las tareas. No se puede deshacer.",
+    "cancel": "Cancelar",
+    "retry": "Reintentar",
+    "copied": "Copiado",
+    "copySummary": "Copiar resumen",
+    "processing": {
+      "title": "Estoy procesando tu grabación",
+      "description": "Puedes cerrar esta página: te la dejo lista aquí. Una hora de audio tarda unos minutos.",
+      "steps": {
+        "uploaded": "Subida",
+        "transcribing": "Transcripción",
+        "analyzing": "Análisis",
+        "done": "Lista"
+      }
+    },
+    "failed": {
+      "title": "No se pudo procesar la grabación",
+      "quota": "Se ha agotado la cuota del proveedor de IA. Se reintentará sola cuando se renueve, o puedes reintentarlo ahora si has añadido saldo."
+    },
+    "tabs": {
+      "summary": "Resumen",
+      "transcript": "Transcripción",
+      "tasks": "Tareas",
+      "infographic": "Infografía",
+      "analytics": "Analíticas"
+    },
+    "summary": {
+      "tldr": "En 30 segundos",
+      "keyPoints": "Puntos clave",
+      "decisions": "Decisiones",
+      "openQuestions": "Preguntas abiertas",
+      "amounts": "Importes",
+      "people": "Personas mencionadas",
+      "none": "Nada que destacar."
+    },
+    "transcript": {
+      "search": "Buscar en la transcripción…",
+      "noResults": "No hay coincidencias.",
+      "empty": "Todavía no hay transcripción."
+    },
+    "tasks": {
+      "actionItems": "Tareas",
+      "deadlines": "Plazos",
+      "commitments": "Compromisos",
+      "noDate": "Sin fecha",
+      "unassigned": "Sin asignar",
+      "today": "Hoy",
+      "tomorrow": "Mañana",
+      "inDays": "En {days} días",
+      "overdue": "Vencido",
+      "importance": {
+        "low": "Baja",
+        "medium": "Media",
+        "high": "Alta"
+      },
+      "to": "a {name}",
+      "empty": "No se han detectado tareas."
+    },
+    "analytics": {
+      "talkTime": "Tiempo de habla",
+      "turns": "{count, plural, one {# intervención} other {# intervenciones}}",
+      "topics": "Temas a lo largo de la reunión",
+      "sentiment": "Tono de la conversación",
+      "sentimentValue": {
+        "positive": "Positivo",
+        "neutral": "Neutral",
+        "negative": "Negativo",
+        "mixed": "Mixto"
+      },
+      "duration": "Duración",
+      "speakersCount": "Hablantes",
+      "totalTurns": "Turnos de palabra"
+    },
+    "infographic": {
+      "highlights": "Lo más importante",
+      "nextSteps": "Siguientes pasos",
+      "talkTime": "Quién habló",
+      "generatedWith": "Generado con OpenNotetaker"
+    },
+    "player": {
+      "play": "Reproducir",
+      "pause": "Pausar",
+      "back": "Retroceder 15 s",
+      "forward": "Avanzar 15 s",
+      "speed": "Velocidad"
+    }
+  },
+  "settings": {
+    "title": "Ajustes",
+    "tokens": {
+      "title": "Tokens de ingesta",
+      "description": "Para subir audio desde el Atajo de iOS u otros scripts con POST /api/ingest.",
+      "label": "Nombre",
+      "placeholder": "Atajo de iOS",
+      "create": "Crear token",
+      "createdTitle": "Copia tu token ahora",
+      "createdDescription": "No volverás a verlo. Úsalo en la cabecera Authorization: Bearer <token>.",
+      "copy": "Copiar",
+      "revoke": "Revocar",
+      "revoked": "Revocado",
+      "never": "Nunca usado",
+      "lastUsed": "Último uso: {date}",
+      "empty": "Aún no tienes tokens."
+    },
+    "howTo": {
+      "title": "Cómo usarlo",
+      "curl": "Desde la terminal:"
     }
   }
 }

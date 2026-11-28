@@ -30,20 +30,35 @@ export const baseEnvSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   APP_ENCRYPTION_KEY: encryptionKey,
   DEFAULT_TIMEZONE: z.string().default("Europe/Madrid"),
+  /** Audio storage root, a volume shared by web and worker. */
+  STORAGE_DIR: z.string().default("/data"),
 });
 
+const positiveInt = (fallback: number) => z.coerce.number().int().positive().default(fallback);
+
 export const webEnvSchema = baseEnvSchema.extend({
+  FFPROBE_PATH: z.string().default("ffprobe"),
   AUTH_SECRET: z.string().min(32, "AUTH_SECRET must be at least 32 characters"),
   AUTH_URL: z.preprocess(emptyToUndefined, z.url().optional()),
   GOOGLE_CLIENT_ID: z.string().min(1),
   GOOGLE_CLIENT_SECRET: z.string().min(1),
   ALLOWED_EMAILS: emailList,
+  MAX_UPLOAD_MB: positiveInt(500),
+  INGEST_RATE_LIMIT_PER_HOUR: positiveInt(30),
 });
 
 export const workerEnvSchema = baseEnvSchema.extend({
-  // Providers are wired in phase 1; the worker boots without them in phase 0.
+  /** `live` calls the AI APIs; `fixtures` returns a bundled sample meeting (dev, e2e, demos). */
+  AI_PROVIDERS: z.enum(["live", "fixtures"]).default("live"),
+  // The worker boots without keys; recordings then fail with a clear "not configured" error.
   MISTRAL_API_KEY: optionalString,
+  MISTRAL_TRANSCRIBE_MODEL: z.string().default("voxtral-small-transcribe-3"),
   ANTHROPIC_API_KEY: optionalString,
+  ANTHROPIC_ANALYSIS_MODEL: z.string().default("claude-sonnet-5-5"),
+  /** Providers bill in USD; costs are stored in EUR with this rate. */
+  USD_TO_EUR: z.coerce.number().positive().default(0.9),
+  FFMPEG_PATH: z.string().default("ffmpeg"),
+  FFPROBE_PATH: z.string().default("ffprobe"),
 });
 
 export type BaseEnv = z.infer<typeof baseEnvSchema>;
