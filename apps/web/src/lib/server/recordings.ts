@@ -137,3 +137,18 @@ export async function getUserSettings(userId: string) {
     })) ?? null
   );
 }
+
+/** Messages of the user's conversation with a recording (oldest first). */
+export async function getRecordingChat(userId: string, recordingId: string) {
+  const db = getDb();
+  const chat = await db.query.chats.findFirst({
+    where: and(eq(schema.chats.userId, userId), eq(schema.chats.recordingId, recordingId)),
+    orderBy: desc(schema.chats.createdAt),
+  });
+  if (!chat) return [];
+  return db.query.messages.findMany({
+    where: eq(schema.messages.chatId, chat.id),
+    orderBy: asc(schema.messages.createdAt),
+    columns: { id: true, role: true, content: true },
+  });
+}

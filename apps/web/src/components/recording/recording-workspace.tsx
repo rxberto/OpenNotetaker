@@ -1,0 +1,122 @@
+"use client";
+
+import { MessageSquareQuote, Sparkles } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { type ChatMessage, ChatPanel } from "./chat-panel";
+
+type TabKey =
+  | "summary"
+  | "insights"
+  | "tasks"
+  | "infographic"
+  | "transcript"
+  | "analytics"
+  | "chat";
+
+/**
+ * Tabs of a recording + the "Ask about this" bubble: select any text in the summary or the
+ * transcript and ask the assistant about that exact fragment.
+ */
+export function RecordingWorkspace({
+  recordingId,
+  tabs,
+  taskCount,
+  chat,
+}: {
+  recordingId: string;
+  tabs: Record<Exclude<TabKey, "chat">, ReactNode>;
+  taskCount: number;
+  chat: ChatMessage[];
+}) {
+  const t = useTranslations("recording");
+  const [tab, setTab] = useState<TabKey>("summary");
+  const [quote, setQuote] = useState<string | null>(null);
+  const [bubble, setBubble] = useState<{ x: number; y: number; text: string } | null>(null);
+  const area = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onSelection = () => {
+      const sel = window.getSelection();
+      const text = sel?.toString().trim() ?? "";
+      if (!sel || sel.rangeCount === 0 || text.length < 3 || text.length > 1500)
+        return setBubble(null);
+      const range = sel.getRangeAt(0);
+      if (!area.current?.contains(range.commonAncestorContainer)) return setBubble(null);
+      const rect = range.getBoundingClientRect();
+      setBubble({ x: rect.left + rect.width / 2, y: rect.top, text });
+    };
+    document.addEventListener("selectionchange", onSelection);
+    return () => document.removeEventListener("selectionchange", onSelection);
+  }, []);
+
+  const ask = () => {
+    if (!bubble) return;
+    setQuote(bubble.text);
+    setBubble(null);
+    window.getSelection()?.removeAllRanges();
+    setTab("chat");
+  };
+
+  const trigger = (key: TabKey, label: ReactNode) => <TabsTrigger value={key}>{label}</TabsTrigger>;
+
+  return (
+    <>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="gap-5">
+        <TabsList className="w-full justify-start overflow-x-auto sm:w-auto">
+          {trigger("summary", t("tabs.summary"))}
+          {trigger(
+            "insights",
+            <>
+              <Sparkles className="size-3.5" />
+              {t("tabs.insights")}
+            </>,
+          )}
+          {trigger(
+            "tasks",
+            <>
+              {t("tabs.tasks")}
+              {taskCount > 0 && (
+                <span className="ml-1 rounded-full bg-foreground/10 px-1.5 text-xs">
+                  {taskCount}
+                </span>
+              )}
+            </>,
+          )}
+          {trigger("chat", t("tabs.chat"))}
+          {trigger("infographic", t("tabs.infographic"))}
+          {trigger("transcript", t("tabs.transcript"))}
+          {trigger("analytics", t("tabs.analytics"))}
+        </TabsList>
+        <div ref={area}>
+          {(Object.keys(tabs) as (keyof typeof tabs)[]).map((k) => (
+            <TabsContent key={k} value={k}>
+              {tabs[k]}
+            </TabsContent>
+          ))}
+        </div>
+        <TabsContent value="chat">
+          <ChatPanel
+            recordingId={recordingId}
+            initial={chat}
+            quote={quote}
+            onClearQuote={() => setQuote(null)}
+          />
+        </TabsContent>
+      </Tabs>
+
+      {bubble && (
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={ask}
+          style={{ left: bubble.x, top: Math.max(8, bubble.y - 44) }}
+          className="fixed z-50 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-foreground px-3 py-1.5 text-sm font-medium text-background shadow-lg"
+        >
+          <MessageSquareQuote className="size-4" /> {t("chat.askAbout")}
+        </button>
+      )}
+    </>
+  );
+}

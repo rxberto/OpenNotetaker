@@ -160,6 +160,39 @@ try {
   });
   await shot(rec, "screenshots/recording-analytics.png", { tab: "Analíticas" });
   await shot(rec, "screenshots/recording-mobile.png", { width: 390, height: 844, scale: 3 });
+  // Chat: select a phrase in the transcript, "Ask about this", send a question.
+  sql(`delete from chats where recording_id = '${recordingId}'`);
+  await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
+  await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });
+  await page.goto(rec, { waitUntil: "networkidle0" });
+  const [transcriptTab] = await page.$$(
+    'xpath/.//button[@role="tab"][contains(., "Transcripción")]',
+  );
+  await transcriptTab?.click();
+  await new Promise((r) => setTimeout(r, 400));
+  await page.evaluate(() => {
+    const target = [...document.querySelectorAll("p button")].find((b) =>
+      b.textContent?.includes("antes del 15 de enero"),
+    );
+    const node = target?.firstChild;
+    if (!node?.textContent) return;
+    const range = document.createRange();
+    range.setStart(node, node.textContent.indexOf("la integración"));
+    range.setEnd(node, node.textContent.indexOf("enero") + 5);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(range);
+  });
+  await new Promise((r) => setTimeout(r, 300));
+  await page.screenshot({ path: `${root}docs/assets/screenshots/ask-about-this.png` });
+  console.log("✓ docs/assets/screenshots/ask-about-this.png");
+  const [bubble] = await page.$$('xpath/.//button[contains(., "Preguntar sobre esto")]');
+  await bubble?.click();
+  await page.type("textarea", "¿Qué implica esto para nosotros?");
+  await page.keyboard.press("Enter");
+  await new Promise((r) => setTimeout(r, 2500));
+  await page.screenshot({ path: `${root}docs/assets/screenshots/recording-chat.png` });
+  console.log("✓ docs/assets/screenshots/recording-chat.png");
+
   await shot(`${BASE}/usage`, "screenshots/usage.png", { height: 1100 });
   await shot(`${BASE}/usage`, "screenshots/usage-light.png", { height: 1100, scheme: "light" });
   await shot(`${BASE}/`, "screenshots/home-mobile.png", {

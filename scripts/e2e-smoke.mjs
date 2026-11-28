@@ -137,5 +137,32 @@ assert(
   `branded PDF export (${Math.round(pdfBytes.length / 1024)} KB)`,
 );
 
+const ask = async (body) => {
+  const r = await fetch(`${BASE}/api/recordings/${recordingId}/chat`, {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return { status: r.status, text: await r.text() };
+};
+const plain = await ask({ message: "¿Qué tareas me tocan a mí?" });
+assert(
+  plain.status === 200 && plain.text.includes("[08:32]"),
+  "chat streams an answer with [mm:ss] citations",
+);
+const quoted = await ask({ message: "¿Qué implica?", quote: "antes del 15 de enero" });
+assert(
+  quoted.status === 200 && quoted.text.includes("condición clave"),
+  "chat answers about a selected quote",
+);
+const stored = Number(
+  sql(
+    `select count(*) from messages m join chats c on c.id = m.chat_id where c.recording_id = '${recordingId}'`,
+  ),
+);
+assert(stored === 4, "chat history is stored (2 questions + 2 answers)");
+const tooLong = await ask({ message: "x".repeat(5000) });
+assert(tooLong.status === 400, "chat rejects oversized questions");
+
 sql(`delete from users where id = '${userId}'`);
 console.log("e2e smoke passed");

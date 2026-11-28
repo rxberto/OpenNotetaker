@@ -33,8 +33,15 @@ export class FixtureLlmProvider implements LlmProvider {
     };
   }
 
-  async *chat(): AsyncIterable<ChatChunk> {
-    yield { type: "text", text: "Respuesta de ejemplo (modo fixtures)." };
+  async *chat(messages: Msg[]): AsyncIterable<ChatChunk> {
+    const last = messages.at(-1)?.content ?? "";
+    const answer = last.includes("Sobre este fragmento")
+      ? "Ese fragmento es la **condición clave** para ampliar el contrato: la integración con el ERP tiene que estar entregada **antes del 15 de enero** [33:05]. Tú te comprometiste a esa fecha justo después [33:24], así que conviene asignar hoy a alguien a la integración."
+      : "Te tocan **dos tareas**:\n- Enviar la propuesta del piloto con alcance y fechas el **5 de diciembre** [08:32].\n- Confirmar quién da soporte durante el piloto [47:14].\n\nAdemás, el equipo debe entregar la integración con el ERP antes del 15 de enero [33:05].";
+    // Stream word by word, like a real provider.
+    for (const word of answer.split(/(?<= )/)) {
+      yield { type: "text", text: word };
+    }
     yield { type: "done", usage: { units: 0, unit: "tokens", costEur: 0 } };
   }
 }

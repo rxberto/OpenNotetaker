@@ -160,9 +160,17 @@ interface RecordingSource {
 
 ## Chat
 
-- **Por grabación:** sistema (instrucciones + perfil de contexto, en caché) + análisis + transcripción con marcas `[mm:ss S1]` + historial.
+- **Por grabación** (`POST /api/recordings/:id/chat`, prompt `chat.recording.v1`): sistema (instrucciones + perfil de contexto + análisis + transcripción con marcas `[mm:ss S1]`, en caché) + últimos 20 mensajes. Respuesta en streaming de texto plano; las citas `[mm:ss]` se vuelven botones que saltan al minuto.
+- **«Preguntar sobre esto»:** al seleccionar texto del resumen o la transcripción aparece una burbuja; la pregunta viaja con la cita (máx. 1.500 caracteres) y el mensaje se guarda como «Sobre este fragmento…».
+- **Límites:** 20 preguntas/min por usuario, 4.000 caracteres por pregunta, respeta el tope mensual de gasto (402) y cada respuesta apunta su coste en `usage_ledger`. Nunca se registra el contenido.
 - **Global:** `websearch_to_tsquery` sobre las transcripciones y resúmenes → las mejores N grabaciones → fragmentos de ±2 minutos alrededor de cada coincidencia → LLM con la instrucción de citar `{recordingId, t}`. La UI convierte las citas en enlaces que saltan al minuto.
 - Todo se guarda en `chats` y `messages`.
+
+## Gastos
+
+- `/usage`: gasto del mes frente al tope (`ai_settings.monthly_budget_eur`), proyección a fin de mes, coste por hora de audio, gasto diario, últimos 6 meses, por proveedor y grabaciones más caras. Todo sale de `usage_ledger` (meses en UTC).
+- Los admins ven toda la instancia (el tope es global); el resto, solo su gasto.
+- Al llegar al tope, el pipeline marca los pasos como `quota` y el chat responde 402.
 
 ## Seguridad
 

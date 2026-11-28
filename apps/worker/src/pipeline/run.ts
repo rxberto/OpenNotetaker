@@ -1,7 +1,7 @@
 import { UnsupportedAudioError } from "@opennotetaker/audio";
 import { PipelineError } from "@opennotetaker/core";
-import { schema } from "@opennotetaker/db";
-import { eq, gte, sum } from "drizzle-orm";
+import { budgetExceeded, schema } from "@opennotetaker/db";
+import { eq } from "drizzle-orm";
 import { notifyRecording } from "../notify";
 import { nextQuotaReset, type PipelineStep, QUEUES, singletonKeyFor } from "../queues";
 import { analyzeStep } from "./analyze";
@@ -19,20 +19,12 @@ const STEPS = { transcribe: transcribeStep, analyze: analyzeStep } as const;
  */
 /** Throws a quota error when this month's spend already reached the admin's cap. */
 export async function assertWithinBudget(ctx: PipelineContext) {
-  const config = await ctx.providers.config();
-  const cap = config?.monthlyBudgetEur;
-  if (cap == null) return;
-  const now = new Date();
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const [row] = await ctx.db
-    .select({ total: sum(schema.usageLedger.costEur) })
-    .from(schema.usageLedger)
-    .where(gte(schema.usageLedger.createdAt, monthStart));
-  const spent = Number(row?.total ?? 0);
-  if (spent >= cap) {
+  if (!(await ctx.providers.config())) return; // fixtures: no spend
+  const over = await budgetExceeded(ctx.db);
+  if (over) {
     throw new PipelineError(
       "quota",
-      `Monthly AI budget reached (${spent.toFixed(2)} € of ${cap.toFixed(2)} €)`,
+      `Monthly AI budget reached (${over.spent.toFixed(2)} € of ${over.cap.toFixed(2)} €)`,
     );
   }
 }

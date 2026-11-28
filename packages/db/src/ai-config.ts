@@ -6,7 +6,7 @@ import {
   secretFingerprint,
   secretHint,
 } from "@opennotetaker/core";
-import { eq } from "drizzle-orm";
+import { eq, gte, sum } from "drizzle-orm";
 import type { Db } from "./client";
 import * as schema from "./schema";
 
@@ -151,4 +151,23 @@ export async function rotateMasterKey(db: Db, oldKey: string, newKey: string) {
     });
   });
   return rows.length;
+}
+
+/** EUR spent across the instance since the start of the current UTC month. */
+export async function monthSpendEur(db: Db, now = new Date()): Promise<number> {
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const [row] = await db
+    .select({ total: sum(schema.usageLedger.costEur) })
+    .from(schema.usageLedger)
+    .where(gte(schema.usageLedger.createdAt, monthStart));
+  return Number(row?.total ?? 0);
+}
+
+/** null when within budget (or no cap); otherwise how much was spent of which cap. */
+export async function budgetExceeded(db: Db): Promise<{ spent: number; cap: number } | null> {
+  const settings = await db.query.aiSettings.findFirst({ where: eq(schema.aiSettings.id, 1) });
+  const cap = settings?.monthlyBudgetEur;
+  if (cap == null) return null;
+  const spent = await monthSpendEur(db);
+  return spent >= cap ? { spent, cap } : null;
 }
