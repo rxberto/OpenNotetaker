@@ -1,3 +1,4 @@
+import { loadWebEnv } from "@opennotetaker/config";
 import { ChevronRight, Sparkles } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -6,6 +7,7 @@ import { getTranslations } from "next-intl/server";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { IngestTokens } from "@/components/settings/ingest-tokens";
 import { NotificationsSettings } from "@/components/settings/notifications";
+import { formatDateTime } from "@/lib/format";
 import { isAdmin } from "@/lib/server/admin";
 import { getUserSettings, listIngestTokens } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
@@ -22,6 +24,7 @@ export default async function SettingsPage() {
     isAdmin(userId),
   ]);
   const h = await headers();
+  const tz = loadWebEnv().DEFAULT_TIMEZONE;
   const origin =
     process.env.AUTH_URL ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
 
@@ -65,7 +68,8 @@ export default async function SettingsPage() {
         tokens={tokens.map((tk) => ({
           id: tk.id,
           label: tk.label,
-          lastUsedAt: tk.lastUsedAt?.toISOString() ?? null,
+          // Formatted on the server in the user's time zone (no hydration mismatch).
+          lastUsedAt: tk.lastUsedAt ? formatDateTime(tk.lastUsedAt, tz) : null,
           revokedAt: tk.revokedAt?.toISOString() ?? null,
         }))}
       />

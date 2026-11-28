@@ -8,6 +8,8 @@ export const QUEUES = {
   analyze: "pipeline.analyze",
   /** Jobs that exhausted their retries land here and mark the recording as failed. */
   failed: "pipeline.failed",
+  /** Security alerts to admins (provider/key changes). */
+  adminAlert: "system.admin_alert",
 } as const;
 
 export type PipelineStep = "transcribe" | "analyze";

@@ -4,6 +4,7 @@ import { PgBoss } from "pg-boss";
 
 /** Queue names shared with apps/worker/src/queues.ts. */
 export const QUEUES = { transcribe: "pipeline.transcribe", analyze: "pipeline.analyze" } as const;
+export const ADMIN_ALERT_QUEUE = "system.admin_alert";
 
 let boss: Promise<PgBoss> | undefined;
 
@@ -31,4 +32,11 @@ export async function enqueue(
 ) {
   const b = await getBoss();
   await b.send(QUEUES[queue], { recordingId }, { singletonKey: `${recordingId}:${key}` });
+}
+
+/** Security alert pushed to every admin's devices (handled by the worker). */
+export async function sendAdminAlert(userIds: string[], title: string, body: string) {
+  if (userIds.length === 0) return;
+  const b = await getBoss();
+  await b.send(ADMIN_ALERT_QUEUE, { userIds, title, body });
 }

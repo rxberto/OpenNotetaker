@@ -1,7 +1,7 @@
 import "server-only";
 import { loadWebEnv } from "@opennotetaker/config";
 import { schema } from "@opennotetaker/db";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 
@@ -46,4 +46,22 @@ export async function requireAdmin(opts: { stepUp?: boolean } = {}) {
   if (!(await isAdmin(userId))) throw new AdminError("forbidden");
   if (opts.stepUp && !isRecentAuth(session.authTime)) throw new AdminError("reauth");
   return { userId, authTime: session.authTime };
+}
+
+/** User ids of every admin (for security alerts). */
+export async function adminUserIds(): Promise<string[]> {
+  const db = getDb();
+  const admins = loadWebEnv().ADMIN_EMAILS;
+  if (admins?.length) {
+    const rows = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(inArray(schema.users.email, admins));
+    return rows.map((r) => r.id);
+  }
+  const first = await db.query.users.findFirst({
+    orderBy: asc(schema.users.createdAt),
+    columns: { id: true },
+  });
+  return first ? [first.id] : [];
 }

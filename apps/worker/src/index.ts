@@ -3,7 +3,7 @@ import { createLogger } from "@opennotetaker/core/logger";
 import { createDb } from "@opennotetaker/db";
 import { runMigrations } from "@opennotetaker/db/migrate";
 import { PgBoss } from "pg-boss";
-import { ensureVapidKeys } from "./notify";
+import { ensureVapidKeys, notifyUsers } from "./notify";
 import type { PipelineContext } from "./pipeline/context";
 import { markExhausted, runStep } from "./pipeline/run";
 import { createProviders } from "./providers";
@@ -28,6 +28,7 @@ await ensureVapidKeys(db, env.APP_ENCRYPTION_KEY);
 
 await boss.createQueue(QUEUES.ping);
 await boss.createQueue(QUEUES.failed);
+await boss.createQueue(QUEUES.adminAlert);
 const retry = { retryLimit: 5, retryDelay: 30, retryBackoff: true, deadLetter: QUEUES.failed };
 await boss.createQueue(QUEUES.transcribe, { ...retry, expireInSeconds: 2 * 60 * 60 });
 await boss.createQueue(QUEUES.analyze, { ...retry, expireInSeconds: 30 * 60 });
@@ -41,6 +42,12 @@ await boss.work<PipelineJob>(QUEUES.analyze, { localConcurrency: 2 }, async ([jo
 await boss.work<PipelineJob>(QUEUES.failed, async ([job]) => {
   if (job) await markExhausted(ctx, job.data.recordingId);
 });
+await boss.work<{ userIds: string[]; title: string; body: string }>(
+  QUEUES.adminAlert,
+  async ([job]) => {
+    if (job) await notifyUsers(ctx, job.data.userIds, job.data.title, job.data.body);
+  },
+);
 await boss.work<{ at: string }>(QUEUES.ping, async ([job]) => {
   log.info({ jobId: job?.id, queue: QUEUES.ping }, "queue ok");
 });

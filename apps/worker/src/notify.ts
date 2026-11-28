@@ -1,7 +1,7 @@
 import { decryptSecret, encryptSecret } from "@opennotetaker/core";
 import type { Db } from "@opennotetaker/db";
 import { schema } from "@opennotetaker/db";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { generateVAPIDKeys, sendNotification } from "web-push";
 import type { PipelineContext } from "./pipeline/context";
 
@@ -128,4 +128,39 @@ export async function notifyRecording(
     }
   }
   log.info({ recordingId, outcome, sent }, "push sent");
+}
+
+/** Security alert to specific users' devices, regardless of their notification setting. */
+export async function notifyUsers(
+  ctx: PipelineContext,
+  userIds: string[],
+  title: string,
+  body: string,
+) {
+  const { db } = ctx;
+  if (userIds.length === 0) return;
+  const subs = await db.query.pushSubscriptions.findMany({
+    where: inArray(schema.pushSubscriptions.userId, userIds),
+  });
+  if (subs.length === 0) return;
+  const vapid = await ensureVapidKeys(db, ctx.env.APP_ENCRYPTION_KEY);
+  const payload = JSON.stringify({ title, body, url: "/settings/providers", tag: "security" });
+  for (const sub of subs) {
+    try {
+      await sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, payload, {
+        vapidDetails: {
+          subject: VAPID_SUBJECT,
+          publicKey: vapid.publicKey,
+          privateKey: vapid.privateKey,
+        },
+        TTL: 24 * 3600,
+        urgency: "high",
+      });
+    } catch (err) {
+      const status = (err as { statusCode?: number }).statusCode;
+      if (status === 404 || status === 410) {
+        await db.delete(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.id, sub.id));
+      }
+    }
+  }
 }

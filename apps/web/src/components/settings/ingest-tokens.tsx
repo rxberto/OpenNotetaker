@@ -90,7 +90,7 @@ export function IngestTokens({ tokens, origin }: { tokens: Token[]; origin: stri
                   {token.revokedAt
                     ? t("revoked")
                     : token.lastUsedAt
-                      ? t("lastUsed", { date: new Date(token.lastUsedAt).toLocaleString("es-ES") })
+                      ? t("lastUsed", { date: token.lastUsedAt })
                       : t("never")}
                 </p>
               </div>

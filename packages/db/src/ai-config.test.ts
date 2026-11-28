@@ -9,6 +9,16 @@ import * as schema from "./schema";
 // Integration test: runs only with TEST_DATABASE_URL (e.g. `pnpm db:up`, then
 // TEST_DATABASE_URL=postgres://ont:ont@localhost:5432/opennotetaker pnpm test).
 const url = process.env.TEST_DATABASE_URL;
+
+/** Drizzle wraps Postgres errors ("Failed query…"); the database message is in `cause`. */
+async function pgError(p: Promise<unknown>): Promise<string> {
+  try {
+    await p;
+    return "no error";
+  } catch (err) {
+    return String((err as { cause?: { message?: string } }).cause?.message ?? err);
+  }
+}
 const master = randomBytes(32).toString("base64");
 const defaults = {
   llmProvider: "anthropic" as const,
@@ -23,9 +33,7 @@ describe.skipIf(!url)("provider key store (Postgres)", () => {
 
   beforeAll(async () => {
     await runMigrations(url as string);
-    await db.execute(
-      sql`delete from provider_credentials; delete from ai_settings; delete from audit_log`,
-    );
+    await db.execute(sql`delete from provider_credentials; delete from ai_settings`);
     const [u] = await db
       .insert(schema.users)
       .values({ email: `keys-${Date.now()}@example.com` })
@@ -81,6 +89,27 @@ describe.skipIf(!url)("provider key store (Postgres)", () => {
     await db
       .delete(schema.providerCredentials)
       .where(eq(schema.providerCredentials.provider, "elevenlabs"));
+  });
+
+  it("keeps the audit log append-only", async () => {
+    expect(await pgError(db.execute(sql`delete from audit_log`))).toMatch(/append-only/);
+    expect(await pgError(db.execute(sql`update audit_log set action = 'x'`))).toMatch(
+      /append-only/,
+    );
+    expect(await pgError(db.execute(sql`truncate audit_log`))).toMatch(/append-only/);
+  });
+
+  it("still lets a deleted user be pseudonymised in the audit log (GDPR)", async () => {
+    const [ghost] = await db
+      .insert(schema.users)
+      .values({ email: `ghost-${Date.now()}@example.com` })
+      .returning({ id: schema.users.id });
+    await db.insert(schema.auditLog).values({ userId: ghost?.id, action: "test.entry" });
+    await db.delete(schema.users).where(eq(schema.users.id, ghost?.id as string));
+    const rows = await db.query.auditLog.findMany({
+      where: eq(schema.auditLog.action, "test.entry"),
+    });
+    expect(rows.at(-1)?.userId).toBeNull();
   });
 
   it("rotates the master key and deletes keys", async () => {

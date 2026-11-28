@@ -352,7 +352,7 @@ export function ProvidersForm({
                   {a.target && <span className="text-muted-foreground"> · {a.target}</span>}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  {a.email ?? "—"} · {new Date(a.at).toLocaleString("es-ES")}
+                  {a.email ?? "—"} · {a.at}
                 </span>
               </li>
             ))}

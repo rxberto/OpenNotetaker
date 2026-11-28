@@ -7,7 +7,8 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { AdminError, requireAdmin } from "@/lib/server/admin";
+import { AdminError, adminUserIds, requireAdmin } from "@/lib/server/admin";
+import { sendAdminAlert } from "@/lib/server/queue";
 import { RateLimiter } from "@/lib/server/tokens";
 import { MODELS } from "./models";
 
@@ -16,6 +17,7 @@ type Result = { ok: true } | { ok: false; error: string };
 const fail = (err: unknown): Result => {
   if (err instanceof AdminError) return { ok: false, error: err.code };
   if (err instanceof z.ZodError) return { ok: false, error: "invalid" };
+  if (err instanceof RateLimitedError) return { ok: false, error: "rate_limited" };
   return { ok: false, error: "error" };
 };
 
@@ -44,6 +46,7 @@ const Choice = z
 export async function saveAiChoice(input: z.input<typeof Choice>): Promise<Result> {
   try {
     const { userId } = await requireAdmin({ stepUp: true });
+    assertChangeAllowed(userId);
     const c = Choice.parse(input);
     const values = { ...c, updatedBy: userId };
     const db = getDb();
@@ -58,6 +61,9 @@ export async function saveAiChoice(input: z.input<typeof Choice>): Promise<Resul
         target: `${c.llmProvider}/${c.llmModel} · ${c.transcriptionProvider}/${c.transcriptionModel} · ${c.monthlyBudgetEur ?? "∞"} €`,
       });
     });
+    await alertAdmins(
+      `Se han cambiado los proveedores de IA (${c.llmModel} · ${c.transcriptionProvider}). Si no has sido tú, revisa Ajustes ya.`,
+    );
     revalidatePath("/settings/providers");
     return { ok: true };
   } catch (err) {
@@ -72,6 +78,7 @@ export async function saveKey(
 ): Promise<Result & { verified?: boolean }> {
   try {
     const { userId } = await requireAdmin({ stepUp: true });
+    assertChangeAllowed(userId);
     const p = KeyProvider.parse(provider);
     const key = ApiKey.parse(apiKey);
     const db = getDb();
@@ -81,6 +88,9 @@ export async function saveKey(
       .update(schema.providerCredentials)
       .set({ lastVerifiedAt: new Date(), lastVerifiedOk: result.ok })
       .where(eq(schema.providerCredentials.provider, p));
+    await alertAdmins(
+      `Se ha guardado una clave nueva de ${p}. Si no has sido tú, revisa Ajustes ya.`,
+    );
     revalidatePath("/settings/providers");
     return { ok: true, verified: result.ok };
   } catch (err) {
@@ -89,6 +99,22 @@ export async function saveKey(
 }
 
 let testLimiter: RateLimiter | undefined;
+let changeLimiter: RateLimiter | undefined;
+
+/** Sensitive changes: at most 10 per 10 minutes per admin. */
+function assertChangeAllowed(userId: string) {
+  changeLimiter ??= new RateLimiter(10, 10 * 60_000);
+  if (!changeLimiter.allow(userId)) throw new RateLimitedError();
+}
+
+class RateLimitedError extends Error {}
+
+/** Every admin gets a push so an unexpected change is noticed immediately. */
+async function alertAdmins(body: string) {
+  await sendAdminAlert(await adminUserIds(), "Cambio de seguridad en OpenNotetaker", body).catch(
+    () => {},
+  );
+}
 
 /** Re-checks a stored key (rate-limited: it calls the provider). */
 export async function testKey(provider: string): Promise<Result & { reason?: string }> {
@@ -124,7 +150,10 @@ export async function testKey(provider: string): Promise<Result & { reason?: str
 export async function removeKey(provider: string): Promise<Result> {
   try {
     const { userId } = await requireAdmin({ stepUp: true });
-    await deleteProviderKey(getDb(), KeyProvider.parse(provider), userId);
+    assertChangeAllowed(userId);
+    const p = KeyProvider.parse(provider);
+    await deleteProviderKey(getDb(), p, userId);
+    await alertAdmins(`Se ha eliminado la clave de ${p}. Si no has sido tú, revisa Ajustes ya.`);
     revalidatePath("/settings/providers");
     return { ok: true };
   } catch (err) {

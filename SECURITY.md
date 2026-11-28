@@ -32,10 +32,28 @@ API keys added in **Settings → AI providers** are protected like this:
   and are never logged.
 - **Admins only + step-up.** Only `ADMIN_EMAILS` (or the first user) can manage providers, and
   changing them requires a Google sign-in within the last 10 minutes.
-- **Audit log.** Every change (who, what, when, never the value) is recorded and shown in Settings.
+- **Tamper-proof audit log.** Every change (who, what, when, never the value) is recorded and
+  shown in Settings. A database trigger makes the log append-only (no UPDATE, DELETE or
+  TRUNCATE, even from the app); the only allowed change is pseudonymising an entry when its
+  user is deleted (GDPR erasure).
+- **Security alerts.** Every admin gets a push notification whenever a key or the providers
+  change, so an unexpected change is noticed at once.
+- **Rate limits.** At most 10 sensitive changes per 10 minutes per admin; key tests are limited too.
 - **Spend cap.** An optional monthly budget pauses processing instead of spending more.
 - **Rotation.** `NEW_APP_ENCRYPTION_KEY=… docker compose run --rm -e NEW_APP_ENCRYPTION_KEY worker node --import tsx src/rotate-key.ts`
   re-encrypts everything; then switch `APP_ENCRYPTION_KEY` and restart.
+
+## Web hardening
+
+- **Strict Content-Security-Policy** with a per-request nonce and `'strict-dynamic'`: only our own
+  scripts run, so injected markup can't execute code or act with your session.
+  `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'none'`.
+- **Isolation headers:** COOP/CORP same-origin, HSTS, `X-Frame-Options: DENY`, `nosniff`,
+  strict referrer and permissions policies.
+- **Sessions:** HTTP-only cookies, 7-day lifetime refreshed daily; Google login restricted to
+  `ALLOWED_EMAILS`. Server actions are protected against CSRF by Next.js origin checks.
+- **Supply chain:** CI runs `pnpm audit` (fails on high/critical) and gitleaks on every push, so a
+  vulnerable dependency or a committed secret blocks the build.
 
 **Limit (true for any self-hosted app):** someone who fully compromises the server (database
 _and_ master key) can decrypt the keys. Keep the master key in a Docker secret, restrict access
