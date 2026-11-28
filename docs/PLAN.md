@@ -66,7 +66,7 @@ Tener una "Plaud propia" funcionando en uso real en 3–4 semanas y publicarla c
 ### Fase 4 — Integraciones y notificaciones (3–4 días)
 
 - Almacenamiento en Google Drive (`drive.file`): carpeta `OpenNotetaker/AAAA-MM-DD – Título/` con el audio, un `.md` (transcripción, resumen y chats) y un PNG de la infografía.
-- Google Calendar: botón "Añadir a Calendar" en cada plazo; nunca se crean eventos automáticamente.
+- Calendario · ✅: botón "Añadir al calendario" en cada plazo y tarea con fecha (evento de Google prerrellenado que el usuario guarda, o `.ics` para Apple/Outlook) y suscripción privada de solo lectura (`webcal`) revocable. Sin permisos de la API de Calendar: nunca se crea nada automáticamente.
 - Web Push (PWA en iOS 16.4+ instalada en la pantalla de inicio). _Telegram descartado (2026-11-28): la vía principal es Plaud + push._
 - Copias de seguridad: `pg_dump` cada noche → Drive, con rotación de 14 diarias y 8 semanales.
 - Perfil de contexto: "quién soy, mis clientes, glosario"; se usa en el análisis y como sesgo de transcripción.

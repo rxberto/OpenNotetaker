@@ -211,6 +211,24 @@ assert(
   searchHtml.includes("<mark") && searchHtml.includes(`/recordings/${recordingId}?t=`),
   "search finds transcript moments without accents and links to the minute",
 );
+// Calendar subscription (webcal): private token → read-only .ics with dated tasks/deadlines.
+const calToken = `cal_e2e${Date.now()}`;
+const calHash = (await import("node:crypto")).createHash("sha256").update(calToken).digest("hex");
+sql(`update user_settings set calendar_feed_hash = '${calHash}' where user_id = '${userId}'`);
+const feed = await fetch(`${BASE}/api/calendar/${calToken}.ics`);
+const ics = await feed.text();
+assert(
+  feed.status === 200 &&
+    feed.headers.get("content-type")?.startsWith("text/calendar") &&
+    ics.includes("BEGIN:VEVENT") &&
+    ics.includes("DTSTART;VALUE=DATE:") &&
+    !ics.includes("Buenos días, Laura"),
+  "calendar feed serves deadlines (and never transcript text)",
+);
+assert(
+  (await fetch(`${BASE}/api/calendar/cal_nope.ics`)).status === 404,
+  "unknown calendar tokens get 404",
+);
 const tasksHtml = await (await fetch(`${BASE}/tasks`, { headers: { cookie } })).text();
 const firstTask = sql(
   `select text from action_items where recording_id = '${recordingId}' limit 1`,

@@ -336,6 +336,24 @@
         "slowDown": "Espera un momento antes de volver a sincronizar.",
         "disconnected": "Plaud desconectado."
       }
+    },
+    "calendar": {
+      "title": "Calendario",
+      "description": "Suscríbete una vez y tus plazos y tareas con fecha aparecerán solos en el calendario del móvil, Google u Outlook, y se irán actualizando.",
+      "create": "Crear enlace de suscripción",
+      "rotate": "Generar un enlace nuevo",
+      "disable": "Desactivar",
+      "disabled": "Suscripción desactivada: el enlace ya no funciona.",
+      "active": "La suscripción está activa. Por seguridad el enlace solo se muestra al crearlo; genera uno nuevo si lo necesitas (el anterior dejará de funcionar).",
+      "once": "Este es tu enlace privado. Cópialo ahora: no se volverá a mostrar.",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "openApple": "Abrir en Calendario (iPhone/Mac)",
+      "openGoogle": "Añadir a Google Calendar",
+      "howIphone": "iPhone: Ajustes → Calendario → Cuentas → Añadir cuenta → Otra → Añadir calendario suscrito.",
+      "howGoogle": "Google Calendar (web): Otros calendarios → + → Desde URL.",
+      "howOutlook": "Outlook: Añadir calendario → Suscribirse desde la web.",
+      "privacy": "Solo lectura: incluye el título y la fecha de cada plazo y un enlace a la grabación, nunca la transcripción. Tu app de calendario descargará esos datos; quien tenga el enlace podría verlos, por eso puedes cambiarlo o desactivarlo cuando quieras."
     }
   },
   "pdf": {
@@ -708,5 +726,10 @@
     "hint": "Busca en todas tus transcripciones y resúmenes. Pulsa una frase para escucharla en ese minuto.",
     "noResults": "Nada coincide con «{q}». Prueba con otras palabras.",
     "count": "{count, plural, one {# grabación} other {# grabaciones}}"
+  },
+  "calendar": {
+    "add": "Añadir al calendario",
+    "google": "Google Calendar",
+    "ics": "Apple Calendar / Outlook (.ics)"
   }
 }

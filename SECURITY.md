@@ -60,6 +60,14 @@ API keys added in **Settings → AI providers** are protected like this:
   cloud. Connect, reconnect and disconnect are recorded in the audit log.
 - **Expired sign-in** → the integration shows "Reconnect" and you get a push; nothing is lost.
 
+## Calendar subscription
+
+The optional calendar feed (`/api/calendar/<token>.ics`) can't use your session, because calendar
+apps don't sign in: the random token in the URL is the credential. Only its SHA-256 is stored, it
+is shown once, and you can rotate or disable it in Settings (audited). The feed is read-only and
+only contains titles, dates and links (never transcripts). Your calendar provider will download
+it, and a reverse proxy may log the URL: keep access logs private, or don't enable the feed.
+
 ## Web hardening
 
 - **Strict Content-Security-Policy** with a per-request nonce and `'strict-dynamic'`: only our own

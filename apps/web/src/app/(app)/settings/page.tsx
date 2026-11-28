@@ -5,11 +5,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ProfileForm } from "@/components/profile/profile-form";
+import { CalendarFeed } from "@/components/settings/calendar-feed";
 import { IngestTokens } from "@/components/settings/ingest-tokens";
 import { NotificationsSettings } from "@/components/settings/notifications";
 import { PlaudConnect } from "@/components/settings/plaud-connect";
 import { formatDateTime } from "@/lib/format";
 import { isAdmin } from "@/lib/server/admin";
+import { hasCalendarFeed } from "@/lib/server/calendar";
 import { getPlaudStatus } from "@/lib/server/plaud";
 import { getUserSettings, listIngestTokens } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
@@ -20,11 +22,12 @@ export default async function SettingsPage() {
   const userId = await currentUserId();
   if (!userId) redirect("/login");
   const t = await getTranslations("settings");
-  const [tokens, settings, admin, plaud] = await Promise.all([
+  const [tokens, settings, admin, plaud, calendarFeed] = await Promise.all([
     listIngestTokens(userId),
     getUserSettings(userId),
     isAdmin(userId),
     getPlaudStatus(userId),
+    hasCalendarFeed(userId),
   ]);
   const h = await headers();
   const tz = loadWebEnv().DEFAULT_TIMEZONE;
@@ -75,6 +78,7 @@ export default async function SettingsPage() {
             : null
         }
       />
+      <CalendarFeed active={calendarFeed} />
       <NotificationsSettings notifyOnDone={settings?.notifyOnDone ?? true} />
       <IngestTokens
         origin={origin}

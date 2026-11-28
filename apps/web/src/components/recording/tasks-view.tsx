@@ -5,6 +5,7 @@ import { CalendarClock, Handshake } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useOptimistic, useTransition } from "react";
 import { setActionItemDone } from "@/app/(app)/actions";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { daysUntil, formatIsoDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -63,10 +64,12 @@ export function TasksView({
   items,
   analysis,
   timeZone,
+  recording,
 }: {
   items: Item[];
   analysis: AnalysisV1;
   timeZone: string;
+  recording: { id: string; title: string };
 }) {
   const t = useTranslations("recording.tasks");
   const [, startTransition] = useTransition();
@@ -124,6 +127,17 @@ export function TasksView({
                       <Timestamp t={source?.t} />
                     </div>
                   </div>
+                  {item.dueDate && !done && (
+                    <AddToCalendar
+                      item={{
+                        uid: `task-${item.id}`,
+                        title: `✅ ${item.text}`,
+                        date: item.dueDate,
+                        description: recording.title,
+                        path: `/recordings/${recording.id}`,
+                      }}
+                    />
+                  )}
                 </li>
               );
             })}
@@ -138,11 +152,24 @@ export function TasksView({
               <CalendarClock className="size-4" /> {t("deadlines")}
             </h3>
             <ul className="mt-3 space-y-3 text-sm">
-              {analysis.deadlines.map((d) => (
+              {analysis.deadlines.map((d, i) => (
                 <li key={`${d.text}-${d.date_text}`} className="space-y-1">
                   <div className="flex items-start justify-between gap-2">
                     <span>{d.text}</span>
-                    <DueBadge iso={d.date} fallback={d.date_text} timeZone={timeZone} />
+                    <span className="flex shrink-0 items-center gap-1">
+                      <DueBadge iso={d.date} fallback={d.date_text} timeZone={timeZone} />
+                      {d.date && (
+                        <AddToCalendar
+                          item={{
+                            uid: `deadline-${recording.id}-${i}`,
+                            title: `⏰ ${d.text}`,
+                            date: d.date,
+                            description: `${recording.title} · ${d.date_text}`,
+                            path: `/recordings/${recording.id}${d.t != null ? `?t=${Math.floor(d.t)}` : ""}`,
+                          }}
+                        />
+                      )}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span>{t(`importance.${d.importance}`)}</span>

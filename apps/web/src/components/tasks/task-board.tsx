@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useOptimistic, useState, useTransition } from "react";
 import { setActionItemDone } from "@/app/(app)/actions";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { DueBadge } from "@/components/recording/tasks-view";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TASK_GROUPS, type TaskGroup, taskGroup } from "@/lib/task-groups";
@@ -119,7 +120,22 @@ export function TaskBoard({
                       </Link>
                     </div>
                   </div>
-                  {!done && <DueBadge iso={item.dueDate} fallback={null} timeZone={timeZone} />}
+                  {!done && (
+                    <span className="flex shrink-0 items-center gap-1">
+                      <DueBadge iso={item.dueDate} fallback={null} timeZone={timeZone} />
+                      {item.dueDate && (
+                        <AddToCalendar
+                          item={{
+                            uid: `task-${item.id}`,
+                            title: `✅ ${item.text}`,
+                            date: item.dueDate,
+                            description: item.recordingTitle ?? undefined,
+                            path: `/recordings/${item.recordingId}`,
+                          }}
+                        />
+                      )}
+                    </span>
+                  )}
                 </li>
               );
             })}

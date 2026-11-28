@@ -180,6 +180,12 @@ interface RecordingSource {
 - **Global** (`POST /api/chat`, prompt `chat.global.v1`; `recordingIds` opcional para preguntar solo a las grabaciones elegidas, guardado en `chats.scope`): índice de las 20 últimas grabaciones (resumen + tareas abiertas) + `websearch_to_tsquery('spanish')` sobre `transcripts.search` (columna generada, siempre al día) → las 4 mejores → fragmentos de ±2 min alrededor de cada coincidencia (máx. 6.000 caracteres por grabación). Cada grabación lleva una referencia `R1…`; el modelo cita `[R2 12:31]` y la UI lo convierte en un enlace a `/recordings/:id?t=751`, que abre la transcripción en ese minuto. Las fuentes viajan en la cabecera `X-Sources` y se guardan en `messages.citations`.
 - Todo se guarda en `chats` y `messages`.
 
+## Calendario
+
+- **Por plazo o tarea:** «Añadir al calendario» → evento prerrellenado de Google Calendar (`calendar.google.com/calendar/render?action=TEMPLATE`, el usuario lo guarda) o `.ics` generado en el navegador. Sin OAuth ni permisos de Calendar.
+- **Suscripción:** `GET /api/calendar/<token>.ics` (RFC 5545, eventos de día completo, `UID` estables para que las apps actualicen en vez de duplicar, `REFRESH-INTERVAL` 6 h). Incluye tareas abiertas con fecha y plazos del análisis (si coinciden en fecha con una tarea de la misma grabación, una sola vez). Solo título, fecha y enlace: nunca la transcripción.
+- **Token:** `cal_…` aleatorio, solo se guarda su SHA-256 (`user_settings.calendar_feed_hash`), se muestra una vez, se puede regenerar o desactivar (auditado). Límite de 60 peticiones/hora por token.
+
 ## Gastos
 
 - `/usage`: gasto del mes frente al tope (`ai_settings.monthly_budget_eur`), proyección a fin de mes, coste por hora de audio, gasto diario, últimos 6 meses, por proveedor y grabaciones más caras. Todo sale de `usage_ledger` (meses en UTC).

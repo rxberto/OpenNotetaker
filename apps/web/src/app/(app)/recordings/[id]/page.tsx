@@ -134,6 +134,7 @@ export default async function RecordingPage({
               ),
               tasks: (
                 <TasksView
+                  recording={{ id: recording.id, title }}
                   analysis={analysis}
                   timeZone={tz}
                   items={actionItems.map((a) => ({

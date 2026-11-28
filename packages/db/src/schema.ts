@@ -66,6 +66,8 @@ export const userSettings = pgTable("user_settings", {
   onboardedAt: timestamp({ withTimezone: true }),
   notifyOnDone: boolean().notNull().default(true),
   autoCalendar: boolean().notNull().default(false),
+  /** SHA-256 of the private calendar subscription token (the URL is shown once). */
+  calendarFeedHash: text().unique(),
   deleteFromSourceAfterArchive: boolean().notNull().default(false),
   updatedAt: updatedAt(),
 });
