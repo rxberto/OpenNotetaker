@@ -54,7 +54,16 @@ export const InsightBlock = z.object({
   body: z.string().nullable(),
 });
 
+/** One-page brief for long conversations (≈ 20 min or more); null for short ones. */
+export const ExecutiveSummary = z.object({
+  situation: z.string(),
+  outcomes: z.array(z.string()).max(6),
+  risks: z.array(z.string()).max(5),
+  recommendation: z.string().nullable(),
+});
+
 export const AnalysisV2 = AnalysisV1.extend({
+  executive_summary: ExecutiveSummary.nullable(),
   insights: z.array(InsightBlock).max(6),
 });
 
@@ -63,6 +72,10 @@ export type InsightBlock = z.infer<typeof InsightBlock>;
 export type InsightFormat = (typeof INSIGHT_FORMATS)[number];
 export type InsightIcon = (typeof INSIGHT_ICONS)[number];
 export type AnalysisV2 = z.infer<typeof AnalysisV2>;
+export type ExecutiveSummary = z.infer<typeof ExecutiveSummary>;
 
 /** What the UI reads: older v1 analyses simply have no insights. */
-export type StoredAnalysis = AnalysisV1 & { insights?: InsightBlock[] };
+export type StoredAnalysis = AnalysisV1 & {
+  insights?: InsightBlock[];
+  executive_summary?: ExecutiveSummary | null;
+};

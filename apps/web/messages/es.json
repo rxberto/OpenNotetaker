@@ -220,6 +220,12 @@
       "questions": "Preguntas",
       "fillers": "Muletillas",
       "disclaimer": "Métricas objetivas calculadas a partir de los tiempos y el texto. No interpretan emociones ni estados de ánimo."
+    },
+    "executive": {
+      "title": "Informe ejecutivo",
+      "outcomes": "Resultados",
+      "risks": "Riesgos",
+      "recommendation": "Recomendación"
     }
   },
   "settings": {
@@ -281,7 +287,11 @@
     "dynamicsMonologue": "Más larga",
     "dynamicsQuestions": "Preguntas",
     "dynamicsFillers": "Muletillas",
-    "dynamicsNote": "Métricas objetivas a partir de tiempos y texto; no interpretan emociones."
+    "dynamicsNote": "Métricas objetivas a partir de tiempos y texto; no interpretan emociones.",
+    "executive": "Informe ejecutivo",
+    "outcomes": "Resultados",
+    "risks": "Riesgos",
+    "recommendation": "Recomendación"
   },
   "profile": {
     "welcomeTitle": "Cuéntame un poco sobre ti",

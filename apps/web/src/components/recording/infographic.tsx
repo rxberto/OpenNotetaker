@@ -2,6 +2,7 @@ import type { SpeakerStats } from "@opennotetaker/audio";
 import type { StoredAnalysis as AnalysisV1 } from "@opennotetaker/prompts";
 import { ArrowRight, AudioLines, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Emph } from "@/components/emph";
 import { formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { SpeakerInfo } from "./speakers";
@@ -85,7 +86,7 @@ export function Infographic({
                   <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background">
                     {i + 1}
                   </span>
-                  {h}
+                  <Emph text={h} />
                 </li>
               ))}
             </ul>
@@ -100,7 +101,7 @@ export function Infographic({
               {spec.next_steps.map((s) => (
                 <li key={s} className="flex gap-3">
                   <span className="mt-0.5 size-4 shrink-0 rounded-full border-2 border-foreground/40" />
-                  {s}
+                  <Emph text={s} />
                 </li>
               ))}
             </ul>

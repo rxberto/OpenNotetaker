@@ -24,7 +24,9 @@ import {
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { reanalyzeRecording } from "@/app/(app)/actions";
+import { Emph } from "@/components/emph";
 import { Button } from "@/components/ui/button";
+import { plainText } from "@/lib/emphasis";
 import { cn } from "@/lib/utils";
 import { Timestamp } from "./player";
 
@@ -82,7 +84,9 @@ function BlockBody({ block }: { block: InsightBlock }) {
   const items = block.items;
   switch (block.format) {
     case "draft":
-      return <p className="text-sm leading-relaxed whitespace-pre-line">{block.body}</p>;
+      return (
+        <p className="text-sm leading-relaxed whitespace-pre-line">{plainText(block.body ?? "")}</p>
+      );
     case "checklist":
       return (
         <ul className="space-y-2 text-sm">
@@ -91,7 +95,7 @@ function BlockBody({ block }: { block: InsightBlock }) {
               <span className="mt-0.5 size-4 shrink-0 rounded border border-foreground/30" />
               <span className="flex-1">
                 {it.label && <span className="font-medium">{it.label}: </span>}
-                {it.text}
+                <Emph text={it.text} />
               </span>
               <Timestamp t={it.t} />
             </li>
@@ -108,7 +112,7 @@ function BlockBody({ block }: { block: InsightBlock }) {
             >
               <dt className="text-muted-foreground">{it.label}</dt>
               <dd className="flex items-start justify-between gap-2">
-                <span>{it.text}</span>
+                <Emph text={it.text} />
                 <Timestamp t={it.t} />
               </dd>
             </div>
@@ -125,7 +129,7 @@ function BlockBody({ block }: { block: InsightBlock }) {
                 {it.score != null && <Score value={it.score} />}
               </div>
               <p className="mt-1 text-muted-foreground">
-                {it.text} <Timestamp t={it.t} />
+                <Emph text={it.text} /> <Timestamp t={it.t} />
               </p>
             </li>
           ))}
@@ -136,7 +140,7 @@ function BlockBody({ block }: { block: InsightBlock }) {
         <ul className="space-y-3">
           {items.map((it) => (
             <li key={it.text} className="border-l-2 border-foreground/20 pl-3">
-              <p className="text-[15px] leading-relaxed">“{it.text}”</p>
+              <p className="text-[15px] leading-relaxed">“{plainText(it.text)}”</p>
               <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                 {it.speaker}
                 <Timestamp t={it.t} />
@@ -152,7 +156,7 @@ function BlockBody({ block }: { block: InsightBlock }) {
             <li key={`${it.label}-${it.text}`}>
               <p className="font-medium">{it.label}</p>
               <p className="mt-0.5 text-muted-foreground">
-                {it.text} <Timestamp t={it.t} />
+                <Emph text={it.text} /> <Timestamp t={it.t} />
               </p>
             </li>
           ))}
@@ -166,7 +170,7 @@ function BlockBody({ block }: { block: InsightBlock }) {
               <span className="absolute top-1.5 -left-[21px] size-2.5 rounded-full border-2 border-background bg-foreground" />
               {it.label && <p className="text-xs text-muted-foreground">{it.label}</p>}
               <p>
-                {it.text} <Timestamp t={it.t} />
+                <Emph text={it.text} /> <Timestamp t={it.t} />
               </p>
             </li>
           ))}
@@ -180,7 +184,7 @@ function BlockBody({ block }: { block: InsightBlock }) {
               <span className="mt-2 size-1.5 shrink-0 rounded-full bg-foreground/40" />
               <span className="flex-1">
                 {it.label && <span className="font-medium">{it.label}: </span>}
-                {it.text} <Timestamp t={it.t} />
+                <Emph text={it.text} /> <Timestamp t={it.t} />
               </span>
             </li>
           ))}
@@ -191,13 +195,13 @@ function BlockBody({ block }: { block: InsightBlock }) {
 
 /** Plain-text version of a block, for the copy button. */
 function blockText(block: InsightBlock): string {
-  if (block.format === "draft") return block.body ?? "";
+  if (block.format === "draft") return plainText(block.body ?? "");
   return [
     block.title,
     ...block.items.map((it) =>
       block.format === "quotes"
-        ? `“${it.text}” — ${it.speaker ?? ""}`
-        : `- ${it.label ? `${it.label}: ` : ""}${it.text}${it.score != null ? ` (${it.score}/5)` : ""}`,
+        ? `“${plainText(it.text)}” — ${it.speaker ?? ""}`
+        : `- ${it.label ? `${it.label}: ` : ""}${plainText(it.text)}${it.score != null ? ` (${it.score}/5)` : ""}`,
     ),
   ].join("\n");
 }

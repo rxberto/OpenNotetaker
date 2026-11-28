@@ -1,6 +1,7 @@
 import { Clock3, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { plainText } from "@/lib/emphasis";
 import { formatDateTime, formatDuration } from "@/lib/format";
 import type { RecordingSummary } from "@/lib/server/recordings";
 import { StatusBadge } from "./status-badge";
@@ -41,7 +42,9 @@ export function RecordingList({
               </div>
               {r.status !== "done" && <StatusBadge status={r.status} />}
             </div>
-            {r.tldr && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{r.tldr}</p>}
+            {r.tldr && (
+              <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{plainText(r.tldr)}</p>
+            )}
           </Link>
         </li>
       ))}

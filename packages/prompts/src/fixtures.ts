@@ -105,12 +105,12 @@ export const sampleAnalysis: AnalysisV2 = {
   language: "es",
   meeting_type: "meeting",
   summary: {
-    tldr: "Acme ampliará el contrato a 12 meses (≈48.000 €) si la integración con su ERP está entregada antes del 15 de enero. Se acuerda un piloto de 3 semanas y revisar precios en febrero.",
+    tldr: "Acme ampliará el contrato a **12 meses (≈48.000 €)** si la integración con su ERP está entregada **antes del 15 de enero**. Se acuerda un **piloto de 3 semanas** y revisar precios en febrero.",
     bullets: [
       "El módulo de pedidos está terminado; ahora se trabaja en informes.",
-      "Acme quiere un piloto de 3 semanas con 2 departamentos antes de ampliar.",
-      "La ampliación depende de entregar la integración con el ERP antes del 15 de enero.",
-      "El precio se revisará en la reunión de febrero con los datos del piloto.",
+      "Acme quiere un **piloto de 3 semanas** con **2 departamentos** antes de ampliar.",
+      "La ampliación depende de entregar la **integración con el ERP** antes del **15 de enero**.",
+      "El precio se revisará en la **reunión de febrero** con los datos del piloto.",
     ],
   },
   speaker_map: [
@@ -140,8 +140,8 @@ export const sampleAnalysis: AnalysisV2 = {
     },
   ],
   decisions: [
-    { text: "Hacer un piloto de 3 semanas con 2 departamentos.", t: 3100 },
-    { text: "Revisar el precio en la reunión de febrero.", t: 2472 },
+    { text: "Hacer un **piloto de 3 semanas** con 2 departamentos.", t: 3100 },
+    { text: "Revisar el precio en la **reunión de febrero**.", t: 2472 },
   ],
   action_items: [
     {
@@ -227,6 +227,21 @@ export const sampleAnalysis: AnalysisV2 = {
       "Documentación de la API del ERP",
       "Integración antes del 15 ene",
     ],
+  },
+  executive_summary: {
+    situation:
+      "Reunión de seguimiento con **Acme** (Laura, cliente; Marcos, responsable del ERP). El proyecto avanza: **pedidos terminado**, informes en curso. Acme valora ampliar la relación.",
+    outcomes: [
+      "Acme ampliará el contrato a **12 meses (≈48.000 €)** si se cumple la condición técnica.",
+      "Se acuerda un **piloto de 3 semanas** con **2 departamentos**.",
+      "El precio se revisará en **febrero** con datos reales del piloto.",
+    ],
+    risks: [
+      "La ampliación depende de una **única condición**: el ERP integrado **antes del 15 de enero**.",
+      "**Nadie** tiene asignado aún el soporte durante el piloto.",
+    ],
+    recommendation:
+      "Enviar la propuesta del piloto el **5 de diciembre** y asignar hoy un responsable de soporte y otro para la integración.",
   },
   insights: [
     {

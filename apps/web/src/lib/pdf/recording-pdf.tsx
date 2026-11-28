@@ -1,6 +1,7 @@
 import type { ConversationDynamics, SpeakerStats, TimedSegment } from "@opennotetaker/audio";
 import type { InsightBlock, StoredAnalysis } from "@opennotetaker/prompts";
 import { Document, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
+import { parseEmphasis, plainText } from "@/lib/emphasis";
 import { formatClock, formatIsoDate } from "@/lib/format";
 
 /** Hex versions of the app's speaker palette (sky, emerald, violet, amber, rose, cyan). */
@@ -65,7 +66,17 @@ const s = StyleSheet.create({
   },
   tldrText: { fontSize: 11, lineHeight: 1.5 },
   figures: { flexDirection: "row", gap: 8, marginTop: 12 },
-  figure: { flex: 1, borderWidth: 1, borderColor: C.line, borderRadius: 8, padding: 10 },
+  figure: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: C.line,
+    borderLeftWidth: 3,
+    borderLeftColor: "#0ea5e9",
+    borderRadius: 8,
+    padding: 10,
+  },
+  exec: { marginTop: 16, padding: 14, borderWidth: 1, borderColor: C.line, borderRadius: 8 },
+  execRec: { marginTop: 10, padding: 10, backgroundColor: C.fg, color: "#ffffff", borderRadius: 6 },
   figureValue: { fontSize: 15, fontWeight: 700 },
   figureLabel: { fontSize: 8, color: C.muted, marginTop: 2 },
   h2: { fontSize: 12, fontWeight: 600, marginTop: 20, marginBottom: 8 },
@@ -136,6 +147,10 @@ export interface PdfLabels {
   dynamicsQuestions: string;
   dynamicsFillers: string;
   dynamicsNote: string;
+  executive: string;
+  outcomes: string;
+  risks: string;
+  recommendation: string;
   noDate: string;
   unassigned: string;
   done: string;
@@ -153,6 +168,24 @@ export interface PdfData {
   segments: TimedSegment[];
   speakers: Record<string, { name: string; colorIndex: number }>;
   tasks: { text: string; owner: string | null; dueDate: string | null; done: boolean }[];
+}
+
+/** Model text with safe `**bold**` emphasis as nested <Text> runs. */
+function Rich({ text }: { text: string }) {
+  return (
+    <>
+      {parseEmphasis(text).map((r, i) =>
+        r.strong ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: static runs of one string
+          <Text key={i} style={{ fontWeight: 600 }}>
+            {r.text}
+          </Text>
+        ) : (
+          r.text
+        ),
+      )}
+    </>
+  );
 }
 
 function Logo() {
@@ -188,20 +221,20 @@ function Insight({ block }: { block: InsightBlock }) {
       <Text style={s.h3}>{block.title}</Text>
       {block.intro ? <Text style={[s.mutedText, { marginBottom: 6 }]}>{block.intro}</Text> : null}
       {block.format === "draft" ? (
-        <Text style={s.draft}>{block.body}</Text>
+        <Text style={s.draft}>{plainText(block.body ?? "")}</Text>
       ) : (
         block.items.map((it) => (
           <View key={`${it.label}-${it.text}`} style={s.row} wrap={false}>
             {block.format === "quotes" ? (
               <Text style={{ flex: 1 }}>
-                “{it.text}” <Text style={s.mutedText}>— {it.speaker ?? ""}</Text>
+                “{plainText(it.text)}” <Text style={s.mutedText}>— {it.speaker ?? ""}</Text>
               </Text>
             ) : (
               <>
                 <View style={block.format === "checklist" ? s.checkbox : s.bullet} />
                 <Text style={{ flex: 1 }}>
                   {it.label ? <Text style={{ fontWeight: 600 }}>{it.label}: </Text> : null}
-                  {it.text}
+                  <Rich text={it.text} />
                   {it.score != null ? <Text style={s.mutedText}> ({it.score}/5)</Text> : null}
                 </Text>
               </>
@@ -255,9 +288,56 @@ export function RecordingPdf({ data, labels }: { data: PdfData; labels: PdfLabel
 
         {a ? (
           <>
+            {a.executive_summary ? (
+              <View style={s.exec} wrap={false}>
+                <Text style={s.tldrLabel}>{labels.executive.toUpperCase()}</Text>
+                <Text style={{ fontSize: 10.5, lineHeight: 1.5 }}>
+                  <Rich text={a.executive_summary.situation} />
+                </Text>
+                <View style={{ flexDirection: "row", gap: 14, marginTop: 10 }}>
+                  {a.executive_summary.outcomes.length > 0 ? (
+                    <View style={{ flex: 1 }}>
+                      <Text style={[s.h3, { color: "#059669" }]}>{labels.outcomes}</Text>
+                      {a.executive_summary.outcomes.map((o) => (
+                        <View key={o} style={s.row}>
+                          <View style={[s.bullet, { backgroundColor: "#10b981" }]} />
+                          <Text style={{ flex: 1 }}>
+                            <Rich text={o} />
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                  {a.executive_summary.risks.length > 0 ? (
+                    <View style={{ flex: 1 }}>
+                      <Text style={[s.h3, { color: "#d97706" }]}>{labels.risks}</Text>
+                      {a.executive_summary.risks.map((r) => (
+                        <View key={r} style={s.row}>
+                          <View style={[s.bullet, { backgroundColor: "#f59e0b" }]} />
+                          <Text style={{ flex: 1 }}>
+                            <Rich text={r} />
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+                {a.executive_summary.recommendation ? (
+                  <View style={s.execRec}>
+                    <Text style={{ color: "#ffffff" }}>
+                      <Text style={{ fontWeight: 600 }}>{labels.recommendation}: </Text>
+                      {plainText(a.executive_summary.recommendation)}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+
             <View style={s.tldr}>
               <Text style={s.tldrLabel}>{labels.tldr.toUpperCase()}</Text>
-              <Text style={s.tldrText}>{a.summary.tldr}</Text>
+              <Text style={s.tldrText}>
+                <Rich text={a.summary.tldr} />
+              </Text>
             </View>
 
             {a.infographic.key_figures.length > 0 ? (
@@ -288,7 +368,9 @@ export function RecordingPdf({ data, labels }: { data: PdfData; labels: PdfLabel
                 {a.decisions.map((d) => (
                   <View key={d.text} style={s.row} wrap={false}>
                     <Text style={s.time}>{d.t != null ? formatClock(d.t) : ""}</Text>
-                    <Text style={{ flex: 1 }}>{d.text}</Text>
+                    <Text style={{ flex: 1 }}>
+                      <Rich text={d.text} />
+                    </Text>
                   </View>
                 ))}
               </>

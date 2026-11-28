@@ -46,6 +46,14 @@ Reglas:
 - Longitudes: title ≤ 80 caracteres, tldr de 2–3 frases, cada bullet de una línea,
   infographic.headline ≤ 90 caracteres, key_figures con valores cortos ("48.000 €", "15 ene").
 - Sé conciso. Calidad antes que cantidad.
+- Énfasis: en tldr, bullets, decisions, executive_summary y en el texto de los bloques a
+  medida, envuelve en **dobles asteriscos** los 1–3 datos que más importan de cada frase
+  (importes, fechas, plazos, nombres, la decisión en sí) para que se lean de un vistazo.
+  Nunca marques frases enteras ni uses otro formato (nada de #, listas o HTML).
+- executive_summary: solo si la grabación dura 20 minutos o más o es muy densa; si no, null.
+  Es un informe ejecutivo para alguien que no estuvo: situation (2–3 frases de contexto),
+  outcomes (resultados y acuerdos), risks (riesgos o bloqueos) y recommendation (el siguiente
+  movimiento recomendado, o null).
 
 Bloques a medida ("insights"):
 Además de lo anterior, elige entre 2 y 6 bloques que de verdad le sirvan a quien grabó ESTA
