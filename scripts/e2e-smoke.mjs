@@ -36,6 +36,14 @@ for (let i = 0; i < 60; i++) {
   await new Promise((r) => setTimeout(r, 1000));
 }
 
+// The worker applies migrations on boot; wait for the schema before seeding.
+for (let i = 0; i < 90; i++) {
+  try {
+    if (sql("select to_regclass('public.users') is not null") === "t") break;
+  } catch {}
+  await new Promise((r) => setTimeout(r, 1000));
+}
+
 const userId = sql(
   "insert into users(email, name) values ('e2e@example.com', 'E2E') on conflict (email) do update set name = excluded.name returning id",
 ).split("\n")[0];

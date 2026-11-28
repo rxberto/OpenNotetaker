@@ -32,6 +32,14 @@ const sql = (q) =>
     .toString()
     .trim();
 
+// The worker applies migrations on boot; wait for the schema before seeding.
+for (let i = 0; i < 90; i++) {
+  try {
+    if (sql("select to_regclass('public.users') is not null") === "t") break;
+  } catch {}
+  await new Promise((r) => setTimeout(r, 1000));
+}
+
 // Demo user + one finished recording (idempotent: reuses the previous run's recording).
 const userId = sql(
   "insert into users(email, name) values ('demo@example.com', 'Roberto Gabriel') on conflict (email) do update set name = excluded.name returning id",
