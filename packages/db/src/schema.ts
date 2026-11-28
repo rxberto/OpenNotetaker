@@ -35,6 +35,7 @@ export const recordingStatus = pgEnum("recording_status", RECORDING_STATUSES);
 export const errorKind = pgEnum("error_kind", ERROR_KINDS);
 export const recordingSource = pgEnum("recording_source", ["plaud", "upload", "api"]);
 export const storageKind = pgEnum("storage_kind", ["drive", "local", "s3"]);
+// "telegram" is a leftover value (dropped from the plan); Postgres enums can't easily remove values.
 export const integrationProvider = pgEnum("integration_provider", ["google", "plaud", "telegram"]);
 export const actionItemStatus = pgEnum("action_item_status", ["open", "done"]);
 export const messageRole = pgEnum("message_role", ["system", "user", "assistant"]);

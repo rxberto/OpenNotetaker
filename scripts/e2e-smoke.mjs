@@ -204,6 +204,13 @@ const foreign = await globalAsk({
 assert(foreign.status === 404, "global chat refuses conversations that are not yours");
 const deepLink = await fetch(`${BASE}/recordings/${recordingId}?t=751`, { headers: { cookie } });
 assert(deepLink.status === 200, "recording page opens at a cited minute (?t=)");
+const searchHtml = await (
+  await fetch(`${BASE}/search?q=integracion%20ERP`, { headers: { cookie } })
+).text();
+assert(
+  searchHtml.includes("<mark") && searchHtml.includes(`/recordings/${recordingId}?t=`),
+  "search finds transcript moments without accents and links to the minute",
+);
 const tasksHtml = await (await fetch(`${BASE}/tasks`, { headers: { cookie } })).text();
 const firstTask = sql(
   `select text from action_items where recording_id = '${recordingId}' limit 1`,

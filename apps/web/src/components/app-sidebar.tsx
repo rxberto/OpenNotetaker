@@ -54,7 +54,7 @@ const NAV: NavItem[] = [
   { key: "recordings", href: "/", icon: FileAudio },
   { key: "tasks", href: "/tasks", icon: ListChecks },
   { key: "chat", href: "/chat", icon: MessageSquare },
-  { key: "search", href: "/search", icon: Search, soon: true },
+  { key: "search", href: "/search", icon: Search },
   { key: "usage", href: "/usage", icon: Wallet },
 ];
 

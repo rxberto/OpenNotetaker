@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { AppSidebar } from "@/components/app-sidebar";
 import { GlobalPlayerProvider } from "@/components/player/global-player";
 import { MiniPlayer } from "@/components/player/mini-player";
+import { SearchShortcut } from "@/components/search/search-shortcut";
 import { TopBar } from "@/components/top-bar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
@@ -39,6 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {children}
         </SidebarInset>
         <MiniPlayer />
+        <SearchShortcut />
         <Toaster position="top-center" />
       </SidebarProvider>
     </GlobalPlayerProvider>

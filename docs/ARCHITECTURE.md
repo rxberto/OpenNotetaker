@@ -44,7 +44,7 @@ discovered ─► downloading ─► stored ─► transcribing ─► transcrib
 | `stats`      | segmentos                       | `speaker_stats` en `analyses`                 | puro, sin coste (dentro de `analyze`)                         |
 | `analyze`    | transcripción + contexto        | fila `analyses` (versión de prompt)           | se omite si existe para (`recording`, `prompt_version`)       |
 | `export`     | análisis                        | `.md` + PNG en Drive                          | sobrescribe                                                   |
-| `notify`     | grabación lista                 | push / Telegram                               | `notified_at`                                                 |
+| `notify`     | grabación lista                 | push                                          | `notified_at`                                                 |
 
 Reintentos: backoff exponencial, máximo 5 para errores `retryable`. Los de tipo `quota` se reprograman al primer día del mes siguiente o cuando el usuario pulsa "reintentar".
 
@@ -69,7 +69,7 @@ users            id, email (único), name, timezone, created_at
 user_settings    user_id, context_profile (texto: quién soy, clientes, glosario),
                  glossary (text[]), analysis_language, auto_calendar (bool, false),
                  delete_from_source_after_archive (bool, false)
-integrations     id, user_id, provider (google|plaud|telegram), encrypted_tokens,
+integrations     id, user_id, provider (google|plaud), encrypted_tokens,
                  scopes, status, last_sync_at, cursor
 ingest_tokens    id, user_id, token_hash, label, last_used_at, revoked_at
 

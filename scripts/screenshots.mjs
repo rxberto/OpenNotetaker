@@ -203,6 +203,7 @@ try {
   await page.screenshot({ path: `${root}docs/assets/screenshots/chat-global.png` });
   console.log("✓ docs/assets/screenshots/chat-global.png");
   await shot(`${BASE}/tasks`, "screenshots/tasks.png", { height: 900 });
+  await shot(`${BASE}/search?q=integracion%20ERP`, "screenshots/search.png", { height: 900 });
 
   // Chat: empty state (ChatGPT-style) and the scope picker open.
   await shot(`${BASE}/chat`, "screenshots/chat-home.png");

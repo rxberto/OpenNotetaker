@@ -701,5 +701,12 @@
     "back": "Atrás 15 s",
     "forward": "Adelante 15 s",
     "close": "Cerrar el reproductor"
+  },
+  "search": {
+    "title": "Buscar",
+    "placeholder": "Busca en tus grabaciones: personas, temas, cifras…",
+    "hint": "Busca en todas tus transcripciones y resúmenes. Pulsa una frase para escucharla en ese minuto.",
+    "noResults": "Nada coincide con «{q}». Prueba con otras palabras.",
+    "count": "{count, plural, one {# grabación} other {# grabaciones}}"
   }
 }
