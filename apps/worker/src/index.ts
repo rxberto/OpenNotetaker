@@ -3,6 +3,7 @@ import { createLogger } from "@opennotetaker/core/logger";
 import { createDb } from "@opennotetaker/db";
 import { runMigrations } from "@opennotetaker/db/migrate";
 import { PgBoss } from "pg-boss";
+import { ensureVapidKeys } from "./notify";
 import type { PipelineContext } from "./pipeline/context";
 import { markExhausted, runStep } from "./pipeline/run";
 import { createProviders } from "./providers";
@@ -23,6 +24,7 @@ boss.on("error", (err) =>
 await boss.start();
 
 const ctx: PipelineContext = { db, boss, env, log, providers: createProviders(env) };
+await ensureVapidKeys(db, env.APP_ENCRYPTION_KEY);
 
 await boss.createQueue(QUEUES.ping);
 await boss.createQueue(QUEUES.failed);

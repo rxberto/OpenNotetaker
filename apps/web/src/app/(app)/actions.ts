@@ -2,7 +2,7 @@
 
 import path from "node:path";
 import { schema } from "@opennotetaker/db";
-import { ANALYSIS_PROMPT_VERSION } from "@opennotetaker/prompts";
+import { ANALYSIS_PROMPT_VERSION, PERSONAS } from "@opennotetaker/prompts";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -116,5 +116,44 @@ export async function revokeIngestToken(id: string) {
     .update(schema.ingestTokens)
     .set({ revokedAt: new Date() })
     .where(and(eq(schema.ingestTokens.id, id), eq(schema.ingestTokens.userId, userId)));
+  revalidatePath("/settings");
+}
+
+const ProfileInput = z.object({
+  persona: z.enum(PERSONAS).nullable(),
+  useCases: z.array(z.string().trim().min(1).max(40)).max(12),
+  contextProfile: z.string().max(2000),
+  glossary: z.array(z.string().trim().min(1).max(60)).max(100),
+  analysisLanguage: z.string().regex(/^[a-z]{2}$/),
+});
+export type ProfileInput = z.infer<typeof ProfileInput>;
+
+/** Saves the "about you" profile that personalizes every analysis. */
+export async function saveProfile(input: ProfileInput, opts: { finishOnboarding?: boolean } = {}) {
+  const userId = await requireUser();
+  const data = ProfileInput.parse(input);
+  const values = { ...data, ...(opts.finishOnboarding ? { onboardedAt: new Date() } : {}) };
+  await getDb()
+    .insert(schema.userSettings)
+    .values({ userId, ...values })
+    .onConflictDoUpdate({ target: schema.userSettings.userId, set: values });
+  revalidatePath("/", "layout");
+}
+
+export async function skipOnboarding() {
+  const userId = await requireUser();
+  await getDb()
+    .insert(schema.userSettings)
+    .values({ userId, onboardedAt: new Date() })
+    .onConflictDoUpdate({ target: schema.userSettings.userId, set: { onboardedAt: new Date() } });
+  redirect("/");
+}
+
+export async function setNotifyOnDone(enabled: boolean) {
+  const userId = await requireUser();
+  await getDb()
+    .update(schema.userSettings)
+    .set({ notifyOnDone: enabled })
+    .where(eq(schema.userSettings.userId, userId));
   revalidatePath("/settings");
 }

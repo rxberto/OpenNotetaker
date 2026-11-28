@@ -58,6 +58,12 @@ export const userSettings = pgTable("user_settings", {
   contextProfile: text().notNull().default(""),
   glossary: text().array().notNull().default(sql`'{}'::text[]`),
   analysisLanguage: text().notNull().default("es"),
+  /** student | executive | sales | calls | professional | creator | personal | other */
+  persona: text(),
+  /** What they mainly record (classes, client meetings, phone calls…), free tags. */
+  useCases: text().array().notNull().default(sql`'{}'::text[]`),
+  onboardedAt: timestamp({ withTimezone: true }),
+  notifyOnDone: boolean().notNull().default(true),
   autoCalendar: boolean().notNull().default(false),
   deleteFromSourceAfterArchive: boolean().notNull().default(false),
   updatedAt: updatedAt(),
@@ -254,6 +260,17 @@ export const messages = pgTable(
   },
   (t) => [index().on(t.chatId, t.createdAt)],
 );
+
+// ── Instance secrets ────────────────────────────────────────────────────────
+
+/** Instance-wide generated secrets (e.g. VAPID keys). `value` is AES-256-GCM encrypted. */
+export const appSecrets = pgTable("app_secrets", {
+  key: text().primaryKey(),
+  value: text().notNull(),
+  /** Non-secret companion value (e.g. the VAPID public key), stored in clear. */
+  publicValue: text(),
+  createdAt: createdAt(),
+});
 
 // ── Costs & notifications ───────────────────────────────────────────────────
 

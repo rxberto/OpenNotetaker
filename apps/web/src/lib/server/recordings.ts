@@ -129,3 +129,11 @@ export async function listIngestTokens(userId: string) {
     columns: { id: true, label: true, lastUsedAt: true, revokedAt: true, createdAt: true },
   });
 }
+
+export async function getUserSettings(userId: string) {
+  return (
+    (await getDb().query.userSettings.findFirst({
+      where: eq(schema.userSettings.userId, userId),
+    })) ?? null
+  );
+}

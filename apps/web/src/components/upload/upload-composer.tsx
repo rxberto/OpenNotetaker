@@ -1,10 +1,11 @@
 "use client";
 
-import { Loader2, Mic, Plus, UploadCloud } from "lucide-react";
+import { ArrowUp, Loader2, Plus, UploadCloud } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { enablePush, pushSupported } from "@/components/pwa/push";
 import { cn } from "@/lib/utils";
 
 type UploadResponse = { recordingId?: string; duplicate?: boolean; error?: string };
@@ -53,6 +54,12 @@ export function UploadComposer({ maxMb }: { maxMb: number }) {
         const { status, body } = await upload(file, setProgress);
         if (status >= 200 && status < 300 && body.recordingId) {
           toast.success(body.duplicate ? t("duplicate") : t("done"));
+          if (!body.duplicate && pushSupported() && Notification.permission === "default") {
+            toast(t("notifyPrompt"), {
+              duration: 10_000,
+              action: { label: t("notifyMe"), onClick: () => void enablePush() },
+            });
+          }
           router.push(`/recordings/${body.recordingId}`);
           router.refresh();
           return;
@@ -118,7 +125,7 @@ export function UploadComposer({ maxMb }: { maxMb: number }) {
           onClick={() => input.current?.click()}
           disabled={busy}
           className={cn(
-            "group relative flex w-full items-center gap-3 overflow-hidden rounded-full border bg-card px-4 py-3 text-left shadow-sm transition-colors",
+            "group relative flex w-full items-center gap-3 overflow-hidden rounded-full border bg-card py-2 pr-2 pl-4 text-left shadow-sm transition-colors",
             "hover:border-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
             busy && "cursor-progress",
           )}
@@ -136,9 +143,13 @@ export function UploadComposer({ maxMb }: { maxMb: number }) {
           <span className="relative flex-1 truncate text-muted-foreground">
             {busy ? `${t("uploading", { name: fileName })} ${progress}%` : t("composer")}
           </span>
-          <Mic className="relative size-5 text-muted-foreground" aria-hidden />
+          <span className="relative flex size-9 items-center justify-center rounded-full bg-foreground text-background">
+            <ArrowUp className="size-4" aria-hidden />
+          </span>
         </button>
-        <p className="px-4 text-xs text-muted-foreground">{t("composerHint", { maxMb })}</p>
+        <p className="px-4 text-xs text-muted-foreground max-md:hidden">
+          {t("composerHint", { maxMb })}
+        </p>
         <input
           ref={input}
           type="file"

@@ -2,6 +2,7 @@ import { UnsupportedAudioError } from "@opennotetaker/audio";
 import { PipelineError } from "@opennotetaker/core";
 import { schema } from "@opennotetaker/db";
 import { eq } from "drizzle-orm";
+import { notifyRecording } from "../notify";
 import { nextQuotaReset, type PipelineStep, QUEUES, singletonKeyFor } from "../queues";
 import { analyzeStep } from "./analyze";
 import type { PipelineContext } from "./context";
@@ -43,6 +44,7 @@ export async function runStep(ctx: PipelineContext, step: PipelineStep, recordin
       return;
     }
     await markError(ctx.db, recordingId, "failed", "fatal", message);
+    await notifyRecording(ctx, recordingId, "failed").catch(() => {});
   }
 }
 
@@ -54,5 +56,6 @@ export async function markExhausted(ctx: PipelineContext, recordingId: string) {
   });
   if (rec && rec.status !== "done") {
     await markError(ctx.db, recordingId, "failed", "retryable", "Gave up after several retries");
+    await notifyRecording(ctx, recordingId, "failed").catch(() => {});
   }
 }

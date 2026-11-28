@@ -1,8 +1,10 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { ProfileForm } from "@/components/profile/profile-form";
 import { IngestTokens } from "@/components/settings/ingest-tokens";
-import { listIngestTokens } from "@/lib/server/recordings";
+import { NotificationsSettings } from "@/components/settings/notifications";
+import { getUserSettings, listIngestTokens } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +13,7 @@ export default async function SettingsPage() {
   const userId = await currentUserId();
   if (!userId) redirect("/login");
   const t = await getTranslations("settings");
-  const tokens = await listIngestTokens(userId);
+  const [tokens, settings] = await Promise.all([listIngestTokens(userId), getUserSettings(userId)]);
   const h = await headers();
   const origin =
     process.env.AUTH_URL ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
@@ -19,6 +21,23 @@ export default async function SettingsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-6 pb-16 sm:pt-12">
       <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+      <section className="space-y-4 rounded-2xl border bg-card p-5">
+        <div>
+          <h2 className="text-lg font-medium">{t("profileTitle")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t("profileDescription")}</p>
+        </div>
+        <ProfileForm
+          mode="settings"
+          initial={{
+            persona: (settings?.persona as never) ?? null,
+            useCases: settings?.useCases ?? [],
+            contextProfile: settings?.contextProfile ?? "",
+            glossary: settings?.glossary ?? [],
+            analysisLanguage: settings?.analysisLanguage ?? "es",
+          }}
+        />
+      </section>
+      <NotificationsSettings notifyOnDone={settings?.notifyOnDone ?? true} />
       <IngestTokens
         origin={origin}
         tokens={tokens.map((tk) => ({

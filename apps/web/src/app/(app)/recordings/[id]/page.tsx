@@ -44,7 +44,7 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
   return (
     <PlayerProvider src={`/api/audio/${recording.id}`}>
       <AutoRefresh active={processing} />
-      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-16 sm:px-8">
+      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-16 max-md:pb-28 sm:px-8">
         <header className="flex items-start justify-between gap-4">
           <div className="min-w-0 space-y-1.5">
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -76,7 +76,7 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
         </header>
 
         {recording.durationS ? (
-          <div className="sticky top-0 z-10 -mx-4 border-b bg-background/85 px-4 py-2 backdrop-blur sm:-mx-8 sm:px-8">
+          <div className="z-20 border-b bg-background/85 backdrop-blur max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:border-t max-md:border-b-0 max-md:px-3 max-md:pt-2 max-md:pb-[max(8px,env(safe-area-inset-bottom))] md:sticky md:top-0 md:-mx-8 md:px-8 md:py-2">
             <AudioPlayer durationS={recording.durationS} seed={recording.id} />
           </div>
         ) : null}

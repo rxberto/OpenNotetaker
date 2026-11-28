@@ -18,7 +18,8 @@
     "db:generate": "pnpm --filter @opennotetaker/db generate",
     "db:migrate": "pnpm --filter @opennotetaker/db migrate",
     "screenshots": "node scripts/screenshots.mjs",
-    "e2e": "node scripts/e2e-smoke.mjs"
+    "e2e": "node scripts/e2e-smoke.mjs",
+    "icons": "node scripts/icons.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

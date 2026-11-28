@@ -68,6 +68,23 @@ describe("AnalysisV1 / AnalysisV2", () => {
     expect(AnalysisV2.safeParse(badScore).success).toBe(false);
   });
 
+  it("adapts the system prompt to the user's persona, use cases and glossary", () => {
+    const system = analysisSystemPrompt({
+      analysisLanguage: "es",
+      contextProfile: "Estudio Derecho en la UCM",
+      persona: "student",
+      useCases: ["clases", "tutorías"],
+      glossary: ["Ius Cogens"],
+    });
+    expect(system).toContain("Es estudiante");
+    expect(system).toContain("clases, tutorías");
+    expect(system).toContain("Ius Cogens");
+    expect(system).toContain("Estudio Derecho");
+    expect(
+      analysisSystemPrompt({ analysisLanguage: "es", contextProfile: "", persona: "nope" }),
+    ).toContain("(vacío)");
+  });
+
   it("asks for adaptive insight blocks in the system prompt", () => {
     const system = analysisSystemPrompt({ analysisLanguage: "es", contextProfile: "" });
     expect(system).toContain("Bloques a medida");

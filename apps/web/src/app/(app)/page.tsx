@@ -29,19 +29,22 @@ export default async function HomePage() {
     <div
       className={
         recordings.length === 0
-          ? "mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8 px-4 pb-16"
-          : "mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pt-6 pb-16 sm:pt-12"
+          ? "mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8 px-4 pb-16 max-md:justify-end max-md:gap-4 max-md:pb-28"
+          : "mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pt-2 pb-16 max-md:pb-32 sm:pt-12"
       }
     >
       <AutoRefresh active={processing} />
-      <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">
+      <div className={recordings.length === 0 ? "space-y-2 max-md:hidden" : "space-y-2"}>
+        <h1 className="text-3xl font-semibold tracking-tight max-md:text-2xl">
           {name ? t(`greeting.${part}`, { name }) : t(`greetingNoName.${part}`)}
         </h1>
         <p className="text-muted-foreground">{t("subtitle")}</p>
       </div>
 
-      <UploadComposer maxMb={env.MAX_UPLOAD_MB} />
+      {/* Mobile: anchored to the bottom like a chat input, above the home indicator. */}
+      <div className="max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:bg-linear-to-t max-md:from-background max-md:from-70% max-md:to-transparent max-md:px-3 max-md:pt-6 max-md:pb-[max(12px,env(safe-area-inset-bottom))] md:order-none">
+        <UploadComposer maxMb={env.MAX_UPLOAD_MB} />
+      </div>
 
       {recordings.length > 0 ? (
         <section className="space-y-3">
@@ -49,10 +52,13 @@ export default async function HomePage() {
           <RecordingList recordings={recordings} timeZone={env.DEFAULT_TIMEZONE} />
         </section>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid gap-3 sm:grid-cols-2 max-md:order-first max-md:mt-auto max-md:gap-1">
           {SUGGESTIONS.map(({ key, icon: Icon, soon }) => (
-            <li key={key} className="flex items-start gap-4 rounded-2xl border bg-card/60 p-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted">
+            <li
+              key={key}
+              className="flex items-start gap-4 rounded-2xl border bg-card/60 p-4 max-md:items-center max-md:border-0 max-md:bg-transparent max-md:px-1 max-md:py-2"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted max-md:size-6 max-md:bg-transparent">
                 <Icon className="size-5" aria-hidden />
               </span>
               <span className="min-w-0 flex-1 space-y-0.5">

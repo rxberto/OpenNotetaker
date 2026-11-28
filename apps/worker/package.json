@@ -17,6 +17,10 @@
     "@opennotetaker/providers": "workspace:*",
     "drizzle-orm": "0.45.4",
     "pg-boss": "12.40.0",
-    "tsx": "4.23.15"
+    "tsx": "4.23.15",
+    "web-push": "4.0.0"
+  },
+  "devDependencies": {
+    "@types/web-push": "^3.6.4"
   }
 }

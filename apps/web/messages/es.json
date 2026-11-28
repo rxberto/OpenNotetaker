@@ -21,7 +21,9 @@
     "settings": "Ajustes",
     "signOut": "Cerrar sesión",
     "soon": "Pronto",
-    "untitled": "Nueva grabación"
+    "untitled": "Nueva grabación",
+    "menu": "Menú",
+    "seeAll": "Ver todas"
   },
   "home": {
     "greeting": {
@@ -71,7 +73,9 @@
       "unsupported": "Ese archivo no parece un audio compatible.",
       "no_file": "No se ha recibido ningún archivo.",
       "generic": "No se pudo subir el archivo. Inténtalo de nuevo."
-    }
+    },
+    "notifyMe": "Avisarme",
+    "notifyPrompt": "¿Te aviso cuando esté lista?"
   },
   "status": {
     "discovered": "En cola",
@@ -219,6 +223,20 @@
     "howTo": {
       "title": "Cómo usarlo",
       "curl": "Desde la terminal:"
+    },
+    "profileTitle": "Sobre ti",
+    "profileDescription": "OpenNotetaker usa esto para adaptar cada análisis a ti.",
+    "notifications": {
+      "title": "Notificaciones",
+      "description": "Te aviso en este dispositivo cuando una grabación esté lista o falle.",
+      "installHint": "En iPhone, las notificaciones solo funcionan con la app instalada: abre esta web en Safari → Compartir → Añadir a pantalla de inicio, y actívalas desde ahí.",
+      "unsupported": "Este navegador no admite notificaciones push.",
+      "enableDevice": "Activar en este dispositivo",
+      "disableDevice": "Desactivar en este dispositivo",
+      "enabled": "Notificaciones activadas.",
+      "denied": "Has bloqueado las notificaciones. Actívalas en los ajustes del navegador.",
+      "error": "No se pudieron activar las notificaciones.",
+      "notifyOnDone": "Avisarme cuando termine cada grabación"
     }
   },
   "pdf": {
@@ -237,5 +255,111 @@
     "noDate": "Sin fecha",
     "unassigned": "Sin asignar",
     "done": "Hecha"
+  },
+  "profile": {
+    "welcomeTitle": "Cuéntame un poco sobre ti",
+    "welcomeSubtitle": "Así cada resumen, cada tarea y cada bloque «Para ti» se adapta a lo que necesitas. Son 20 segundos y puedes cambiarlo cuando quieras.",
+    "personaTitle": "¿Para qué lo vas a usar sobre todo?",
+    "personas": {
+      "student": {
+        "label": "Estudiante",
+        "description": "Clases, apuntes y exámenes"
+      },
+      "executive": {
+        "label": "Directivo/a",
+        "description": "Reuniones, decisiones y equipo"
+      },
+      "sales": {
+        "label": "Ventas",
+        "description": "Clientes, demos y seguimiento"
+      },
+      "calls": {
+        "label": "Muchas llamadas",
+        "description": "Llamadas y recados del día"
+      },
+      "professional": {
+        "label": "Profesional",
+        "description": "Consultas con clientes o pacientes"
+      },
+      "creator": {
+        "label": "Contenido",
+        "description": "Entrevistas, podcasts, artículos"
+      },
+      "personal": {
+        "label": "Personal",
+        "description": "Notas de voz e ideas"
+      },
+      "other": {
+        "label": "Otro",
+        "description": "Un poco de todo"
+      }
+    },
+    "useCasesTitle": "¿Qué grabas normalmente?",
+    "useCaseSuggestions": {
+      "student": ["clases", "tutorías", "conferencias", "grupos de estudio", "prácticas"],
+      "executive": [
+        "reuniones de equipo",
+        "comités",
+        "1:1",
+        "reuniones con clientes",
+        "entrevistas de selección"
+      ],
+      "sales": [
+        "llamadas con clientes",
+        "demos",
+        "negociaciones",
+        "reuniones de descubrimiento",
+        "seguimientos"
+      ],
+      "calls": [
+        "llamadas telefónicas",
+        "llamadas con proveedores",
+        "atención al cliente",
+        "recados",
+        "citas"
+      ],
+      "professional": [
+        "consultas",
+        "reuniones con clientes",
+        "visitas",
+        "declaraciones",
+        "sesiones"
+      ],
+      "creator": ["entrevistas", "podcasts", "ruedas de prensa", "lluvias de ideas", "guiones"],
+      "personal": ["notas de voz", "ideas", "diario", "listas de la compra", "recordatorios"],
+      "other": ["reuniones", "llamadas", "clases", "notas de voz"]
+    },
+    "contextTitle": "Sobre ti",
+    "contextHelp": "Quién eres, tus clientes o asignaturas, nombres que aparecen a menudo… Solo se usa para entender mejor tus grabaciones.",
+    "contextPlaceholders": {
+      "student": "Estudio 3º de Derecho en la UCM. Asignaturas: Civil III, Mercantil y Procesal. Profesores: Dra. García, Sr. López.",
+      "executive": "Soy COO en una empresa de logística de 80 personas. Mi equipo: Ana (finanzas), Luis (operaciones), Marta (RR. HH.).",
+      "sales": "Vendo software de facturación a pymes. Clientes clave: Acme, Norte Distribución. Mi jefa es Laura.",
+      "calls": "Gestiono una inmobiliaria. Llamo a propietarios, compradores y notarías. Me importan direcciones, precios y citas.",
+      "professional": "Soy abogada laboralista. Llevo despidos y reclamaciones de cantidad. Juzgados de Madrid.",
+      "creator": "Tengo un podcast de tecnología y escribo en un blog. Busco citas y titulares.",
+      "personal": "Grabo ideas mientras camino y recordatorios del día a día.",
+      "other": "Soy Roberto, trabajo en… Personas y nombres que aparecen a menudo: …"
+    },
+    "glossaryTitle": "Glosario",
+    "glossaryHelp": "Nombres propios, siglas o términos que se deben escribir bien. Separados por comas.",
+    "glossaryPlaceholder": "Acme, ERP, Ius Cogens, Dra. García",
+    "languageTitle": "Idioma de los análisis",
+    "languageHelp": "En qué idioma quieres los resúmenes.",
+    "languages": {
+      "es": "Español",
+      "en": "English",
+      "ca": "Català",
+      "eu": "Euskara",
+      "gl": "Galego",
+      "pt": "Português",
+      "fr": "Français",
+      "it": "Italiano",
+      "de": "Deutsch"
+    },
+    "finish": "Empezar",
+    "save": "Guardar",
+    "saved": "Perfil guardado. Se aplicará a tus próximas grabaciones.",
+    "skip": "Saltar por ahora"
   }
 }

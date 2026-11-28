@@ -44,7 +44,9 @@ for (let i = 0; i < 90; i++) {
 const userId = sql(
   "insert into users(email, name) values ('demo@example.com', 'Roberto Gabriel') on conflict (email) do update set name = excluded.name returning id",
 ).split("\n")[0];
-sql(`insert into user_settings(user_id) values ('${userId}') on conflict do nothing`);
+sql(
+  `insert into user_settings(user_id, onboarded_at, persona) values ('${userId}', now(), 'sales') on conflict (user_id) do update set onboarded_at = now(), persona = 'sales'`,
+);
 const token = await encode({
   secret: env.AUTH_SECRET,
   salt: COOKIE,

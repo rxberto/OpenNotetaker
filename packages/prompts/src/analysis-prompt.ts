@@ -7,6 +7,8 @@ export interface TranscriptSegment {
   text: string;
 }
 
+import { userContextBlock } from "./personas";
+
 export interface AnalysisInput {
   segments: TranscriptSegment[];
   recordedAt: Date;
@@ -14,11 +16,17 @@ export interface AnalysisInput {
   timezone: string;
   analysisLanguage: string;
   contextProfile: string;
+  persona?: string | null;
+  useCases?: string[];
+  glossary?: string[];
 }
 
 /** Stable system prompt (cacheable): it only changes with the user's settings. */
 export function analysisSystemPrompt(
-  input: Pick<AnalysisInput, "analysisLanguage" | "contextProfile">,
+  input: Pick<
+    AnalysisInput,
+    "analysisLanguage" | "contextProfile" | "persona" | "useCases" | "glossary"
+  >,
 ) {
   return `Eres un analista de reuniones. Recibes la transcripción de una grabación con marcas
 [mm:ss Sx] y devuelves EXCLUSIVAMENTE un objeto que cumpla el esquema proporcionado.
@@ -66,9 +74,10 @@ Reglas de los bloques:
   scorecard (en el resto, null). En draft, el texto va en body e items queda vacío.
 - key en snake_case y descriptivo (p. ej. "follow_up_email", "candidate_scorecard").
 
-Perfil de contexto del usuario (úsalo para reconocer nombres, clientes y términos):
+Sobre quien grabó (úsalo para reconocer nombres, clientes y términos, y para elegir qué
+destacar y qué bloques a medida le sirven más; no lo menciones en la respuesta):
 <context>
-${input.contextProfile.trim() || "(vacío)"}
+${userContextBlock(input)}
 </context>`;
 }
 

@@ -8,6 +8,7 @@ import {
   analysisUserMessage,
 } from "@opennotetaker/prompts";
 import { and, desc, eq } from "drizzle-orm";
+import { notifyRecording } from "../notify";
 import type { PipelineContext } from "./context";
 import { setStatus } from "./status";
 
@@ -69,6 +70,9 @@ export async function analyzeStep(ctx: PipelineContext, recordingId: string) {
     timezone: user?.timezone ?? ctx.env.DEFAULT_TIMEZONE,
     analysisLanguage: settings?.analysisLanguage ?? "es",
     contextProfile: settings?.contextProfile ?? "",
+    persona: settings?.persona ?? null,
+    useCases: settings?.useCases ?? [],
+    glossary: settings?.glossary ?? [],
   };
 
   const llm = providers.llm();
@@ -148,4 +152,7 @@ export async function analyzeStep(ctx: PipelineContext, recordingId: string) {
   });
 
   log.info({ recordingId, costEur: usage.costEur, ms: Date.now() - started }, "analyzed");
+  await notifyRecording(ctx, recordingId, "done").catch((err: Error) =>
+    log.warn({ recordingId, error: err.message }, "notify failed"),
+  );
 }
