@@ -693,5 +693,13 @@
       "noDate": "Sin fecha",
       "done": "Hechas"
     }
+  },
+  "player": {
+    "nowPlaying": "Reproduciendo",
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "back": "Atrás 15 s",
+    "forward": "Adelante 15 s",
+    "close": "Cerrar el reproductor"
   }
 }

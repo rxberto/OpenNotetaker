@@ -147,3 +147,15 @@
     @apply font-sans;
   }
 }
+
+/*
+ * Touch devices: iOS zooms into any field with text under 16px when it gets focus. Unlayered on
+ * purpose so it beats the Tailwind size utilities, but only for fields (not the layout).
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}

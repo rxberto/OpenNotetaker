@@ -119,7 +119,7 @@ export function GlobalChat({
     // floating round buttons.
     <div className="-mt-[calc(env(safe-area-inset-top)+68px)] flex h-dvh flex-col pt-[calc(env(safe-area-inset-top)+10px)] md:-mt-14 md:pt-0">
       <header className="pointer-events-none relative z-40 flex h-11 shrink-0 items-center gap-2 px-16 md:h-14 md:px-4 md:pl-14 [&>*]:pointer-events-auto">
-        <h1 className="min-w-0 flex-1 truncate font-medium max-md:text-center">
+        <h1 className="min-w-0 flex-1 truncate font-medium max-md:text-center max-md:[body[data-mini-player]_&]:invisible">
           {empty ? t("title") : (title ?? t("title"))}
         </h1>
         {spend && (

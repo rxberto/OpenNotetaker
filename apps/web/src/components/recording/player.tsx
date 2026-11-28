@@ -2,24 +2,32 @@
 
 import { Pause, Play, RotateCcw, RotateCw } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { SPEEDS, type Track, useGlobalPlayer } from "@/components/player/global-player";
 import { formatClock } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-type PlayerApi = { currentTime: number; playing: boolean; seek: (t: number) => void };
-const PlayerContext = createContext<PlayerApi>({ currentTime: 0, playing: false, seek: () => {} });
-export const usePlayer = () => useContext(PlayerContext);
+type PlayerApi = {
+  currentTime: number;
+  playing: boolean;
+  /** Jumps to `t` and plays (loads this recording into the app-wide player if needed). */
+  seek: (t: number) => void;
+  toggle: () => void;
+  jump: (delta: number) => void;
+  rate: number;
+  setRate: (r: number) => void;
+};
 
-const SPEEDS = [1, 1.25, 1.5, 2] as const;
+const PlayerContext = createContext<PlayerApi>({
+  currentTime: 0,
+  playing: false,
+  seek: () => {},
+  toggle: () => {},
+  jump: () => {},
+  rate: 1,
+  setRate: () => {},
+});
+export const usePlayer = () => useContext(PlayerContext);
 
 /** Deterministic pseudo-waveform (no audio decoding needed). */
 function bars(seed: string, count: number) {
@@ -32,65 +40,67 @@ function bars(seed: string, count: number) {
   });
 }
 
+/**
+ * This recording's view of the app-wide player. Playing here takes over the global player;
+ * if another recording is playing, it keeps playing until you press play on this one.
+ */
 export function PlayerProvider({
-  src,
+  track,
   startAt,
   children,
 }: {
-  src: string;
-  /** Seconds to position the audio at on load (e.g. /recordings/:id?t=751). */
+  track: Track;
+  /** Seconds to position the audio at (e.g. /recordings/:id?t=751, from a chat citation). */
   startAt?: number;
   children: ReactNode;
 }) {
-  const audio = useRef<HTMLAudioElement>(null);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const g = useGlobalPlayer();
+  const isCurrent = g.track?.id === track.id;
+  const [cue, setCue] = useState<number | null>(startAt ?? null);
 
-  const seek = useCallback((t: number) => {
-    const el = audio.current;
-    if (!el) return;
-    el.currentTime = Math.max(0, t - 1); // start a beat earlier for context
-    void el.play();
-  }, []);
+  // Deep link: cue the cited moment. Take over the player only if nothing else is playing.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per recording/startAt
+  useEffect(() => {
+    if (startAt == null) return;
+    setCue(startAt);
+    if (!g.playing || isCurrent) g.load(track, { startAt });
+  }, [track.id, startAt]);
 
-  const api = useMemo(() => ({ currentTime, playing, seek }), [currentTime, playing, seek]);
-  return (
-    <PlayerContext.Provider value={api}>
-      {/* biome-ignore lint/a11y/useMediaCaption: the transcript tab is the caption track */}
-      <audio
-        ref={audio}
-        src={src}
-        preload="metadata"
-        onLoadedMetadata={(e) => {
-          if (startAt && startAt > 0) {
-            e.currentTarget.currentTime = startAt; // exact, so the cited segment is highlighted
-            setCurrentTime(e.currentTarget.currentTime);
-          }
-        }}
-        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        className="hidden"
-        data-player
-      />
-      {children}
-    </PlayerContext.Provider>
+  const api = useMemo<PlayerApi>(
+    () => ({
+      currentTime: isCurrent ? g.currentTime : (cue ?? 0),
+      playing: isCurrent && g.playing,
+      seek: (t) => {
+        setCue(null);
+        if (isCurrent)
+          g.seek(Math.max(0, t - 1), true); // a beat earlier for context
+        else g.load(track, { startAt: Math.max(0, t - 1), autoplay: true });
+      },
+      toggle: () => {
+        if (isCurrent) g.toggle();
+        else g.load(track, { startAt: cue ?? undefined, autoplay: true });
+      },
+      jump: (d) => {
+        if (isCurrent) g.skip(d);
+      },
+      rate: g.rate,
+      setRate: g.setRate,
+    }),
+    [g, isCurrent, cue, track],
   );
+  return <PlayerContext.Provider value={api}>{children}</PlayerContext.Provider>;
 }
-
-const el = () => document.querySelector<HTMLAudioElement>("audio[data-player]");
 
 export function AudioPlayer({ durationS, seed }: { durationS: number; seed: string }) {
   const t = useTranslations("recording.player");
-  const { currentTime, playing } = usePlayer();
-  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
+  const { currentTime, playing, toggle, jump: skip, seek, rate, setRate } = usePlayer();
   const waveform = useMemo(() => bars(seed, 96), [seed]);
-  const progress = durationS > 0 ? Math.min(1, currentTime / durationS) : 0;
-
-  useEffect(() => {
-    const a = el();
-    if (a) a.playbackRate = speed;
-  }, [speed]);
+  const [scrub, setScrub] = useState<number | null>(null);
+  const fraction = (e: React.PointerEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+  };
+  const progress = scrub ?? (durationS > 0 ? Math.min(1, currentTime / durationS) : 0);
 
   // Space toggles play/pause when not typing.
   useEffect(() => {
@@ -98,17 +108,13 @@ export function AudioPlayer({ durationS, seed }: { durationS: number; seed: stri
       const target = e.target as HTMLElement;
       if (e.code !== "Space" || /INPUT|TEXTAREA|BUTTON/.test(target.tagName)) return;
       e.preventDefault();
-      const a = el();
-      if (a) a.paused ? void a.play() : a.pause();
+      toggle();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [toggle]);
 
-  const jump = (delta: number) => {
-    const a = el();
-    if (a) a.currentTime = Math.max(0, Math.min(durationS, a.currentTime + delta));
-  };
+  const jump = (delta: number) => skip(delta);
 
   return (
     <div className="flex items-center gap-3">
@@ -116,16 +122,13 @@ export function AudioPlayer({ durationS, seed }: { durationS: number; seed: stri
         type="button"
         onClick={() => jump(-15)}
         aria-label={t("back")}
-        className="hidden text-muted-foreground hover:text-foreground sm:block"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground max-sm:-mx-1"
       >
         <RotateCcw className="size-4" />
       </button>
       <button
         type="button"
-        onClick={() => {
-          const a = el();
-          if (a) a.paused ? void a.play() : a.pause();
-        }}
+        onClick={toggle}
         aria-label={playing ? t("pause") : t("play")}
         className="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-transform active:scale-95"
       >
@@ -139,7 +142,7 @@ export function AudioPlayer({ durationS, seed }: { durationS: number; seed: stri
         type="button"
         onClick={() => jump(15)}
         aria-label={t("forward")}
-        className="hidden text-muted-foreground hover:text-foreground sm:block"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground max-sm:-mx-1"
       >
         <RotateCw className="size-4" />
       </button>
@@ -154,12 +157,21 @@ export function AudioPlayer({ durationS, seed }: { durationS: number; seed: stri
           if (e.key === "ArrowLeft") jump(-5);
           if (e.key === "ArrowRight") jump(5);
         }}
-        onClick={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          const a = el();
-          if (a) a.currentTime = ((e.clientX - rect.left) / rect.width) * durationS;
+        // Tap or drag (finger/mouse) to move through the audio; seek once on release.
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setScrub(fraction(e));
         }}
-        className="flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-px overflow-hidden sm:gap-[2px]"
+        onPointerMove={(e) => {
+          if (scrub !== null) setScrub(fraction(e));
+        }}
+        onPointerUp={(e) => {
+          if (scrub === null) return;
+          seek(fraction(e) * durationS + 1);
+          setScrub(null);
+        }}
+        onPointerCancel={() => setScrub(null)}
+        className="flex h-10 min-w-0 flex-1 cursor-pointer touch-none items-center gap-px overflow-hidden select-none sm:gap-[2px]"
       >
         {waveform.map((h, i) => (
           <span
@@ -174,15 +186,19 @@ export function AudioPlayer({ durationS, seed }: { durationS: number; seed: stri
         ))}
       </div>
       <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground sm:text-xs">
-        {formatClock(currentTime)} / {formatClock(durationS)}
+        {formatClock(scrub !== null ? scrub * durationS : currentTime)} / {formatClock(durationS)}
       </span>
       <button
         type="button"
-        onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] ?? 1)}
+        onClick={() =>
+          setRate(
+            SPEEDS[(SPEEDS.indexOf(rate as (typeof SPEEDS)[number]) + 1) % SPEEDS.length] ?? 1,
+          )
+        }
         aria-label={t("speed")}
         className="w-11 shrink-0 rounded-full border px-2 py-1 text-xs font-medium tabular-nums hover:bg-muted"
       >
-        {speed}×
+        {rate}×
       </button>
     </div>
   );

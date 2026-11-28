@@ -158,6 +158,11 @@ interface RecordingSource {
 
 ## Reproducción del audio
 
+- **Un solo `<audio>` para toda la app** (`components/player/global-player.tsx`, en el layout): la reproducción continúa al navegar; un mini‑reproductor lo muestra fuera de la página de la grabación (píldora arriba en móvil, tarjeta abajo a la derecha en escritorio). Pulsar play en otra grabación la sustituye; abrir una cita `?t=` solo toma el reproductor si no está sonando otra cosa.
+- **Media Session API:** título, fecha e icono en la pantalla de bloqueo / centro de control; play, pausa, ±15 s y arrastrar la barra desde el sistema, auriculares o el coche.
+- **Segundo plano:** Android y escritorio siguen sonando con la pantalla bloqueada. En iOS, las apps web instaladas tienen limitaciones conocidas de WebKit (el audio puede pausarse al bloquear o no reanudarse); se usa la vía soportada (Media Session) y se revisará en cada versión de iOS. **VERIFICAR** en un iPhone real.
+- Se recuerda la posición de cada grabación y la velocidad (almacenamiento local del navegador, solo comodidad).
+
 - La web nunca expone enlaces públicos de Drive. `/api/audio/:id` comprueba la sesión y hace de proxy en streaming con soporte de `Range`, para poder saltar a cualquier minuto.
 - Botón "Abrir en Drive" con el enlace al archivo (solo visible para el dueño en Drive).
 

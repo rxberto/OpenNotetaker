@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { AppSidebar } from "@/components/app-sidebar";
+import { GlobalPlayerProvider } from "@/components/player/global-player";
+import { MiniPlayer } from "@/components/player/mini-player";
 import { TopBar } from "@/components/top-bar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
@@ -22,20 +24,23 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const recent = userId ? await listRecordings(userId, 12) : [];
 
   return (
-    <SidebarProvider>
-      <AppSidebar
-        user={{ name, email, initials: initials(name, email) }}
-        recent={recent.map((r) => ({
-          id: r.id,
-          title: r.title,
-          processing: ACTIVE_STATUSES.includes(r.status),
-        }))}
-      />
-      <SidebarInset>
-        <TopBar />
-        {children}
-      </SidebarInset>
-      <Toaster position="top-center" />
-    </SidebarProvider>
+    <GlobalPlayerProvider>
+      <SidebarProvider>
+        <AppSidebar
+          user={{ name, email, initials: initials(name, email) }}
+          recent={recent.map((r) => ({
+            id: r.id,
+            title: r.title,
+            processing: ACTIVE_STATUSES.includes(r.status),
+          }))}
+        />
+        <SidebarInset>
+          <TopBar />
+          {children}
+        </SidebarInset>
+        <MiniPlayer />
+        <Toaster position="top-center" />
+      </SidebarProvider>
+    </GlobalPlayerProvider>
   );
 }

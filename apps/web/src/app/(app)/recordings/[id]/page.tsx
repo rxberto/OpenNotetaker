@@ -61,7 +61,13 @@ export default async function RecordingPage({
 
   return (
     <PlayerProvider
-      src={`/api/audio/${recording.id}`}
+      track={{
+        id: recording.id,
+        title,
+        src: `/api/audio/${recording.id}`,
+        durationS: recording.durationS ?? 0,
+        subtitle: dateLabel,
+      }}
       startAt={Number.isFinite(startAt) && startAt > 0 ? startAt : undefined}
     >
       <AutoRefresh active={processing} />
