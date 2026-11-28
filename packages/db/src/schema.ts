@@ -235,6 +235,8 @@ export const chats = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     /** null = global chat across all recordings. */
     recordingId: uuid().references(() => recordings.id, { onDelete: "cascade" }),
+    /** Global chat limited to these recordings (null = all of them). */
+    scope: uuid().array(),
     title: text(),
     createdAt: createdAt(),
   },

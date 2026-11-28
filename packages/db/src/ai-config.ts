@@ -8,6 +8,7 @@ import {
 } from "@opennotetaker/core";
 import { eq, gte, sum } from "drizzle-orm";
 import type { Db } from "./client";
+import { resealIntegrations } from "./integrations";
 import * as schema from "./schema";
 
 export type AiProviderName = (typeof schema.aiProvider.enumValues)[number];
@@ -132,11 +133,16 @@ export async function rotateMasterKey(db: Db, oldKey: string, newKey: string) {
   const instanceSecrets = await db.query.appSecrets.findMany();
   await db.transaction(async (tx) => {
     for (const secret of instanceSecrets) {
+      // OAuth clients are sealed (envelope + context); the rest use plain AES-GCM.
+      const value = secret.key.startsWith("oauth_client:")
+        ? sealSecret(openSecret(secret.value, oldKey, secret.key), newKey, secret.key)
+        : encryptSecret(decryptSecret(secret.value, oldKey), newKey);
       await tx
         .update(schema.appSecrets)
-        .set({ value: encryptSecret(decryptSecret(secret.value, oldKey), newKey) })
+        .set({ value })
         .where(eq(schema.appSecrets.key, secret.key));
     }
+    const integrations = await resealIntegrations(tx, oldKey, newKey);
     for (const row of rows) {
       const ctx = credentialContext(row.provider);
       const plain = openSecret(row.sealedKey, oldKey, ctx);
@@ -147,7 +153,7 @@ export async function rotateMasterKey(db: Db, oldKey: string, newKey: string) {
     }
     await tx.insert(schema.auditLog).values({
       action: "master_key.rotated",
-      target: `${rows.length} keys, ${instanceSecrets.length} instance secrets`,
+      target: `${rows.length} keys, ${instanceSecrets.length} instance secrets, ${integrations} integrations`,
     });
   });
   return rows.length;

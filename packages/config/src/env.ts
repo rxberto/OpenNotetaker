@@ -66,6 +66,10 @@ export const workerEnvSchema = baseEnvSchema.extend({
   USD_TO_EUR: z.coerce.number().positive().default(0.9),
   FFMPEG_PATH: z.string().default("ffmpeg"),
   FFPROBE_PATH: z.string().default("ffprobe"),
+  /** How often connected Plaud accounts are checked for new recordings (minutes). */
+  PLAUD_POLL_MINUTES: z.coerce.number().int().min(1).max(60).default(5),
+  /** Max size of an imported recording (same limit as uploads). */
+  MAX_UPLOAD_MB: positiveInt(500),
 });
 
 export type BaseEnv = z.infer<typeof baseEnvSchema>;

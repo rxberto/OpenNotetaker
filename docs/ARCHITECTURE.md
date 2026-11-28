@@ -147,6 +147,15 @@ interface RecordingSource {
 - Patrón de la app: barra lateral plegable al estilo de ChatGPT (nueva grabación, navegación, recientes y usuario abajo) y área central con saludo, un _composer_ redondeado y tarjetas de sugerencia. En móvil, la barra lateral es un panel deslizante.
 - Todos los textos van en `apps/web/messages/es.json` (next-intl).
 
+## Importación desde Plaud
+
+- **Acceso:** servidor MCP oficial de Plaud (`https://mcp.plaud.ai/mcp`). OAuth 2.1 + PKCE S256 contra `https://mcp.plaud.ai` (metadatos en `/.well-known/oauth-authorization-server`), con registro dinámico: cada instancia se registra una vez por URL de retorno (`app_secrets.oauth_client:plaud`, sellado). Los tokens van sellados en `integrations` (contexto `integration:plaud:<userId>`) y se renuevan solos 5 min antes de caducar.
+- **Adaptador** (`packages/providers/src/sources/plaud`): cliente MCP mínimo (Streamable HTTP, JSON o SSE) que llama a `list_files` (por fechas) y `get_file` (URL temporal del audio). El nombre del argumento de `get_file` se lee del `inputSchema` que declara el servidor.
+- **Worker:** `sources.poll` programado cada `PLAUD_POLL_MINUTES` (y «Sincronizar ahora», un job por usuario como mucho). Cada grabación nueva entra como `discovered` (índice único usuario+fuente+external_id: nunca se duplica) y encola `pipeline.download`: `downloading → stored` con límite de tamaño, hash y ffprobe; luego el pipeline normal y el push «Grabación de Plaud lista». Si el mismo audio ya se había subido a mano, se adopta esa grabación en vez de procesarla (y pagarla) dos veces.
+- **Cursor:** el inicio de la grabación más reciente vista; cada consulta relee desde el día anterior (el índice único absorbe el solape). Al conectar se elige desde dónde: solo lo nuevo (por defecto, sin gasto sorpresa), 7 o 30 días.
+- **Errores:** sesión caducada → integración en `reauth` + push «Reconecta tu Plaud»; fallo temporal → `error` y se reintenta en la siguiente vuelta.
+- **Modo fixtures:** un Plaud de ejemplo (una grabación con audio generado por ffmpeg) para dev, e2e y capturas.
+
 ## Reproducción del audio
 
 - La web nunca expone enlaces públicos de Drive. `/api/audio/:id` comprueba la sesión y hace de proxy en streaming con soporte de `Range`, para poder saltar a cualquier minuto.
@@ -163,7 +172,7 @@ interface RecordingSource {
 - **Por grabación** (`POST /api/recordings/:id/chat`, prompt `chat.recording.v1`): sistema (instrucciones + perfil de contexto + análisis + transcripción con marcas `[mm:ss S1]`, en caché) + últimos 20 mensajes. Respuesta en streaming de texto plano; las citas `[mm:ss]` se vuelven botones que saltan al minuto.
 - **«Preguntar sobre esto»:** al seleccionar texto del resumen o la transcripción aparece una burbuja; la pregunta viaja con la cita (máx. 1.500 caracteres) y el mensaje se guarda como «Sobre este fragmento…».
 - **Límites:** 20 preguntas/min por usuario, 4.000 caracteres por pregunta, respeta el tope mensual de gasto (402) y cada respuesta apunta su coste en `usage_ledger`. Nunca se registra el contenido.
-- **Global** (`POST /api/chat`, prompt `chat.global.v1`): índice de las 20 últimas grabaciones (resumen + tareas abiertas) + `websearch_to_tsquery('spanish')` sobre `transcripts.search` (columna generada, siempre al día) → las 4 mejores → fragmentos de ±2 min alrededor de cada coincidencia (máx. 6.000 caracteres por grabación). Cada grabación lleva una referencia `R1…`; el modelo cita `[R2 12:31]` y la UI lo convierte en un enlace a `/recordings/:id?t=751`, que abre la transcripción en ese minuto. Las fuentes viajan en la cabecera `X-Sources` y se guardan en `messages.citations`.
+- **Global** (`POST /api/chat`, prompt `chat.global.v1`; `recordingIds` opcional para preguntar solo a las grabaciones elegidas, guardado en `chats.scope`): índice de las 20 últimas grabaciones (resumen + tareas abiertas) + `websearch_to_tsquery('spanish')` sobre `transcripts.search` (columna generada, siempre al día) → las 4 mejores → fragmentos de ±2 min alrededor de cada coincidencia (máx. 6.000 caracteres por grabación). Cada grabación lleva una referencia `R1…`; el modelo cita `[R2 12:31]` y la UI lo convierte en un enlace a `/recordings/:id?t=751`, que abre la transcripción en ese minuto. Las fuentes viajan en la cabecera `X-Sources` y se guardan en `messages.citations`.
 - Todo se guarda en `chats` y `messages`.
 
 ## Gastos

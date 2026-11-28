@@ -251,7 +251,8 @@
         "rate_limited": "Demasiadas preguntas seguidas. Espera un momento.",
         "error": "No se pudo enviar la pregunta. Inténtalo de nuevo."
       }
-    }
+    },
+    "askInChat": "Preguntar en el chat"
   },
   "settings": {
     "title": "Ajustes",
@@ -291,6 +292,50 @@
     "providersLink": {
       "title": "Proveedores de IA",
       "description": "Claude, Mistral, ElevenLabs y tus claves de API, cifradas."
+    },
+    "plaud": {
+      "title": "Plaud",
+      "description": "Conecta tu cuenta de Plaud y tus grabaciones llegarán solas: se procesan y te avisamos cuando estén listas.",
+      "flow": {
+        "recorder": "Grabas con el Plaud",
+        "app": "App de Plaud",
+        "cloud": "Nube de Plaud",
+        "server": "Tu servidor",
+        "push": "🔔 Aviso"
+      },
+      "connect": "Conectar Plaud",
+      "reconnect": "Reconectar Plaud",
+      "reauthText": "La sesión con Plaud ha caducado. Vuelve a iniciar sesión para seguir importando; no se pierde nada.",
+      "since": {
+        "label": "¿Qué importamos al conectar?",
+        "new": "Solo las nuevas",
+        "newHint": "Recomendado: sin gasto extra",
+        "7": "Últimos 7 días",
+        "7Hint": "Y todo lo nuevo",
+        "30": "Últimos 30 días",
+        "30Hint": "Y todo lo nuevo"
+      },
+      "status": {
+        "active": "Conectado",
+        "reauth": "Reconecta",
+        "error": "Reintentando"
+      },
+      "lastSync": "Última comprobación: {when}",
+      "neverSynced": "Comprobando por primera vez…",
+      "errorHint": "Plaud no respondió; se reintenta solo",
+      "syncNow": "Sincronizar ahora",
+      "disconnect": "Desconectar",
+      "confirmDisconnect": "¿Seguro?",
+      "cancel": "Cancelar",
+      "privacy": "Inicias sesión en Plaud, no aquí: OpenNotetaker nunca ve tu contraseña. El acceso se guarda cifrado en tu servidor y nunca se borra nada de tu nube de Plaud.",
+      "toast": {
+        "connected": "Plaud conectado. Tus grabaciones nuevas llegarán solas.",
+        "denied": "Has cancelado el acceso a Plaud.",
+        "error": "No se pudo conectar con Plaud. Inténtalo de nuevo.",
+        "syncing": "Buscando grabaciones nuevas…",
+        "slowDown": "Espera un momento antes de volver a sincronizar.",
+        "disconnected": "Plaud desconectado."
+      }
     }
   },
   "pdf": {
@@ -569,24 +614,14 @@
     "emptyRecordings": "Ninguna grabación con coste este mes."
   },
   "chat": {
-    "heading": "Pregunta a todas tus grabaciones",
-    "subheading": "Busca en tus reuniones, clases y llamadas. Cada respuesta enlaza a la grabación y al minuto exacto.",
+    "subheading": "Pregunta sobre todas tus reuniones, clases y llamadas, o elige cuáles. Cada respuesta enlaza a la grabación y al minuto exacto.",
     "title": "Chat",
     "empty": "Pregunta lo que quieras sobre todo lo que has grabado: qué se decidió, qué tienes pendiente, qué dijo alguien…",
-    "suggestions": [
-      "¿Qué tengo pendiente esta semana?",
-      "¿Qué se decidió sobre el piloto?",
-      "¿Qué dudas quedaron abiertas?",
-      "Resúmeme mis últimas reuniones"
-    ],
-    "placeholder": "Pregunta a todas tus grabaciones…",
+    "placeholder": "Pregunta lo que quieras…",
     "placeholderQuote": "¿Qué quieres saber de este fragmento?",
     "removeQuote": "Quitar la cita",
     "send": "Enviar",
     "clear": "Nueva conversación",
-    "new": "+ Nueva",
-    "history": "Conversaciones",
-    "noHistory": "Todavía no hay conversaciones.",
     "untitled": "Conversación",
     "disclaimer": "Las respuestas se basan solo en tus grabaciones. Revisa los datos importantes en el audio.",
     "errors": {
@@ -594,7 +629,54 @@
       "not_configured": "Falta configurar la IA de análisis en Ajustes → Proveedores de IA.",
       "rate_limited": "Demasiadas preguntas seguidas. Espera un momento.",
       "error": "No se pudo enviar la pregunta. Inténtalo de nuevo."
-    }
+    },
+    "hero": "¿En qué te ayudo hoy?",
+    "thinking": "Buscando en tus grabaciones…",
+    "copy": "Copiar",
+    "spend": "Este mes: {spent}",
+    "spendOf": "Este mes: {spent} de {cap}",
+    "cards": [
+      {
+        "title": "¿Qué tengo pendiente esta semana?",
+        "hint": "Tareas y plazos de todas tus reuniones"
+      },
+      {
+        "title": "¿Qué le prometí a cada persona?",
+        "hint": "Compromisos, con quién y para cuándo"
+      },
+      {
+        "title": "¿Qué dudas quedaron abiertas?",
+        "hint": "Preguntas sin respuesta y temas pendientes"
+      },
+      {
+        "title": "Resúmeme mis últimas reuniones",
+        "hint": "Lo importante, en pocas líneas"
+      }
+    ],
+    "scope": {
+      "all": "Todas las grabaciones",
+      "allHint": "Busca en todo lo que has grabado",
+      "one": "1 grabación",
+      "many": "{count} grabaciones",
+      "pick": "O elige reuniones y conversaciones",
+      "search": "Buscar grabación…",
+      "noResults": "Ninguna grabación coincide."
+    },
+    "historyPanel": {
+      "open": "Historial",
+      "title": "Historial",
+      "search": "Buscar en el historial",
+      "empty": "Sin conversaciones todavía",
+      "emptyHint": "Tus conversaciones aparecerán aquí.",
+      "noResults": "Ninguna conversación coincide",
+      "new": "Nueva conversación"
+    },
+    "suggestions": [
+      "¿Qué tengo pendiente esta semana?",
+      "¿Qué le prometí a cada persona?",
+      "¿Qué dudas quedaron abiertas?",
+      "Resúmeme mis últimas reuniones"
+    ]
   },
   "tasks": {
     "title": "Tareas y plazos",

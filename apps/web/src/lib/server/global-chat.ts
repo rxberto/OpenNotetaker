@@ -32,16 +32,23 @@ export async function buildGlobalContext(
     glossary?: string[];
   } | null,
   timeZone: string,
+  /** Only these recordings (the user picked them in the composer); null/empty = all. */
+  scope?: string[] | null,
 ) {
   const db = getDb();
+  const scoped = !!scope?.length;
   const [latest, ranked] = await Promise.all([
     db.query.recordings.findMany({
-      where: and(eq(schema.recordings.userId, userId), eq(schema.recordings.status, "done")),
+      where: and(
+        eq(schema.recordings.userId, userId),
+        eq(schema.recordings.status, "done"),
+        ...(scoped ? [inArray(schema.recordings.id, scope as string[])] : []),
+      ),
       orderBy: desc(schema.recordings.recordedAt),
       limit: INDEX_SIZE,
       columns: { id: true, title: true, recordedAt: true, createdAt: true },
     }),
-    rankRecordings(db, userId, question, EXCERPT_RECORDINGS),
+    rankRecordings(db, userId, question, EXCERPT_RECORDINGS, scope ?? undefined),
   ]);
 
   const extraIds = ranked
@@ -67,7 +74,12 @@ export async function buildGlobalContext(
     };
   }
 
-  const excerptIds = ranked.map((r) => r.recordingId);
+  // Scoped to 1–4 recordings: always read all of them (more text each when there are fewer).
+  const excerptIds =
+    scoped && latest.length <= EXCERPT_RECORDINGS
+      ? latest.map((r) => r.id)
+      : ranked.map((r) => r.recordingId);
+  const excerptChars = scoped ? Math.floor(24_000 / Math.max(1, excerptIds.length)) : 6000;
   const [analyses, tasks, transcripts] = await Promise.all([
     db.query.analyses.findMany({
       where: inArray(schema.analyses.recordingId, ids),
@@ -122,7 +134,7 @@ export async function buildGlobalContext(
         ref: entry.ref,
         title: entry.title,
         date: entry.date,
-        segments: pickExcerpts(segments, question),
+        segments: pickExcerpts(segments, question, { maxChars: excerptChars }),
       },
     ];
   });

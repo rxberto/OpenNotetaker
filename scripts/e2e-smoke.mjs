@@ -189,6 +189,14 @@ assert(
   g2.status === 200 && g2.headers.get("x-chat-id") === globalChatId,
   "global chat continues the same conversation",
 );
+const scoped = await globalAsk({ message: "¿Qué se decidió?", recordingIds: [recordingId] });
+const scopeStored = sql(
+  `select array_to_string(scope, ',') from chats where id = '${scoped.headers.get("x-chat-id")}'`,
+);
+assert(
+  scoped.status === 200 && scopeStored === recordingId,
+  "global chat can be limited to chosen recordings",
+);
 const foreign = await globalAsk({
   chatId: "00000000-0000-4000-8000-000000000000",
   message: "hola",
@@ -204,6 +212,48 @@ assert(
   tasksHtml.includes("Tareas y plazos") && tasksHtml.includes(firstTask.slice(0, 20)),
   "tasks page lists tasks from all recordings",
 );
+
+// Plaud (fixtures mode): "Connect Plaud" form → integration stored sealed → poll → download →
+// pipeline → done. The server action is posted like a no-JS browser would (progressive form).
+const settingsHtml = await (await fetch(`${BASE}/settings`, { headers: { cookie } })).text();
+const actionField = settingsHtml.match(/name="(\$ACTION_ID_[0-9a-f]+)"/)?.[1];
+assert(!!actionField && settingsHtml.includes("Conectar Plaud"), "settings shows Connect Plaud");
+const connectForm = new FormData();
+connectForm.append(actionField, "");
+connectForm.append("since", "new");
+const connect = await fetch(`${BASE}/settings`, {
+  method: "POST",
+  body: connectForm,
+  headers: { cookie },
+  redirect: "manual",
+});
+assert(connect.status < 500, `connect Plaud action runs (HTTP ${connect.status})`);
+const sealed = sql(
+  `select encrypted_tokens from integrations where user_id = '${userId}' and provider = 'plaud'`,
+);
+assert(sealed.startsWith("e1.") && !sealed.includes("fixture"), "Plaud tokens are stored sealed");
+let plaudStatus = "";
+let plaudId = "";
+for (let i = 0; i < 90 && plaudStatus !== "done" && plaudStatus !== "failed"; i++) {
+  await new Promise((r) => setTimeout(r, 1000));
+  const row = sql(
+    `select id || '|' || status from recordings where user_id = '${userId}' and source = 'plaud'`,
+  );
+  [plaudId, plaudStatus] = row ? row.split("|") : ["", ""];
+}
+assert(
+  plaudStatus === "done",
+  `Plaud recording imported and processed automatically (status: ${plaudStatus})`,
+);
+assert(
+  sql(`select audio_mime from recordings where id = '${plaudId}'`) === "audio/mpeg" &&
+    sql(`select notified_at is not null from recordings where id = '${plaudId}'`) === "t",
+  "imported audio validated by ffprobe and the user notified",
+);
+const syncAgain = sql(
+  `select count(*) from recordings where user_id = '${userId}' and source = 'plaud'`,
+);
+assert(syncAgain === "1", "a recording is never imported twice");
 
 sql(`delete from users where id = '${userId}'`);
 console.log("e2e smoke passed");

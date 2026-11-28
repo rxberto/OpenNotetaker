@@ -4,12 +4,13 @@ import { budgetExceeded, schema } from "@opennotetaker/db";
 import { eq } from "drizzle-orm";
 import { notifyRecording } from "../notify";
 import { nextQuotaReset, type PipelineStep, QUEUES, singletonKeyFor } from "../queues";
+import { downloadStep } from "../sources/plaud";
 import { analyzeStep } from "./analyze";
 import type { PipelineContext } from "./context";
 import { markError } from "./status";
 import { transcribeStep } from "./transcribe";
 
-const STEPS = { transcribe: transcribeStep, analyze: analyzeStep } as const;
+const STEPS = { download: downloadStep, transcribe: transcribeStep, analyze: analyzeStep } as const;
 
 /**
  * Runs a step and applies the error policy (CLAUDE.md → Errores):
@@ -31,7 +32,8 @@ export async function assertWithinBudget(ctx: PipelineContext) {
 
 export async function runStep(ctx: PipelineContext, step: PipelineStep, recordingId: string) {
   try {
-    await assertWithinBudget(ctx);
+    // Downloading costs nothing; the cap is checked again before transcribing.
+    if (step !== "download") await assertWithinBudget(ctx);
     await STEPS[step](ctx, recordingId);
   } catch (err) {
     const kind =
@@ -47,7 +49,7 @@ export async function runStep(ctx: PipelineContext, step: PipelineStep, recordin
     if (kind === "quota") {
       await markError(ctx.db, recordingId, "quota_blocked", "quota", message);
       await ctx.boss.send(
-        step === "transcribe" ? QUEUES.transcribe : QUEUES.analyze,
+        QUEUES[step],
         { recordingId },
         {
           startAfter: nextQuotaReset(new Date()),

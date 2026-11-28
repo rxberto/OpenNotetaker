@@ -36,6 +36,13 @@
       "when": 1795900938282,
       "tag": "0004_transcript_search",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795902066099,
+      "tag": "0005_chat_scope",
+      "breakpoints": true
     }
   ]
 }

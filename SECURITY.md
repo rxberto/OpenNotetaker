@@ -43,6 +43,23 @@ API keys added in **Settings → AI providers** are protected like this:
 - **Rotation.** `NEW_APP_ENCRYPTION_KEY=… docker compose run --rm -e NEW_APP_ENCRYPTION_KEY worker node --import tsx src/rotate-key.ts`
   re-encrypts everything; then switch `APP_ENCRYPTION_KEY` and restart.
 
+## Plaud connection
+
+- **No password, ever.** You sign in on Plaud's own page (OAuth 2.1 + PKCE S256, via the
+  authorization server of Plaud's official MCP server). Each instance registers itself as a
+  public client; there is no shared secret to leak.
+- **Tokens sealed per user.** Access and refresh tokens are envelope-encrypted like API keys and
+  bound to `integration:plaud:<userId>`: a row copied to another user doesn't decrypt. They are
+  re-sealed on master key rotation.
+- **OAuth state** (PKCE verifier + state) travels in a 10-minute, encrypted, httpOnly cookie bound
+  to the signed-in user; the callback rejects a wrong state, user or expiry.
+- **SSRF guard.** The audio URL comes from Plaud's response, so the worker only downloads over
+  https from Plaud's storage hosts (`*.amazonaws.com`, `*.plaud.ai`), refuses redirects, enforces
+  the size limit while streaming and validates the real format with ffprobe.
+- **Read-only.** OpenNotetaker only lists and downloads; it never deletes anything from your Plaud
+  cloud. Connect, reconnect and disconnect are recorded in the audit log.
+- **Expired sign-in** → the integration shows "Reconnect" and you get a push; nothing is lost.
+
 ## Web hardening
 
 - **Strict Content-Security-Policy** with a per-request nonce and `'strict-dynamic'`: only our own

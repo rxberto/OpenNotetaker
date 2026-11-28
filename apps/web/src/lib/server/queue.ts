@@ -5,6 +5,7 @@ import { PgBoss } from "pg-boss";
 /** Queue names shared with apps/worker/src/queues.ts. */
 export const QUEUES = { transcribe: "pipeline.transcribe", analyze: "pipeline.analyze" } as const;
 export const ADMIN_ALERT_QUEUE = "system.admin_alert";
+export const POLL_QUEUE = "sources.poll";
 
 let boss: Promise<PgBoss> | undefined;
 
@@ -39,4 +40,10 @@ export async function sendAdminAlert(userIds: string[], title: string, body: str
   if (userIds.length === 0) return;
   const b = await getBoss();
   await b.send(ADMIN_ALERT_QUEUE, { userIds, title, body });
+}
+
+/** "Sync now" for one user's connected sources (one pending job per user at most). */
+export async function sendPoll(userId: string) {
+  const b = await getBoss();
+  await b.send(POLL_QUEUE, { userId }, { singletonKey: `poll:${userId}` });
 }

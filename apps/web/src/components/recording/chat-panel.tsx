@@ -4,30 +4,11 @@ import { parseUserMessage } from "@opennotetaker/prompts";
 import { ArrowUp, Loader2, Quote, RotateCcw, Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { type ChatMessage, useChatStream } from "@/components/chat/use-chat-stream";
 import { cn } from "@/lib/utils";
-import { type AnswerSource, RichAnswer } from "./rich-answer";
+import { RichAnswer } from "./rich-answer";
 
-export type ChatMessage = {
-  id: string;
-  role: "user" | "assistant" | "system";
-  content: string;
-  sources?: AnswerSource[];
-};
-
-/** Decodes the X-Sources header (base64url JSON) sent by the global chat. */
-function readSources(res: Response): AnswerSource[] | undefined {
-  const raw = res.headers.get("x-sources");
-  if (!raw) return undefined;
-  try {
-    const bytes = Uint8Array.from(atob(raw.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
-      c.charCodeAt(0),
-    );
-    return JSON.parse(new TextDecoder().decode(bytes)) as AnswerSource[];
-  } catch {
-    return undefined;
-  }
-}
+export type { ChatMessage };
 
 /**
  * ChatGPT-style thread. Used for one recording (`/api/recordings/:id/chat`, quotes from
@@ -60,11 +41,19 @@ export function ChatPanel({
   className?: string;
 }) {
   const t = useTranslations(ns);
-  const [messages, setMessages] = useState<ChatMessage[]>(
-    initial.filter((m) => m.role !== "system"),
-  );
+  const {
+    messages,
+    setMessages,
+    busy,
+    send: stream,
+  } = useChatStream({
+    endpoint,
+    initial,
+    ns,
+    onResponse,
+    onDone,
+  });
   const [input, setInput] = useState("");
-  const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -82,44 +71,10 @@ export function ChatPanel({
     const content = quote
       ? `Sobre este fragmento de la grabación:\n«${quote}»\n\n${question}`
       : question;
-    const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: "user", content };
-    const assistantId = `a-${Date.now()}`;
-    setMessages((m) => [...m, userMsg, { id: assistantId, role: "assistant", content: "" }]);
-    setInput("");
     const sentQuote = quote;
+    setInput("");
     onClearQuote();
-    setBusy(true);
-    try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...extraBody, message: question, quote: sentQuote }),
-      });
-      if (!res.ok || !res.body) {
-        const { error } = (await res.json().catch(() => ({}))) as { error?: string };
-        setMessages((m) => m.filter((x) => x.id !== assistantId && x.id !== userMsg.id));
-        toast.error(t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.error"));
-        return;
-      }
-      onResponse?.(res);
-      const sources = readSources(res);
-      if (sources) setMessages((m) => m.map((x) => (x.id === assistantId ? { ...x, sources } : x)));
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
-        setMessages((m) =>
-          m.map((x) => (x.id === assistantId ? { ...x, content: x.content + chunk } : x)),
-        );
-      }
-      onDone?.();
-    } catch {
-      toast.error(t("errors.error"));
-    } finally {
-      setBusy(false);
-    }
+    await stream(content, { ...extraBody, message: question, quote: sentQuote });
   }
 
   const suggestions = t.raw("suggestions") as string[];

@@ -8,6 +8,7 @@ import type { PipelineContext } from "./pipeline/context";
 import { markExhausted, runStep } from "./pipeline/run";
 import { createProviders } from "./providers";
 import { type PipelineJob, QUEUES } from "./queues";
+import { pollSources } from "./sources/plaud";
 
 const log = createLogger("worker");
 const env = loadWorkerEnv();
@@ -30,9 +31,24 @@ await boss.createQueue(QUEUES.ping);
 await boss.createQueue(QUEUES.failed);
 await boss.createQueue(QUEUES.adminAlert);
 const retry = { retryLimit: 5, retryDelay: 30, retryBackoff: true, deadLetter: QUEUES.failed };
+await boss.createQueue(QUEUES.poll, { retryLimit: 0, expireInSeconds: 10 * 60 });
+await boss.createQueue(QUEUES.download, { ...retry, expireInSeconds: 30 * 60 });
 await boss.createQueue(QUEUES.transcribe, { ...retry, expireInSeconds: 2 * 60 * 60 });
 await boss.createQueue(QUEUES.analyze, { ...retry, expireInSeconds: 30 * 60 });
 
+await boss.work<{ userId?: string }>(QUEUES.poll, async ([job]) => {
+  await pollSources(ctx, job?.data?.userId);
+});
+// Scheduled sync of connected sources (Plaud). Each account is checked; nothing is downloaded twice.
+await boss.schedule(
+  QUEUES.poll,
+  `*/${env.PLAUD_POLL_MINUTES} * * * *`,
+  {},
+  { singletonKey: "poll:all" },
+);
+await boss.work<PipelineJob>(QUEUES.download, { localConcurrency: 2 }, async ([job]) => {
+  if (job) await runStep(ctx, "download", job.data.recordingId);
+});
 await boss.work<PipelineJob>(QUEUES.transcribe, { localConcurrency: 2 }, async ([job]) => {
   if (job) await runStep(ctx, "transcribe", job.data.recordingId);
 });

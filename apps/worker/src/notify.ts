@@ -74,7 +74,7 @@ export async function notifyRecording(
   const { db, log } = ctx;
   const rec = await db.query.recordings.findFirst({
     where: and(eq(schema.recordings.id, recordingId), isNull(schema.recordings.notifiedAt)),
-    columns: { id: true, userId: true, title: true },
+    columns: { id: true, userId: true, title: true, source: true },
   });
   if (!rec) return;
   const settings = await db.query.userSettings.findFirst({
@@ -93,7 +93,7 @@ export async function notifyRecording(
   const payload: PushPayload =
     outcome === "done"
       ? {
-          title: "Grabación lista",
+          title: rec.source === "plaud" ? "Grabación de Plaud lista" : "Grabación lista",
           body: rec.title ?? "Tu grabación ya está transcrita y analizada.",
           url: `/recordings/${rec.id}`,
           tag: rec.id,

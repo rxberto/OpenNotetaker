@@ -1,6 +1,6 @@
 "use client";
 
-import { FileDown, MoreHorizontal, Pencil, RotateCw, Trash2 } from "lucide-react";
+import { FileDown, MessagesSquare, MoreHorizontal, Pencil, RotateCw, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { deleteRecording, renameRecording, retryRecording } from "@/app/(app)/actions";
@@ -81,6 +81,9 @@ export function RecordingMenu({ id, title }: { id: string; title: string }) {
         <DropdownMenuContent align="end" className="w-44">
           <DropdownMenuItem render={<a href={`/api/recordings/${id}/pdf`} download />}>
             <FileDown /> {t("downloadPdf")}
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<a href={`/chat?recording=${id}`} />}>
+            <MessagesSquare /> {t("askInChat")}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setRenaming(true)}>
             <Pencil /> {t("rename")}

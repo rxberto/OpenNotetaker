@@ -1,63 +1,90 @@
-import { MessagesSquare } from "lucide-react";
-import Link from "next/link";
+import { loadWebEnv } from "@opennotetaker/config";
+import { monthSpendEur, schema } from "@opennotetaker/db";
+import { eq } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
-import type { ChatMessage } from "@/components/recording/chat-panel";
-import { formatDay } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { auth } from "@/auth";
+import type { ChatMessage } from "@/components/chat/use-chat-stream";
+import { getDb } from "@/lib/db";
+import { formatDay, formatEur } from "@/lib/format";
+import { dayPart, firstName } from "@/lib/greeting";
+import { isAdmin } from "@/lib/server/admin";
+import { listGlobalChats, listRecordings } from "@/lib/server/recordings";
 import { GlobalChat } from "./global-chat";
 
+/** "hace 6 h", "ayer"… computed on the server (no hydration mismatch). */
+function relative(date: Date, now: Date): string {
+  const rtf = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
+  const s = Math.round((date.getTime() - now.getTime()) / 1000);
+  const abs = Math.abs(s);
+  if (abs < 60) return rtf.format(0, "minute");
+  if (abs < 3600) return rtf.format(Math.round(s / 60), "minute");
+  if (abs < 86_400) return rtf.format(Math.round(s / 3600), "hour");
+  if (abs < 7 * 86_400) return rtf.format(Math.round(s / 86_400), "day");
+  return rtf.format(Math.round(s / (7 * 86_400)), "week");
+}
+
 export async function ChatPage({
+  userId,
   chatId,
+  title,
   initial,
-  history,
-  timeZone,
+  scope,
 }: {
+  userId: string;
   chatId: string | null;
+  title: string | null;
   initial: ChatMessage[];
-  history: { id: string; title: string | null; createdAt: Date }[];
-  timeZone: string;
+  scope: string[];
 }) {
-  const t = await getTranslations("chat");
+  const env = loadWebEnv();
+  const tz = env.DEFAULT_TIMEZONE;
+  const now = new Date();
+  const [history, recordings, admin, session, t, home] = await Promise.all([
+    listGlobalChats(userId, 100),
+    listRecordings(userId, 100),
+    isAdmin(userId),
+    auth(),
+    getTranslations("chat"),
+    getTranslations("home"),
+  ]);
+
+  let spend: string | null = null;
+  if (admin) {
+    const db = getDb();
+    const [spent, settings] = await Promise.all([
+      monthSpendEur(db, now),
+      db.query.aiSettings.findFirst({ where: eq(schema.aiSettings.id, 1) }),
+    ]);
+    const cap = settings?.monthlyBudgetEur;
+    spend =
+      cap != null
+        ? t("spendOf", { spent: formatEur(spent), cap: formatEur(cap) })
+        : t("spend", { spent: formatEur(spent) });
+  }
+  const name = firstName(session?.user?.name);
+  const part = dayPart(now, tz);
+
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pt-2 pb-16 sm:pt-8 lg:grid-cols-[1fr_260px]">
-      <div className="min-w-0 space-y-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{t("heading")}</h1>
-          <p className="text-sm text-muted-foreground">{t("subheading")}</p>
-        </div>
-        <GlobalChat chatId={chatId} initial={initial} />
-      </div>
-      <aside className="space-y-2 lg:pt-16">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium text-muted-foreground">{t("history")}</h2>
-          <Link href="/chat" className="text-xs text-muted-foreground hover:text-foreground">
-            {t("new")}
-          </Link>
-        </div>
-        {history.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("noHistory")}</p>
-        ) : (
-          <ul className="space-y-0.5">
-            {history.map((c) => (
-              <li key={c.id}>
-                <Link
-                  href={`/chat/${c.id}`}
-                  className={cn(
-                    "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-muted",
-                    c.id === chatId && "bg-muted",
-                  )}
-                >
-                  <MessagesSquare className="size-3.5 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate">{c.title ?? t("untitled")}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {formatDay(c.createdAt, timeZone)}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </aside>
-    </div>
+    <GlobalChat
+      key={chatId ?? "new"}
+      chatId={chatId}
+      title={title}
+      initial={initial}
+      initialScope={scope}
+      recordings={recordings
+        .filter((r) => r.status === "done")
+        .map((r) => ({
+          id: r.id,
+          title: r.title ?? t("untitled"),
+          date: formatDay(r.recordedAt, tz),
+        }))}
+      history={history.map((c) => ({
+        id: c.id,
+        title: c.title ?? t("untitled"),
+        when: relative(c.createdAt, now),
+      }))}
+      spend={spend}
+      greeting={name ? home(`greeting.${part}`, { name }) : t("hero")}
+    />
   );
 }

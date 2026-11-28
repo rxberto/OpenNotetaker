@@ -16,6 +16,8 @@ export const runtime = "nodejs";
 const Body = z.object({
   chatId: z.string().uuid().nullish(),
   message: z.string().trim().min(1).max(4000),
+  /** Ask only about these recordings (empty/omitted = all). */
+  recordingIds: z.array(z.string().uuid()).max(20).nullish(),
 });
 
 let limiter: RateLimiter | undefined;
@@ -35,7 +37,7 @@ export async function POST(request: Request) {
 
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad_request" }, { status: 400 });
-  const { chatId: requestedId, message } = parsed.data;
+  const { chatId: requestedId, message, recordingIds } = parsed.data;
 
   const db = getDb();
   if (process.env.AI_PROVIDERS !== "fixtures" && (await budgetExceeded(db))) {
@@ -64,11 +66,22 @@ export async function POST(request: Request) {
   if (!chat) {
     [chat] = await db
       .insert(schema.chats)
-      .values({ userId, recordingId: null, title: message.slice(0, 80) })
+      .values({
+        userId,
+        recordingId: null,
+        scope: recordingIds?.length ? recordingIds : null,
+        title: message.slice(0, 80),
+      })
       .returning();
   }
   if (!chat) return Response.json({ error: "error" }, { status: 500 });
   const chatId = chat.id;
+  // The picker can change mid-conversation; the latest choice is remembered on the chat.
+  let scope = chat.scope;
+  if (recordingIds !== undefined && requestedId) {
+    scope = recordingIds?.length ? recordingIds : null;
+    await db.update(schema.chats).set({ scope }).where(eq(schema.chats.id, chatId));
+  }
 
   const history = (
     await db.query.messages.findMany({

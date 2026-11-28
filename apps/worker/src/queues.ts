@@ -4,6 +4,10 @@
  */
 export const QUEUES = {
   ping: "system.ping",
+  /** Checks connected sources (Plaud) for new recordings; scheduled + "sync now". */
+  poll: "sources.poll",
+  /** Downloads a discovered recording from its source into storage. */
+  download: "pipeline.download",
   transcribe: "pipeline.transcribe",
   analyze: "pipeline.analyze",
   /** Jobs that exhausted their retries land here and mark the recording as failed. */
@@ -12,7 +16,7 @@ export const QUEUES = {
   adminAlert: "system.admin_alert",
 } as const;
 
-export type PipelineStep = "transcribe" | "analyze";
+export type PipelineStep = "download" | "transcribe" | "analyze";
 
 export interface PipelineJob {
   recordingId: string;

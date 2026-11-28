@@ -123,7 +123,16 @@ Las imágenes publicadas en GHCR (`docker compose pull`) llegan en la fase 5; ha
 
 Abre `https://notes.tudominio.com` y entra con Google. Conectar Drive en Ajustes llega en la fase 4.
 
-## 7. Atajo de iOS (subida desde la app de Plaud o desde Notas de voz)
+## 7. Plaud: importación automática
+
+1. Comprueba que `AUTH_URL` es la dirección pública https de tu instancia: Plaud devuelve el navegador a `AUTH_URL/api/integrations/plaud/callback`.
+2. En OpenNotetaker: Ajustes → Plaud → elige qué importar al conectar (solo lo nuevo, recomendado, o los últimos 7/30 días) → **Conectar Plaud**.
+3. Inicia sesión en la página de Plaud y acepta. Al volver verás «Conectado».
+4. En la app de Plaud, deja activada la sincronización con la nube. A partir de ahí, cada grabación nueva llega sola: el worker mira cada `PLAUD_POLL_MINUTES` (5 por defecto), la descarga, la procesa y te manda el aviso push.
+
+Si la sesión caduca verás «Reconecta» (y te llega un aviso). Nada se borra de tu nube de Plaud. Si Plaud cambia su acceso, el Atajo de iOS de abajo sigue funcionando como plan B.
+
+## 8. Atajo de iOS (subida desde la app de Plaud o desde Notas de voz)
 
 1. En OpenNotetaker: Ajustes → Tokens de ingesta → crea un token y cópialo.
 2. En Atajos, crea uno nuevo que aparezca en la hoja de compartir y acepte archivos.
@@ -135,11 +144,11 @@ Abre `https://notes.tudominio.com` y entra con Google. Conectar Drive en Ajustes
 
 Para probarlo desde la terminal: `curl -H "Authorization: Bearer ont_…" -F file=@reunion.m4a https://notes.tudominio.com/api/ingest`. El límite por defecto es de 30 subidas por hora y token (`INGEST_RATE_LIMIT_PER_HOUR`).
 
-## 8. Instalar la PWA en el iPhone
+## 9. Instalar la PWA en el iPhone
 
 Abre la web en Safari → Compartir → Añadir a pantalla de inicio. Abre la app desde el icono y acepta las notificaciones; en iOS solo funcionan con la PWA instalada.
 
-## 9. Copias de seguridad y restauración
+## 10. Copias de seguridad y restauración
 
 > Llega en la fase 4. Mientras tanto, haz copias a mano: `docker compose exec -T db pg_dump -Fc -U ont opennotetaker > opennotetaker-$(date +%F).dump`
 
@@ -151,7 +160,7 @@ docker compose exec -T db pg_restore -U ont -d opennotetaker --clean < opennotet
 
 - Prueba una restauración al menos una vez después del primer despliegue.
 
-## 10. Actualizar
+## 11. Actualizar
 
 ```bash
 cd /opt/opennotetaker && git pull
@@ -159,7 +168,7 @@ docker compose up -d --build   # el worker aplica las migraciones nuevas al arra
 ```
 Fija `ONT_VERSION` a una versión concreta en producción. Usar `latest` solo te lo recomiendo para pruebas.
 
-## 11. Problemas habituales
+## 12. Problemas habituales
 
 | Síntoma                                | Causa probable                                                                                   |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------ |

@@ -204,6 +204,22 @@ try {
   console.log("✓ docs/assets/screenshots/chat-global.png");
   await shot(`${BASE}/tasks`, "screenshots/tasks.png", { height: 900 });
 
+  // Chat: empty state (ChatGPT-style) and the scope picker open.
+  await shot(`${BASE}/chat`, "screenshots/chat-home.png");
+  const [scopeBtn] = await page.$$('xpath/.//button[contains(., "Todas las grabaciones")]');
+  await scopeBtn?.click();
+  await new Promise((r) => setTimeout(r, 300));
+  await page.screenshot({ path: `${root}docs/assets/screenshots/chat-scope.png` });
+  console.log("✓ docs/assets/screenshots/chat-scope.png");
+
+  // Settings → Plaud (not connected yet: the connect card).
+  sql(`delete from integrations where user_id = '${userId}'`);
+  await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });
+  await page.goto(`${BASE}/settings`, { waitUntil: "networkidle0" });
+  const card = await page.$("#sources");
+  await card?.screenshot({ path: `${root}docs/assets/screenshots/plaud-connect.png` });
+  console.log("✓ docs/assets/screenshots/plaud-connect.png");
+
   await shot(`${BASE}/usage`, "screenshots/usage.png", { height: 1100 });
   await shot(`${BASE}/usage`, "screenshots/usage-light.png", { height: 1100, scheme: "light" });
   await shot(`${BASE}/`, "screenshots/home-mobile.png", {

@@ -16,8 +16,8 @@ export function buildCsp(nonce: string, opts: { dev: boolean; https: boolean }) 
     "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
-    // Google sign-in posts to our auth route, which redirects to Google.
-    "form-action 'self' https://accounts.google.com",
+    // Google sign-in and "Connect Plaud" post to our server, which redirects to their sign-in.
+    "form-action 'self' https://accounts.google.com https://mcp.plaud.ai",
     "frame-ancestors 'none'",
     ...(opts.https ? ["upgrade-insecure-requests"] : []),
   ].join("; ");

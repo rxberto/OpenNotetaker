@@ -71,6 +71,18 @@ describe.skipIf(!url)("rankRecordings (Postgres full-text search)", () => {
     expect(all.map((r) => r.recordingId)).not.toContain(ids.foreign);
   });
 
+  it("ranks only within the chosen recordings when the chat is scoped", async () => {
+    const scoped = await rankRecordings(db, userId, "ERP integración derivadas", 10, [
+      ids.class as string,
+    ]);
+    expect(scoped.map((r) => r.recordingId)).toEqual([ids.class]);
+    const two = await rankRecordings(db, userId, "ERP integración derivadas", 10, [
+      ids.class as string,
+      ids.erp as string,
+    ]);
+    expect(two).toHaveLength(2);
+  });
+
   it("returns nothing for empty or stopword-only questions", async () => {
     expect(await rankRecordings(db, userId, "¿y?")).toEqual([]);
   });

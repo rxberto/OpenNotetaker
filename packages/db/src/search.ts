@@ -16,6 +16,8 @@ export async function rankRecordings(
   userId: string,
   query: string,
   limit = 5,
+  /** Only rank within these recordings (chat scoped to some meetings). */
+  onlyIds?: string[],
 ): Promise<RankedRecording[]> {
   const words = query
     .toLowerCase()
@@ -30,6 +32,7 @@ export async function rankRecordings(
     join recordings r on r.id = t.recording_id,
       websearch_to_tsquery('spanish', ${orQuery}) q
     where r.user_id = ${userId} and t.search @@ q
+      ${onlyIds?.length ? sql`and r.id = any(${sql.raw(`'{${onlyIds.filter((i) => /^[0-9a-f-]{36}$/i.test(i)).join(",")}}'`)}::uuid[])` : sql``}
     group by t.recording_id
     order by rank desc
     limit ${limit}`);
