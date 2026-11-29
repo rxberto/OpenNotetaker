@@ -284,7 +284,7 @@ Found a vulnerability? See [SECURITY.md](SECURITY.md).
 | **2 · Plaud import**  | Automatic import from Plaud cloud (iOS Shortcut as plan B)                                                                          | ✅ beta  |
 | **3 · Chat & search** | Chat per recording and across all meetings (or the ones you pick), full-text search with ⌘K, citations                              | ✅       |
 | **4 · Integrations**  | Google Drive archive, Google Calendar (with confirmation), web push, encrypted nightly backups                                      | ✅       |
-| **5 · Launch**        | English UI, installer, GHCR images (amd64 + arm64), docs and demo                                                                   | ⏳       |
+| **5 · Launch**        | English UI, one-command installer, GHCR images (amd64 + arm64), docs and demo                                                       | ✅       |
 | **Later**             | Local Whisper (100% offline), more providers (Groq, OpenAI-compatible, Ollama), multi-user, semantic search, Notion/Obsidian export | 💡       |
 
 Details: [docs/PLAN.md](docs/PLAN.md).

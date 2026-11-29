@@ -73,14 +73,15 @@ Tener una "Plaud propia" funcionando en uso real en 3–4 semanas y publicarla c
 
 **Pendiente con cuentas reales (al final):** probar Drive y Calendar con un proyecto de Google publicado y confirmar si `calendar.app.created` es un scope sensible (VERIFICAR en DEPLOY).
 
-### Fase 5 — Lanzamiento open source (3–5 días)
+### Fase 5 — Lanzamiento open source
 
-- README y docs en inglés (manteniendo `README.es.md`), capturas y GIF de demo.
-- Instalador: `curl … | bash` opcional, que genera el `.env` y las claves.
-- Imágenes publicadas en GHCR (amd64 y arm64) con versión semántica.
-- Plantillas de issues y PRs, `CODE_OF_CONDUCT.md`, etiqueta "good first issue".
-- Revisión de seguridad (CSP, cabeceras, límites de peticiones, dependencias).
-- Publicación: GitHub, Hacker News ("Show HN"), r/selfhosted, comunidades de Plaud y LinkedIn.
+- Interfaz en inglés · ✅: `en.json` completo y un test que mantiene las claves en paridad con `es.json`. El idioma sale del navegador o del selector de Ajustes y del login. El PDF, el `.md` y los avisos push salen en el idioma de cada usuario.
+- README y docs en inglés · ✅ (se mantiene `README.es.md`), con capturas reales y un **GIF de demo** grabado de la app real (`scripts/demo-gif.mjs`).
+- Instalador · ✅ `install.sh`: valida todo, genera el `.env` con secretos (600, de forma atómica, sin sobrescribir), descarga las imágenes y arranca. Lo comprueban shellcheck y una ejecución en seco en el CI.
+- Imágenes en GHCR · ✅ (amd64 y arm64, semver, SBOM y atestación de procedencia). El workflow `release.yml` solo publica si pasa el CI completo sobre el tag.
+- Comunidad · ✅: plantillas de issues y PRs, `CODE_OF_CONDUCT.md`, Dependabot y la etiqueta «good first issue» (ya existía).
+- Revisión de seguridad · ✅: cabeceras y CSP, `pnpm audit` limpio, revisión independiente del código nuevo (0 hallazgos altos o medios; los 5 bajos, corregidos) y actions fijadas por SHA.
+- **Pendiente de aprobación del mantenedor:** crear el tag `v0.1.0` (publica las imágenes), activar en GitHub el _private vulnerability reporting_ (lo pide `SECURITY.md`) y Discussions, y publicar los anuncios (Show HN, r/selfhosted, comunidades de Plaud y LinkedIn).
 
 ### Más adelante (sin fecha)
 

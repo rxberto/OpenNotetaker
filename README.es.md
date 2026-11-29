@@ -284,7 +284,7 @@ OpenNotetaker es **solo el código**. No hay servicio alojado, ni cuentas con no
 | **2 · Importación de Plaud** | Importación automática desde la nube de Plaud (Atajo de iOS como plan B)                                                                            | ✅ beta       |
 | **3 · Chat y búsqueda**      | Chat por grabación y sobre todas las reuniones (o las que elijas), búsqueda de texto completo con ⌘K, citas                                         | ✅            |
 | **4 · Integraciones**        | Archivo en Google Drive, Google Calendar (con confirmación), notificaciones push, copias nocturnas cifradas                                         | ✅            |
-| **5 · Lanzamiento**          | Interfaz en inglés, instalador, imágenes en GHCR (amd64 + arm64), docs y demo                                                                       | ⏳            |
+| **5 · Lanzamiento**          | Interfaz en inglés, instalador de un comando, imágenes en GHCR (amd64 + arm64), docs y demo                                                         | ✅            |
 | **Más adelante**             | Whisper local (100 % offline), más proveedores (Groq, compatibles con OpenAI, Ollama), multiusuario, búsqueda semántica, exportar a Notion/Obsidian | 💡            |
 
 Detalles: [docs/PLAN.md](docs/PLAN.md).
