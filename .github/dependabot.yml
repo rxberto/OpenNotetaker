@@ -7,9 +7,20 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Types must match the runtime: Node 22 LTS (CLAUDE.md, engines, Docker images).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    groups:
+      actions:
+        patterns: ["*"]
   - package-ecosystem: docker
     directory: /docker
     schedule: { interval: weekly }
+    ignore:
+      # Node majors are a deliberate upgrade (Node 25+ no longer bundles corepack).
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
