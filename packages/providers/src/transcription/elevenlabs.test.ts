@@ -76,3 +76,22 @@ describe("ElevenLabsTranscriptionProvider", () => {
     expect(err.kind).toBe(kind);
   });
 });
+
+describe("ElevenLabsTranscriptionProvider timeout", () => {
+  it("aborts a request that hangs and reports it as retryable", async () => {
+    const hang = ((_url: unknown, init?: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      })) as typeof fetch;
+    const p = new ElevenLabsTranscriptionProvider({
+      apiKey: "k",
+      model: "m",
+      usdToEurRate: 1,
+      fetch: hang,
+      timeoutMs: 30,
+    });
+    const err = await p.transcribe(input, { diarize: true }).catch((e) => e);
+    expect(err).toBeInstanceOf(PipelineError);
+    expect(err.kind).toBe("retryable");
+  });
+});

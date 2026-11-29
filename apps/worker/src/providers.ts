@@ -1,6 +1,13 @@
 import type { WorkerEnv } from "@opennotetaker/config";
 import { PipelineError } from "@opennotetaker/core";
-import { type AiConfig, type Db, latestUsdToEur, resolveAiConfig } from "@opennotetaker/db";
+import {
+  type AiConfig,
+  type Db,
+  latestUsdToEur,
+  type ResolvedProvider,
+  resolveAiConfig,
+  type TranscriptionMode,
+} from "@opennotetaker/db";
 import {
   AnthropicLlmProvider,
   ElevenLabsTranscriptionProvider,
@@ -12,8 +19,16 @@ import {
   type TranscriptionProvider,
 } from "@opennotetaker/providers";
 
+export interface TranscriptionPlan {
+  mode: TranscriptionMode;
+  primary: TranscriptionProvider;
+  /** The other provider (only with its key); hybrid mode routes long audio and fails over to it. */
+  secondary: TranscriptionProvider | null;
+}
+
 export interface Providers {
   transcription: () => Promise<TranscriptionProvider>;
+  transcriptionPlan: () => Promise<TranscriptionPlan>;
   llm: () => Promise<LlmProvider>;
   config: () => Promise<AiConfig | null>;
   storage: LocalStorageProvider;
@@ -37,7 +52,13 @@ export function createProviders(env: WorkerEnv, db: Db): Providers {
   if (env.AI_PROVIDERS === "fixtures") {
     const t = new FixtureTranscriptionProvider();
     const l = new FixtureLlmProvider();
-    return { storage, transcription: async () => t, llm: async () => l, config: async () => null };
+    return {
+      storage,
+      transcription: async () => t,
+      transcriptionPlan: async () => ({ mode: "single", primary: t, secondary: null }),
+      llm: async () => l,
+      config: async () => null,
+    };
   }
 
   let cached: { at: number; config: AiConfig } | undefined;
@@ -53,6 +74,10 @@ export function createProviders(env: WorkerEnv, db: Db): Providers {
             env.TRANSCRIPTION_PROVIDER === "elevenlabs"
               ? env.ELEVENLABS_STT_MODEL
               : env.MISTRAL_TRANSCRIBE_MODEL,
+          transcriptionModels: {
+            mistral: env.MISTRAL_TRANSCRIBE_MODEL,
+            elevenlabs: env.ELEVENLABS_STT_MODEL,
+          },
         }),
       };
     }
@@ -68,27 +93,36 @@ export function createProviders(env: WorkerEnv, db: Db): Providers {
     return fx.rate;
   };
 
+  const sttFor = async (t: ResolvedProvider): Promise<TranscriptionProvider> => {
+    const apiKey = t.apiKey ?? notConfigured(`${t.provider} transcription`);
+    if (t.provider === "elevenlabs") {
+      return new ElevenLabsTranscriptionProvider({
+        apiKey,
+        model: t.model,
+        usdToEurRate: await usdToEur(),
+      });
+    }
+    if (t.provider === "mistral") {
+      return new MistralTranscriptionProvider({
+        apiKey,
+        model: t.model,
+        usdToEurRate: await usdToEur(),
+      });
+    }
+    throw new PipelineError("fatal", `Transcription provider ${t.provider} is not supported yet`);
+  };
+
   return {
     storage,
     config,
-    transcription: async () => {
-      const { transcription: t } = await config();
-      const apiKey = t.apiKey ?? notConfigured(`${t.provider} transcription`);
-      if (t.provider === "elevenlabs") {
-        return new ElevenLabsTranscriptionProvider({
-          apiKey,
-          model: t.model,
-          usdToEurRate: await usdToEur(),
-        });
-      }
-      if (t.provider === "mistral") {
-        return new MistralTranscriptionProvider({
-          apiKey,
-          model: t.model,
-          usdToEurRate: await usdToEur(),
-        });
-      }
-      throw new PipelineError("fatal", `Transcription provider ${t.provider} is not supported yet`);
+    transcription: async () => sttFor((await config()).transcription),
+    transcriptionPlan: async () => {
+      const c = await config();
+      return {
+        mode: c.transcriptionMode,
+        primary: await sttFor(c.transcription),
+        secondary: c.transcriptionSecondary ? await sttFor(c.transcriptionSecondary) : null,
+      };
     },
     llm: async () => {
       const { llm } = await config();

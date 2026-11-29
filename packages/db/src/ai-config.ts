@@ -32,9 +32,18 @@ export interface ResolvedProvider {
   source: KeySource;
 }
 
+export type TranscriptionMode = "single" | "hybrid";
+
 export interface AiConfig {
   llm: ResolvedProvider;
   transcription: ResolvedProvider;
+  /**
+   * The other speech-to-text provider, only when it has a key (hybrid mode uses it for long
+   * audio and as failover). null otherwise.
+   */
+  transcriptionSecondary: ResolvedProvider | null;
+  /** Effective mode: "hybrid" only if chosen in Settings AND the secondary is available. */
+  transcriptionMode: TranscriptionMode;
   monthlyBudgetEur: number | null;
 }
 
@@ -45,7 +54,15 @@ export interface AiDefaults {
   llmModel: string;
   transcriptionProvider: AiProviderName;
   transcriptionModel: string;
+  /** Recommended model per speech-to-text provider, for the secondary one. */
+  transcriptionModels?: Partial<Record<AiProviderName, string>>;
 }
+
+/** The two speech-to-text providers that can back each other up. */
+const STT_PAIR: Partial<Record<AiProviderName, AiProviderName>> = {
+  mistral: "elevenlabs",
+  elevenlabs: "mistral",
+};
 
 async function keyFor(db: Db, provider: AiProviderName, env: EnvLike, masterKey: string) {
   const fromEnv = env[ENV_KEY_FOR[provider]];
@@ -78,6 +95,13 @@ export async function resolveAiConfig(
     keyFor(db, llmProvider, env, masterKey),
     keyFor(db, transcriptionProvider, env, masterKey),
   ]);
+  const other = STT_PAIR[transcriptionProvider];
+  const otherModel = other ? defaults.transcriptionModels?.[other] : undefined;
+  const otherKey = other && otherModel ? await keyFor(db, other, env, masterKey) : null;
+  const transcriptionSecondary =
+    other && otherModel && otherKey?.apiKey
+      ? { provider: other, model: otherModel, ...otherKey }
+      : null;
   return {
     llm: { provider: llmProvider, model: settings?.llmModel ?? defaults.llmModel, ...llmKey },
     transcription: {
@@ -85,6 +109,11 @@ export async function resolveAiConfig(
       model: settings?.transcriptionModel ?? defaults.transcriptionModel,
       ...sttKey,
     },
+    transcriptionSecondary,
+    transcriptionMode:
+      settings?.transcriptionMode === "hybrid" && transcriptionSecondary && sttKey.apiKey
+        ? "hybrid"
+        : "single",
     monthlyBudgetEur: settings?.monthlyBudgetEur ?? null,
   };
 }

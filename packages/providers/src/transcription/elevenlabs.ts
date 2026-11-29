@@ -10,8 +10,14 @@ const ENDPOINT = "https://api.elevenlabs.io/v1/speech-to-text";
 const USD_PER_HOUR = 0.2;
 const KEYTERMS_USD_PER_HOUR = 0.05;
 
-/** Scribe accepts up to 15 h per file, so recordings never need chunking. */
-export const ELEVENLABS_MAX_DURATION_S = 15 * 60 * 60;
+/**
+ * Scribe accepts very long files in one request (no cross-chunk speaker drift), but the call is
+ * synchronous and Node's fetch stops waiting for response headers after 5 min. Until Scribe's
+ * latency on long files is measured, one request carries at most 2 h; longer audio is chunked.
+ */
+export const ELEVENLABS_MAX_DURATION_S = 2 * 60 * 60;
+/** Hard cap per request (a hung connection becomes a retryable error, never a stuck job). */
+const REQUEST_TIMEOUT_MS = 15 * 60 * 1000;
 
 const wordSchema = z.object({
   text: z.string(),
@@ -82,6 +88,7 @@ export interface ElevenLabsOptions {
   model: string;
   usdToEurRate: number;
   fetch?: typeof fetch;
+  timeoutMs?: number;
 }
 
 export class ElevenLabsTranscriptionProvider implements TranscriptionProvider {
@@ -119,6 +126,7 @@ export class ElevenLabsTranscriptionProvider implements TranscriptionProvider {
         method: "POST",
         headers: { "xi-api-key": this.opts.apiKey },
         body: form,
+        signal: AbortSignal.timeout(this.opts.timeoutMs ?? REQUEST_TIMEOUT_MS),
       });
     } catch (cause) {
       throw new PipelineError("retryable", "ElevenLabs: network error", { cause });

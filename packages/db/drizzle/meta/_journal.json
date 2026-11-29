@@ -85,6 +85,13 @@
       "when": 1795962531116,
       "tag": "0011_real_billing",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795963096596,
+      "tag": "0012_hybrid_transcription",
+      "breakpoints": true
     }
   ]
 }

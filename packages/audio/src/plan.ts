@@ -32,31 +32,108 @@ export function planChunks(durationS: number, maxS: number, overlapS = 5): Chunk
 }
 
 /**
- * Merges per-chunk segments into one timeline. Timestamps are shifted by the chunk start;
- * a segment that starts inside the overlap already covered by the previous chunk is dropped.
- * Speaker labels can't be matched across chunks yet, so chunks after the first get a suffix
- * (S1-2 = speaker S1 of chunk 2); the analysis step unifies them (speaker_map).
+ * Merges per-chunk segments into one timeline.
+ * - Timestamps are shifted by the chunk start.
+ * - Each overlap is cut at its midpoint: the earlier chunk keeps what starts before it, the
+ *   later chunk what starts after it (no duplicated text, nothing lost).
+ * - Speakers are matched across chunks: the overlap is the same audio transcribed twice, so a
+ *   label in the later chunk takes the label of the earlier-chunk speaker it overlaps most
+ *   (one-to-one, at least 1 s of shared talk). Labels that can't be matched (someone silent in
+ *   the overlap) get a suffix (S1-2 = speaker S1 of chunk 2); the analysis step unifies those.
  */
 export function mergeChunkSegments(
   chunks: Chunk[],
   perChunk: TimedSegment[][],
-  overlapS = 5,
+  _overlapS = 5,
 ): TimedSegment[] {
-  const merged: TimedSegment[] = [];
-  chunks.forEach((chunk, i) => {
-    const segments = perChunk[i] ?? [];
-    const skipBefore = i === 0 ? -1 : overlapS / 2;
-    for (const s of segments) {
-      if (s.start < skipBefore) continue;
-      merged.push({
-        start: s.start + chunk.start,
-        end: s.end + chunk.start,
-        speaker: chunks.length > 1 && i > 0 ? `${s.speaker}-${i + 1}` : s.speaker,
-        text: s.text,
-      });
+  const absolute = chunks.map((chunk, i) =>
+    (perChunk[i] ?? []).map((s) => ({
+      ...s,
+      start: s.start + chunk.start,
+      end: s.end + chunk.start,
+    })),
+  );
+  if (chunks.length <= 1) return (absolute[0] ?? []).sort((a, b) => a.start - b.start);
+
+  const used = new Set<string>();
+  const labeled: TimedSegment[][] = [];
+  absolute.forEach((segments, i) => {
+    let map: Map<string, string>;
+    if (i === 0) {
+      map = new Map(segments.map((s) => [s.speaker, s.speaker]));
+    } else {
+      const prev = chunks[i - 1] as Chunk;
+      const chunk = chunks[i] as Chunk;
+      map = matchSpeakers(
+        labeled[i - 1] ?? [],
+        segments,
+        chunk.start,
+        Math.min(prev.start + prev.duration, chunk.start + chunk.duration),
+        i + 1,
+        used,
+      );
     }
+    const out = segments.map((s) => ({ ...s, speaker: map.get(s.speaker) ?? s.speaker }));
+    for (const s of out) used.add(s.speaker);
+    labeled.push(out);
+  });
+
+  const midpoint = (i: number) => {
+    const prev = chunks[i - 1] as Chunk;
+    return (chunks[i]?.start ?? 0) / 2 + (prev.start + prev.duration) / 2;
+  };
+  const merged: TimedSegment[] = [];
+  labeled.forEach((segments, i) => {
+    const lo = i === 0 ? Number.NEGATIVE_INFINITY : midpoint(i);
+    const hi = i === chunks.length - 1 ? Number.POSITIVE_INFINITY : midpoint(i + 1);
+    for (const s of segments) if (s.start >= lo && s.start < hi) merged.push(s);
   });
   return merged.sort((a, b) => a.start - b.start);
+}
+
+const MIN_SHARED_S = 1;
+
+/** Later-chunk label → earlier-chunk label, by talk time shared inside the overlap window. */
+function matchSpeakers(
+  previous: TimedSegment[],
+  current: TimedSegment[],
+  windowStart: number,
+  windowEnd: number,
+  chunkNumber: number,
+  used: Set<string>,
+): Map<string, string> {
+  const clip = (s: TimedSegment) => [Math.max(s.start, windowStart), Math.min(s.end, windowEnd)];
+  const scores = new Map<string, number>();
+  for (const c of current) {
+    const [c0, c1] = clip(c) as [number, number];
+    if (c1 <= c0) continue;
+    for (const p of previous) {
+      const [p0, p1] = clip(p) as [number, number];
+      const shared = Math.min(c1, p1) - Math.max(c0, p0);
+      if (shared <= 0) continue;
+      const key = `${c.speaker}\u0000${p.speaker}`;
+      scores.set(key, (scores.get(key) ?? 0) + shared);
+    }
+  }
+  const map = new Map<string, string>();
+  const taken = new Set<string>();
+  for (const [key, shared] of [...scores.entries()].sort((a, b) => b[1] - a[1])) {
+    if (shared < MIN_SHARED_S) break;
+    const [cur, prev] = key.split("\u0000") as [string, string];
+    if (map.has(cur) || taken.has(prev)) continue;
+    map.set(cur, prev);
+    taken.add(prev);
+  }
+  for (const label of new Set(current.map((s) => s.speaker))) {
+    if (map.has(label)) continue;
+    let candidate = `${label}-${chunkNumber}`;
+    for (let n = 2; used.has(candidate) || taken.has(candidate); n++) {
+      candidate = `${label}-${chunkNumber}.${n}`;
+    }
+    map.set(label, candidate);
+    taken.add(candidate);
+  }
+  return map;
 }
 
 export interface SpeakerStat {

@@ -60,9 +60,16 @@ await boss.schedule(
 await boss.work<PipelineJob>(QUEUES.download, { localConcurrency: 2 }, async ([job]) => {
   if (job) await runStep(ctx, "download", job.data.recordingId);
 });
-await boss.work<PipelineJob>(QUEUES.transcribe, { localConcurrency: 2 }, async ([job]) => {
-  if (job) await runStep(ctx, "transcribe", job.data.recordingId);
-});
+// includeMetadata: retryCount lets hybrid mode start with the other provider on the 3rd try.
+await boss.work<PipelineJob>(
+  QUEUES.transcribe,
+  { localConcurrency: 2, includeMetadata: true },
+  async ([job]) => {
+    if (job) {
+      await runStep(ctx, "transcribe", job.data.recordingId, { retryCount: job.retryCount ?? 0 });
+    }
+  },
+);
 await boss.work<PipelineJob>(QUEUES.analyze, { localConcurrency: 2 }, async ([job]) => {
   if (job) await runStep(ctx, "analyze", job.data.recordingId);
 });

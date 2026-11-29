@@ -184,11 +184,40 @@ export const transcripts = pgTable(
     language: text(),
     text: text().notNull(),
     segments: jsonb().$type<Segment[]>().notNull(),
+    /**
+     * Why this provider transcribed it: primary, long_audio (routed to the provider that takes
+     * the whole file), failover (the other one failed), quality (re-run after a defect), manual.
+     */
+    route: text(),
     /** Maintained by Postgres (stored generated column): always in sync, nothing to backfill. */
     search: tsvector().generatedAlwaysAs(sql`to_tsvector('spanish', coalesce("text", ''))`),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex().on(t.recordingId, t.provider, t.model), index().using("gin", t.search)],
+);
+
+/**
+ * Paid transcription chunks, written (with their ledger row) as soon as each provider call
+ * succeeds, so a retry after a later chunk fails never pays for the same audio twice.
+ * Deleted once the full transcript is stored.
+ */
+export const transcriptChunks = pgTable(
+  "transcript_chunks",
+  {
+    id: id(),
+    recordingId: uuid()
+      .notNull()
+      .references(() => recordings.id, { onDelete: "cascade" }),
+    provider: text().notNull(),
+    model: text().notNull(),
+    startS: real().notNull(),
+    durationS: real().notNull(),
+    language: text(),
+    segments: jsonb().$type<Segment[]>().notNull(),
+    costEur: eur().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.recordingId, t.provider, t.model, t.startS, t.durationS)],
 );
 
 export const analyses = pgTable(
@@ -335,6 +364,12 @@ export const aiSettings = pgTable("ai_settings", {
   llmModel: text().notNull().default("claude-sonnet-5-5"),
   transcriptionProvider: aiProvider().notNull().default("mistral"),
   transcriptionModel: text().notNull().default("voxtral-small-transcribe-3"),
+  /**
+   * single: only the chosen provider. hybrid (needs both Mistral and ElevenLabs keys): long
+   * recordings go to the provider that takes the whole file, the other one is the failover,
+   * and an objectively broken transcript is redone once.
+   */
+  transcriptionMode: text().notNull().default("single"),
   /** Monthly spend cap in EUR across providers; null = no cap. */
   monthlyBudgetEur: eur(),
   updatedBy: uuid().references(() => users.id, { onDelete: "set null" }),

@@ -57,8 +57,20 @@ Reintentos: backoff exponencial, máximo 5 para errores `retryable`. Los de tipo
 
 ### Audios largos
 
-- Si el audio supera el límite del proveedor (Voxtral: la ventana de contexto; se usan trozos de 20 minutos, ver `packages/audio`), se trocea en partes de unos 20 minutos con 5 segundos de solapamiento, se transcriben en paralelo (máximo 2 a la vez) y se fusionan ajustando las marcas de tiempo.
-- Las etiquetas de hablante pueden no coincidir entre trozos. En el MVP, Claude las unifica en el análisis (`speaker_map`); más adelante, con embeddings de voz.
+- Si el audio supera lo que el proveedor acepta en una petición (Voxtral: 20 min por su ventana de contexto; Scribe: 2 h, mientras no se mida su latencia en archivos largos), se trocea con **60 s de solapamiento**, se transcribe en paralelo (máximo 2 a la vez) y se fusiona (`mergeChunkSegments`): el solape se corta por la mitad (ni texto duplicado ni perdido) y cada hablante del trozo siguiente toma la etiqueta del hablante del anterior con el que más tiempo comparte en el solape (es el mismo audio transcrito dos veces). Quien no habla en el solape queda con sufijo (`S1-2`) y Claude lo unifica en el análisis (`speaker_map`).
+- **Trozos pagados** (`transcript_chunks`): cada trozo se guarda con su fila de `usage_ledger` en cuanto el proveedor responde, así que un reintento nunca paga dos veces el mismo audio y el tope de gasto lo ve al momento. Se borran al guardar la transcripción completa (que ya no apunta gasto).
+- Cada petición tiene un tiempo máximo (Voxtral 10 min, Scribe 15 min): una conexión colgada es un error reintentable, nunca un trabajo atascado.
+
+### Transcripción híbrida (opcional)
+
+`ai_settings.transcription_mode = "hybrid"` (Ajustes → Proveedores; solo con las claves de Mistral **y** ElevenLabs, si falta una se comporta como `single`). Orquestado en `apps/worker/src/pipeline/stt-orchestrator.ts`, con las reglas puras en `route.ts`:
+
+1. **Por duración:** lo que cabe en una petición del principal va al principal; si no, al proveedor que lo acepta entero (`route = long_audio`), para que no haya cambios de hablante entre trozos.
+2. **Respaldo:** si el principal falla por clave rechazada, falta de saldo u otro 4xx (`fatal`/`quota`), se usa el otro en el mismo job (`failover`), tras volver a comprobar el tope de gasto, y se avisa a los admins (un aviso por proveedor y día). Los errores transitorios (5xx, red) se reintentan con backoff; desde el tercer intento se empieza por el otro proveedor (`retryCount` de pg-boss).
+3. **Calidad:** si la transcripción tiene defectos objetivos (`packages/audio/src/quality.ts`: acaba antes del 80 % del audio, la misma frase 5 veces seguidas o menos de 20 palabras/min, en audios de más de 2 min), se repite una vez con el otro y se queda la mejor (`quality`).
+
+`transcripts.route` guarda el porqué y la grabación lo muestra («Transcrita con ElevenLabs Scribe · respaldo…»). En modo `single` nunca se llama al segundo proveedor.
+
 - Transcripciones de más de 60k tokens: primero un resumen por trozo y después un análisis de los resúmenes.
 
 ## Modelo de datos (Drizzle / Postgres)

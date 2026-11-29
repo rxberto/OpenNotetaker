@@ -15,6 +15,7 @@ import { MODELS } from "@/app/(app)/settings/providers/models";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
 type KeyProvider = "anthropic" | "mistral" | "elevenlabs";
@@ -30,6 +31,7 @@ type Choice = {
   transcriptionProvider: "mistral" | "elevenlabs";
   transcriptionModel: string;
   monthlyBudgetEur: number | null;
+  transcriptionMode: "single" | "hybrid";
 };
 
 function useResultToast() {
@@ -293,6 +295,43 @@ export function ProvidersForm({
           </select>
         </label>
         <KeyField key={stt} provider={stt} state={keys[stt]} canEdit={canEdit} />
+
+        {(() => {
+          const other = stt === "mistral" ? "elevenlabs" : "mistral";
+          const hasKey = (k: KeyState) => k.envManaged || !!k.hint;
+          const bothKeys = hasKey(keys[stt]) && hasKey(keys[other]);
+          const hybrid = choice.transcriptionMode === "hybrid";
+          return (
+            <div className="space-y-3 rounded-xl border p-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">{t("hybrid.title")}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t("hybrid.description", {
+                      primary: t(`stt.${stt}.title`),
+                      other: t(`stt.${other}.title`),
+                    })}
+                  </p>
+                </div>
+                <Switch
+                  checked={hybrid && bothKeys}
+                  disabled={!canEdit || !bothKeys}
+                  aria-label={t("hybrid.title")}
+                  onCheckedChange={(on) =>
+                    setChoice({ ...choice, transcriptionMode: on ? "hybrid" : "single" })
+                  }
+                />
+              </div>
+              {!bothKeys && (
+                <p className="text-xs text-muted-foreground">
+                  {t("hybrid.needsBoth", { other: t(`stt.${other}.title`) })}
+                </p>
+              )}
+              <KeyField key={other} provider={other} state={keys[other]} canEdit={canEdit} />
+              <p className="text-xs text-muted-foreground">{t("hybrid.privacy")}</p>
+            </div>
+          );
+        })()}
       </section>
 
       <section className="space-y-3 ont-card rounded-2xl p-5">

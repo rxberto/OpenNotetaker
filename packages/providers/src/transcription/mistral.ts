@@ -22,6 +22,8 @@ const priceFor = (model: string) =>
  * ~22 audio tokens/s → 20-minute chunks (~26K tokens) fit even the smaller 32K window.
  */
 export const MISTRAL_MAX_CHUNK_S = 20 * 60;
+/** Hard cap per chunk request (a hung connection becomes a retryable error, never a stuck job). */
+const REQUEST_TIMEOUT_MS = 10 * 60 * 1000;
 
 const responseSchema = z.object({
   model: z.string().optional(),
@@ -62,6 +64,7 @@ export interface MistralOptions {
   model: string;
   usdToEurRate: number;
   fetch?: typeof fetch;
+  timeoutMs?: number;
 }
 
 export class MistralTranscriptionProvider implements TranscriptionProvider {
@@ -93,6 +96,7 @@ export class MistralTranscriptionProvider implements TranscriptionProvider {
         method: "POST",
         headers: { Authorization: `Bearer ${this.opts.apiKey}` },
         body: form,
+        signal: AbortSignal.timeout(this.opts.timeoutMs ?? REQUEST_TIMEOUT_MS),
       });
     } catch (cause) {
       throw new PipelineError("retryable", "Mistral: network error", { cause });

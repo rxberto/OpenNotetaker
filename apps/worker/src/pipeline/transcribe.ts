@@ -1,41 +1,18 @@
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
-import {
-  mergeChunkSegments,
-  NORMALIZED_MIME,
-  normalizeAudio,
-  planChunks,
-  probeAudio,
-  type TimedSegment,
-} from "@opennotetaker/audio";
+import { NORMALIZED_MIME, normalizeAudio, probeAudio } from "@opennotetaker/audio";
 import type { RecordingStatus } from "@opennotetaker/core";
 import { schema } from "@opennotetaker/db";
+import type { TranscriptionProvider } from "@opennotetaker/providers";
 import { and, eq } from "drizzle-orm";
+import { adminUserIds } from "../backup/admins";
 import { QUEUES, singletonKeyFor } from "../queues";
+import { assertWithinBudget } from "./budget";
 import type { PipelineContext } from "./context";
 import { setStatus } from "./status";
+import { type ChunkStore, type SttEngine, transcribeRecording } from "./stt-orchestrator";
 
 const TMP_ROOT = "/tmp/opennotetaker";
-const CHUNK_CONCURRENCY = 2;
-const OVERLAP_S = 5;
-
-async function mapLimit<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const results: R[] = new Array(items.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (next < items.length) {
-        const i = next++;
-        results[i] = await fn(items[i] as T);
-      }
-    }),
-  );
-  return results;
-}
 
 export async function enqueueAnalyze(ctx: PipelineContext, recordingId: string) {
   await ctx.boss.send(
@@ -45,11 +22,23 @@ export async function enqueueAnalyze(ctx: PipelineContext, recordingId: string) 
   );
 }
 
+export interface StepMeta {
+  /** pg-boss retry count of this job (0 on the first attempt). */
+  retryCount?: number;
+}
+
 /**
- * Step: stored → transcribing → transcribed. Idempotent: if a transcript for this
- * (recording, provider, model) exists, it only advances the state and enqueues analysis.
+ * Step: stored → transcribing → transcribed. Idempotent: if the recording already has a
+ * transcript (from any provider), it only advances the state and enqueues analysis.
+ * Provider choice, failover and the one-off quality re-run live in stt-orchestrator.ts; every
+ * paid chunk is stored with its ledger row as soon as the call succeeds, so retries never pay
+ * twice and the budget cap sees the spend immediately.
  */
-export async function transcribeStep(ctx: PipelineContext, recordingId: string) {
+export async function transcribeStep(
+  ctx: PipelineContext,
+  recordingId: string,
+  meta: StepMeta = {},
+) {
   const { db, providers, env, log } = ctx;
   const recording = await db.query.recordings.findFirst({
     where: eq(schema.recordings.id, recordingId),
@@ -57,13 +46,8 @@ export async function transcribeStep(ctx: PipelineContext, recordingId: string) 
   if (!recording?.audioRef)
     return log.warn({ recordingId }, "transcribe: recording or audio missing");
 
-  const provider = await providers.transcription();
   const existing = await db.query.transcripts.findFirst({
-    where: and(
-      eq(schema.transcripts.recordingId, recordingId),
-      eq(schema.transcripts.provider, provider.id),
-      eq(schema.transcripts.model, provider.model),
-    ),
+    where: eq(schema.transcripts.recordingId, recordingId),
     columns: { id: true },
   });
   const status = recording.status as RecordingStatus;
@@ -72,6 +56,7 @@ export async function transcribeStep(ctx: PipelineContext, recordingId: string) 
     return enqueueAnalyze(ctx, recordingId);
   }
 
+  const plan = await providers.transcriptionPlan();
   await setStatus(db, recordingId, status, "transcribing");
   const settings = await db.query.userSettings.findFirst({
     where: eq(schema.userSettings.userId, recording.userId),
@@ -82,62 +67,126 @@ export async function transcribeStep(ctx: PipelineContext, recordingId: string) 
   try {
     const original = providers.storage.resolve(recording.audioRef);
     const { durationS } = await probeAudio(original, env.FFPROBE_PATH);
-    const chunks = planChunks(
-      durationS,
-      provider.maxDurationS ?? Number.POSITIVE_INFINITY,
-      OVERLAP_S,
-    );
     const started = Date.now();
 
-    const results = await mapLimit(chunks, CHUNK_CONCURRENCY, async (chunk) => {
-      const file = path.join(workDir, `chunk-${chunk.index}.mp3`);
-      await normalizeAudio(original, file, {
-        ffmpeg: env.FFMPEG_PATH,
-        ...(chunks.length > 1 ? { start: chunk.start, duration: chunk.duration } : {}),
-      });
-      return provider.transcribe(
-        { path: file, mime: NORMALIZED_MIME, durationS: chunk.duration },
-        {
-          diarize: true,
-          glossary: settings?.glossary ?? [],
-          ...(recording.language ? { language: recording.language } : {}),
-        },
-      );
+    const engine = (provider: TranscriptionProvider): SttEngine => ({
+      id: provider.id,
+      model: provider.model,
+      ...(provider.maxDurationS ? { maxDurationS: provider.maxDurationS } : {}),
+      async transcribeChunk(chunk, single) {
+        const file = path.join(workDir, `${provider.id}-${chunk.index}.mp3`);
+        await normalizeAudio(original, file, {
+          ffmpeg: env.FFMPEG_PATH,
+          ...(single ? {} : { start: chunk.start, duration: chunk.duration }),
+        });
+        const r = await provider.transcribe(
+          { path: file, mime: NORMALIZED_MIME, durationS: chunk.duration },
+          {
+            diarize: true,
+            glossary: settings?.glossary ?? [],
+            ...(recording.language ? { language: recording.language } : {}),
+          },
+        );
+        await rm(file, { force: true });
+        return { segments: r.segments, language: r.language, costEur: r.usage.costEur };
+      },
     });
 
-    const segments: TimedSegment[] = mergeChunkSegments(
-      chunks,
-      results.map((r) => r.segments),
-      OVERLAP_S,
-    );
-    const costEur = results.reduce((sum, r) => sum + r.usage.costEur, 0);
-    const language = results.find((r) => r.language !== "und")?.language ?? recording.language;
+    const T = schema.transcriptChunks;
+    const where = (e: SttEngine, c: { start: number; duration: number }) =>
+      and(
+        eq(T.recordingId, recordingId),
+        eq(T.provider, e.id),
+        eq(T.model, e.model),
+        eq(T.startS, c.start),
+        eq(T.durationS, c.duration),
+      );
+    const store: ChunkStore = {
+      async find(e, c) {
+        const row = await db.query.transcriptChunks.findFirst({ where: where(e, c) });
+        return row
+          ? { segments: row.segments, language: row.language ?? "und", costEur: row.costEur }
+          : null;
+      },
+      async save(e, c, r) {
+        // Bill exactly once per paid chunk: the ledger row is written with the checkpoint.
+        await db.transaction(async (tx) => {
+          const inserted = await tx
+            .insert(T)
+            .values({
+              recordingId,
+              provider: e.id,
+              model: e.model,
+              startS: c.start,
+              durationS: c.duration,
+              language: r.language,
+              segments: r.segments,
+              costEur: r.costEur,
+            })
+            .onConflictDoNothing()
+            .returning({ id: T.id });
+          if (inserted.length > 0) {
+            await tx.insert(schema.usageLedger).values({
+              userId: recording.userId,
+              recordingId,
+              provider: e.id,
+              kind: "stt",
+              units: c.duration,
+              unit: "seconds",
+              costEur: r.costEur,
+            });
+          }
+        });
+      },
+    };
 
+    const outcome = await transcribeRecording({
+      mode: plan.mode,
+      durationS,
+      primary: engine(plan.primary),
+      secondary: plan.secondary ? engine(plan.secondary) : null,
+      retryCount: meta.retryCount ?? 0,
+      store,
+      beforeSecondProvider: () => assertWithinBudget(ctx),
+      onFailover: async (err, from, to) => {
+        log.warn(
+          { recordingId, from: from.id, to: to.id, error: (err as Error).message },
+          "transcription failover",
+        );
+        // One alert per provider per day: a rejected key or no credit needs a human.
+        const day = new Date().toISOString().slice(0, 10);
+        await ctx.boss
+          .send(
+            QUEUES.adminAlert,
+            {
+              userIds: await adminUserIds(db),
+              title: "Transcripción: se ha usado el proveedor de respaldo",
+              body: `${from.id} ha fallado (${(err as Error).message}) y la grabación se ha transcrito con ${to.id}. Revisa la clave o el saldo de ${from.id}.`,
+            },
+            { singletonKey: `failover:${from.id}:${day}` },
+          )
+          .catch(() => {});
+      },
+      onQualityRetry: (defects, from, to) =>
+        log.warn({ recordingId, defects, from: from.id, to: to.id }, "transcript redone"),
+    });
+
+    const language = outcome.language !== "und" ? outcome.language : recording.language;
     await db.transaction(async (tx) => {
-      const inserted = await tx
+      // No ledger row here: every paid chunk was billed when it was stored.
+      await tx
         .insert(schema.transcripts)
         .values({
           recordingId,
-          provider: provider.id,
-          model: provider.model,
+          provider: outcome.provider,
+          model: outcome.model,
+          route: outcome.route,
           language,
-          text: segments.map((s) => s.text).join(" "),
-          segments,
+          text: outcome.segments.map((s) => s.text).join(" "),
+          segments: outcome.segments,
         })
-        .onConflictDoNothing()
-        .returning({ id: schema.transcripts.id });
-      // Only bill once: the ledger row is written together with the transcript.
-      if (inserted.length > 0) {
-        await tx.insert(schema.usageLedger).values({
-          userId: recording.userId,
-          recordingId,
-          provider: provider.id,
-          kind: "stt",
-          units: durationS,
-          unit: "seconds",
-          costEur,
-        });
-      }
+        .onConflictDoNothing();
+      await tx.delete(T).where(eq(T.recordingId, recordingId));
       await tx
         .update(schema.recordings)
         .set({ status: "transcribed", durationS, language, errorKind: null, errorMsg: null })
@@ -145,7 +194,13 @@ export async function transcribeStep(ctx: PipelineContext, recordingId: string) 
     });
 
     log.info(
-      { recordingId, chunks: chunks.length, durationS, costEur, ms: Date.now() - started },
+      {
+        recordingId,
+        provider: outcome.provider,
+        route: outcome.route,
+        durationS,
+        ms: Date.now() - started,
+      },
       "transcribed",
     );
     await enqueueAnalyze(ctx, recordingId);

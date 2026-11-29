@@ -148,7 +148,18 @@
     "transcript": {
       "search": "Buscar en la transcripción…",
       "noResults": "No hay coincidencias.",
-      "empty": "Todavía no hay transcripción."
+      "empty": "Todavía no hay transcripción.",
+      "source": "Transcrita con {provider}",
+      "providers": {
+        "mistral": "Mistral Voxtral",
+        "elevenlabs": "ElevenLabs Scribe",
+        "fixtures": "datos de ejemplo"
+      },
+      "routes": {
+        "long_audio": "grabación larga, procesada de una vez",
+        "failover": "respaldo: el otro proveedor falló",
+        "quality": "repetida con el otro proveedor por calidad"
+      }
     },
     "tasks": {
       "actionItems": "Tareas",
@@ -588,7 +599,7 @@
       },
       "elevenlabs": {
         "title": "ElevenLabs Scribe",
-        "description": "Marcas por palabra, hasta 15 h sin trocear. 0,20 $/h; el plan gratuito incluye horas."
+        "description": "Marcas por palabra, hasta 2 h por petición. 0,20 $/h; el plan gratuito incluye horas."
       }
     },
     "model": "Modelo",
@@ -675,6 +686,12 @@
         "unreachable": "No se pudo contactar con Anthropic. Lo reintentamos solo.",
         "error": "No se pudo leer el gasto. Lo reintentamos solo."
       }
+    },
+    "hybrid": {
+      "title": "Modo híbrido (recomendado con las dos claves)",
+      "description": "{primary} transcribe lo normal. Las grabaciones largas van a {other}, que las procesa enteras de una vez (los hablantes no se mezclan entre trozos); si {primary} falla por clave o saldo, {other} hace de respaldo; y si una transcripción sale claramente rota, se repite una vez con el otro. Coste igual o menor por hora.",
+      "needsBoth": "Para activarlo, añade también la clave de {other}.",
+      "privacy": "En modo híbrido el audio puede ir a los dos proveedores. Mistral procesa en la UE y no conserva tus datos si se lo pides; ElevenLabs los conserva salvo en su plan Enterprise."
     }
   },
   "usage": {

@@ -157,7 +157,13 @@ export default async function RecordingPage({
                   meta={{ date: dateLabel, durationS: recording.durationS, type: typeLabel }}
                 />
               ),
-              transcript: <TranscriptView segments={segments} speakers={speakers} />,
+              transcript: (
+                <TranscriptView
+                  segments={segments}
+                  speakers={speakers}
+                  source={detail.transcriptSource}
+                />
+              ),
               analytics: (
                 <AnalyticsView
                   analysis={analysis}
@@ -169,7 +175,11 @@ export default async function RecordingPage({
             }}
           />
         ) : segments.length > 0 ? (
-          <TranscriptView segments={segments} speakers={speakers} />
+          <TranscriptView
+            segments={segments}
+            speakers={speakers}
+            source={detail.transcriptSource}
+          />
         ) : null}
       </div>
     </PlayerProvider>

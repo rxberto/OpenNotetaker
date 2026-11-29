@@ -94,6 +94,7 @@ export default async function ProvidersPage() {
             (settings?.transcriptionProvider as "mistral" | "elevenlabs") ?? "mistral",
           transcriptionModel: settings?.transcriptionModel ?? "voxtral-small-transcribe-3",
           monthlyBudgetEur: settings?.monthlyBudgetEur ?? null,
+          transcriptionMode: settings?.transcriptionMode === "hybrid" ? "hybrid" : "single",
         }}
         keys={keys}
         audit={audit.map((a) => ({

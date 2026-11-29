@@ -24,9 +24,11 @@ function toTurns(segments: TimedSegment[]): Turn[] {
 export function TranscriptView({
   segments,
   speakers,
+  source = null,
 }: {
   segments: TimedSegment[];
   speakers: Record<string, SpeakerInfo>;
+  source?: { provider: string; route: string | null } | null;
 }) {
   const t = useTranslations("recording.transcript");
   const { currentTime, seek } = usePlayer();
@@ -60,6 +62,18 @@ export function TranscriptView({
           className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
       </label>
+      {source && (
+        <p className="text-xs text-muted-foreground">
+          {t("source", {
+            provider: t.has(`providers.${source.provider}`)
+              ? t(`providers.${source.provider}`)
+              : source.provider,
+          })}
+          {source.route && source.route !== "primary" && t.has(`routes.${source.route}`)
+            ? ` · ${t(`routes.${source.route}`)}`
+            : ""}
+        </p>
+      )}
       {turns.length === 0 && <p className="text-sm text-muted-foreground">{t("noResults")}</p>}
       <ol ref={list} className="space-y-5">
         {turns.map((turn) => {

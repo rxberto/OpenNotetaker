@@ -148,7 +148,18 @@
     "transcript": {
       "search": "Search the transcript…",
       "noResults": "No matches.",
-      "empty": "No transcript yet."
+      "empty": "No transcript yet.",
+      "source": "Transcribed with {provider}",
+      "providers": {
+        "mistral": "Mistral Voxtral",
+        "elevenlabs": "ElevenLabs Scribe",
+        "fixtures": "sample data"
+      },
+      "routes": {
+        "long_audio": "long recording, processed in one go",
+        "failover": "backup: the other provider failed",
+        "quality": "redone with the other provider for quality"
+      }
     },
     "tasks": {
       "actionItems": "Tasks",
@@ -564,7 +575,7 @@
       },
       "elevenlabs": {
         "title": "ElevenLabs Scribe",
-        "description": "Word-level timestamps, up to 15 h without splitting. $0.20/h; the free plan includes hours."
+        "description": "Word-level timestamps, up to 2 h per request. $0.20/h; the free plan includes hours."
       }
     },
     "model": "Model",
@@ -651,6 +662,12 @@
         "unreachable": "Couldn't reach Anthropic. We'll retry on our own.",
         "error": "Couldn't read the spend. We'll retry on our own."
       }
+    },
+    "hybrid": {
+      "title": "Hybrid mode (recommended with both keys)",
+      "description": "{primary} transcribes as usual. Long recordings go to {other}, which processes them whole in one go (speakers don't get mixed up across chunks); if {primary} fails because of the key or credit, {other} is the backup; and if a transcript comes out clearly broken, it's redone once with the other one. Same or lower cost per hour.",
+      "needsBoth": "To turn it on, also add the {other} key.",
+      "privacy": "In hybrid mode audio may go to both providers. Mistral processes in the EU and doesn't keep your data if you ask; ElevenLabs keeps it except on its Enterprise plan."
     }
   },
   "usage": {

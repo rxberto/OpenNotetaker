@@ -1,12 +1,13 @@
 import { UnsupportedAudioError } from "@opennotetaker/audio";
 import { PipelineError } from "@opennotetaker/core";
-import { budgetExceeded, schema } from "@opennotetaker/db";
+import { schema } from "@opennotetaker/db";
 import { eq } from "drizzle-orm";
 import { enqueueArchive } from "../drive/archive";
 import { notifyRecording } from "../notify";
 import { nextQuotaReset, type PipelineStep, QUEUES, singletonKeyFor } from "../queues";
 import { downloadStep } from "../sources/plaud";
 import { analyzeStep } from "./analyze";
+import { assertWithinBudget } from "./budget";
 import type { PipelineContext } from "./context";
 import { markError } from "./status";
 import { transcribeStep } from "./transcribe";
@@ -19,23 +20,19 @@ const STEPS = { download: downloadStep, transcribe: transcribeStep, analyze: ana
  * - quota → `quota_blocked`, re-enqueued for when the monthly quota resets
  * - fatal / unsupported audio → `failed`, no retry
  */
-/** Throws a quota error when this month's spend already reached the admin's cap. */
-export async function assertWithinBudget(ctx: PipelineContext) {
-  if (!(await ctx.providers.config())) return; // fixtures: no spend
-  const over = await budgetExceeded(ctx.db);
-  if (over) {
-    throw new PipelineError(
-      "quota",
-      `Monthly AI budget reached (${over.spent.toFixed(2)} € of ${over.cap.toFixed(2)} €)`,
-    );
-  }
-}
+export { assertWithinBudget };
 
-export async function runStep(ctx: PipelineContext, step: PipelineStep, recordingId: string) {
+export async function runStep(
+  ctx: PipelineContext,
+  step: PipelineStep,
+  recordingId: string,
+  meta: { retryCount?: number } = {},
+) {
   try {
     // Downloading costs nothing; the cap is checked again before transcribing.
     if (step !== "download") await assertWithinBudget(ctx);
-    await STEPS[step](ctx, recordingId);
+    if (step === "transcribe") await transcribeStep(ctx, recordingId, meta);
+    else await STEPS[step](ctx, recordingId);
     if (step === "analyze") await enqueueArchive(ctx, recordingId);
   } catch (err) {
     const kind =

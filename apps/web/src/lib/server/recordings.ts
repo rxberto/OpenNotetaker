@@ -91,7 +91,7 @@ export async function getRecordingDetail(userId: string, id: string) {
     db.query.transcripts.findFirst({
       where: eq(schema.transcripts.recordingId, id),
       orderBy: desc(schema.transcripts.createdAt),
-      columns: { segments: true, language: true },
+      columns: { segments: true, language: true, provider: true, route: true },
     }),
     db.query.analyses.findFirst({
       where: eq(schema.analyses.recordingId, id),
@@ -111,6 +111,10 @@ export async function getRecordingDetail(userId: string, id: string) {
   return {
     recording: { ...recording, recordedAt: recording.recordedAt ?? recording.createdAt },
     segments: (transcript?.segments ?? []) as TimedSegment[],
+    /** Which speech-to-text provider produced the transcript and why (hybrid mode). */
+    transcriptSource: transcript
+      ? { provider: transcript.provider, route: transcript.route }
+      : null,
     analysis: (analysis?.data ?? null) as StoredAnalysis | null,
     /** True when the stored analysis predates the current prompt version (no insights). */
     analysisOutdated: !!analysis && analysis.promptVersion !== ANALYSIS_PROMPT_VERSION,

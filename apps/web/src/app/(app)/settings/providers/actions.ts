@@ -43,6 +43,7 @@ const Choice = z
     transcriptionProvider: z.enum(["mistral", "elevenlabs"]),
     transcriptionModel: z.string(),
     monthlyBudgetEur: z.number().min(0).max(100_000).nullable(),
+    transcriptionMode: z.enum(["single", "hybrid"]).default("single"),
   })
   .refine((c) => MODELS.anthropic.some((m) => m.id === c.llmModel), { message: "model" })
   .refine((c) => MODELS[c.transcriptionProvider].some((m) => m.id === c.transcriptionModel), {
@@ -64,7 +65,7 @@ export async function saveAiChoice(input: z.input<typeof Choice>): Promise<Resul
       await tx.insert(schema.auditLog).values({
         userId,
         action: "ai_settings.updated",
-        target: `${c.llmProvider}/${c.llmModel} · ${c.transcriptionProvider}/${c.transcriptionModel} · ${c.monthlyBudgetEur ?? "∞"} €`,
+        target: `${c.llmProvider}/${c.llmModel} · ${c.transcriptionProvider}/${c.transcriptionModel} (${c.transcriptionMode}) · ${c.monthlyBudgetEur ?? "∞"} €`,
       });
     });
     await alertAdmins(

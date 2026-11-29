@@ -79,6 +79,52 @@ describe.skipIf(!url)("provider key store (Postgres)", () => {
     });
   });
 
+  it("turns hybrid on only when chosen AND both speech-to-text keys exist", async () => {
+    const withModels = {
+      ...defaults,
+      transcriptionModels: { mistral: "voxtral-small-transcribe-3", elevenlabs: "scribe_v3" },
+    };
+    await db
+      .update(schema.aiSettings)
+      .set({
+        transcriptionProvider: "mistral",
+        transcriptionModel: "voxtral-small-transcribe-3",
+        transcriptionMode: "hybrid",
+      })
+      .where(sql`id = 1`);
+    // Only Mistral: no secondary, so hybrid degrades to single.
+    const one = await resolveAiConfig(db, { MISTRAL_API_KEY: "m-env" }, master, withModels);
+    expect(one.transcriptionSecondary).toBeNull();
+    expect(one.transcriptionMode).toBe("single");
+    // Both keys: ElevenLabs becomes the secondary with its recommended model.
+    const both = await resolveAiConfig(
+      db,
+      { MISTRAL_API_KEY: "m-env", ELEVENLABS_API_KEY: "xi-env" },
+      master,
+      withModels,
+    );
+    expect(both.transcriptionSecondary).toMatchObject({
+      provider: "elevenlabs",
+      model: "scribe_v3",
+      apiKey: "xi-env",
+    });
+    expect(both.transcriptionMode).toBe("hybrid");
+    // Chosen "single": both keys present, still single.
+    await db.update(schema.aiSettings).set({ transcriptionMode: "single" }).where(sql`id = 1`);
+    const single = await resolveAiConfig(
+      db,
+      { MISTRAL_API_KEY: "m-env", ELEVENLABS_API_KEY: "xi-env" },
+      master,
+      withModels,
+    );
+    expect(single.transcriptionMode).toBe("single");
+    // Leave the settings as the next tests expect them.
+    await db
+      .update(schema.aiSettings)
+      .set({ transcriptionProvider: "elevenlabs", transcriptionModel: "scribe_v3" })
+      .where(sql`id = 1`);
+  });
+
   it("refuses a sealed key moved to another provider row", async () => {
     const row = await db.query.providerCredentials.findFirst();
     await db.insert(schema.providerCredentials).values({
