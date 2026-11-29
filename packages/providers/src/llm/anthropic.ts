@@ -5,12 +5,27 @@ import type { ZodType } from "zod";
 import { usdToEur } from "../money";
 import type { ChatChunk, LlmOpts, LlmProvider, Msg } from "../types";
 
-/** USD per million tokens (Claude API pricing, checked 2026-11-28). */
+/**
+ * USD per million tokens (Claude API pricing, checked 2026-11-29). Includes the models a
+ * server-side fallback can switch to (Sonnet 5.5 → Sonnet 5), because each response is priced
+ * with the model that actually served it.
+ */
 const PRICES: Record<string, { input: number; output: number; cacheRead: number }> = {
   "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1 },
+  "claude-sonnet-5": { input: 2, output: 10, cacheRead: 0.2 },
   "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2 },
+  "claude-opus-5": { input: 5, output: 25, cacheRead: 0.5 },
   "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01 },
 };
+
+/** Exact id first, then the longest known prefix (dated ids like `claude-sonnet-5-5-2026…`). */
+function priceFor(model: string) {
+  if (PRICES[model]) return PRICES[model];
+  const key = Object.keys(PRICES)
+    .filter((k) => model.startsWith(`${k}-`))
+    .sort((a, b) => b.length - a.length)[0];
+  return key ? PRICES[key] : undefined;
+}
 const FALLBACK_PRICE = PRICES["claude-opus-5-5"] as {
   input: number;
   output: number;
@@ -25,7 +40,7 @@ export interface TokenUsage {
 }
 
 export function costUsd(model: string, u: TokenUsage): number {
-  const p = PRICES[model] ?? FALLBACK_PRICE;
+  const p = priceFor(model) ?? FALLBACK_PRICE;
   const cacheWrite = (u.cache_creation_input_tokens ?? 0) * p.input * 1.25;
   const cacheRead = (u.cache_read_input_tokens ?? 0) * p.cacheRead;
   return (u.input_tokens * p.input + u.output_tokens * p.output + cacheWrite + cacheRead) / 1e6;
@@ -144,11 +159,11 @@ export class AnthropicLlmProvider implements LlmProvider {
     };
   }
 
-  private usage(model: string, totals: TokenUsage) {
+  private usage(totals: TokenUsage, usd: number) {
     return {
       units: totals.input_tokens + totals.output_tokens,
       unit: "tokens" as const,
-      costEur: usdToEur(costUsd(model, totals), this.opts.usdToEurRate),
+      costEur: usdToEur(usd, this.opts.usdToEurRate),
     };
   }
 
@@ -160,6 +175,7 @@ export class AnthropicLlmProvider implements LlmProvider {
   async generateStructured<T>(schema: ZodType<T>, messages: Msg[], opts: LlmOpts = {}) {
     const model = opts.model ?? this.opts.model;
     const { system, turns } = this.split(messages);
+    let usd = 0;
     const totals: TokenUsage = {
       input_tokens: 0,
       output_tokens: 0,
@@ -208,6 +224,9 @@ export class AnthropicLlmProvider implements LlmProvider {
         throw toPipelineError(err);
       });
 
+      // Billed tokens of THIS response, priced with the model that served it (a server-side
+      // fallback may have answered instead of the requested model).
+      usd += costUsd(response.model || model, response.usage);
       totals.input_tokens += response.usage.input_tokens;
       totals.output_tokens += response.usage.output_tokens;
       totals.cache_creation_input_tokens =
@@ -228,7 +247,7 @@ export class AnthropicLlmProvider implements LlmProvider {
         .join("")
         .trim();
       const result = schema.safeParse(extractJson(text));
-      if (result.success) return { data: result.data, usage: this.usage(model, totals) };
+      if (result.success) return { data: result.data, usage: this.usage(totals, usd) };
 
       const issues = result.error.issues
         .slice(0, 10)
@@ -268,7 +287,10 @@ export class AnthropicLlmProvider implements LlmProvider {
         }
       }
       const final = await stream.finalMessage();
-      yield { type: "done", usage: this.usage(model, final.usage) };
+      yield {
+        type: "done",
+        usage: this.usage(final.usage, costUsd(final.model || model, final.usage)),
+      };
     } catch (err) {
       throw toPipelineError(err);
     }

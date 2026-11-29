@@ -156,3 +156,22 @@ describe("extractJson", () => {
     expect(extractJson("{broken")).toBeUndefined();
   });
 });
+
+describe("real cost per response", () => {
+  it("prices a response with the model that actually served it (server-side fallback)", async () => {
+    const served = { ...message('{"title":"Hola","count":2}'), model: "claude-sonnet-5" };
+    const { p } = provider(served);
+    const { usage } = await p.generateStructured(Schema, messages);
+    expect(usage.costEur).toBeCloseTo(costUsd("claude-sonnet-5", served.usage), 9);
+    expect(costUsd("claude-sonnet-5", served.usage)).not.toBeCloseTo(
+      costUsd("claude-sonnet-5-5", served.usage),
+      9,
+    );
+  });
+
+  it("finds the price of dated model ids by prefix", () => {
+    const u = { input_tokens: 1_000_000, output_tokens: 0 };
+    expect(costUsd("claude-sonnet-5-5-20261015", u)).toBe(2);
+    expect(costUsd("claude-haiku-5-5", u)).toBeCloseTo(0.1, 9);
+  });
+});
