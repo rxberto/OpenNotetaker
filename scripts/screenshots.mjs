@@ -221,6 +221,42 @@ try {
   await card?.screenshot({ path: `${root}docs/assets/screenshots/plaud-connect.png` });
   console.log("✓ docs/assets/screenshots/plaud-connect.png");
 
+  // Integrations (fixtures: no Google account involved): Drive with the archive on, Calendar,
+  // backups, and the "Add to Google Calendar" confirmation on the tasks board.
+  sql(`insert into integrations(user_id, provider, encrypted_tokens, status, last_sync_at, scopes)
+    values ('${userId}', 'google', 'demo', 'active', now(),
+      '{https://www.googleapis.com/auth/drive.file,https://www.googleapis.com/auth/calendar.app.created}')`);
+  sql(
+    `update user_settings set archive_to_drive = true, backup_to_drive = true where user_id = '${userId}'`,
+  );
+  sql(`update recordings set archived_at = now() where user_id = '${userId}' and status = 'done'`);
+  await page.goto(`${BASE}/settings`, { waitUntil: "networkidle0" });
+  for (const [sel, file] of [
+    ["#drive", "drive-archive.png"],
+    ["#gcal", "google-calendar.png"],
+    ["#backups", "backups.png"],
+  ]) {
+    await (await page.$(sel))?.screenshot({ path: `${root}docs/assets/screenshots/${file}` });
+    console.log(`✓ docs/assets/screenshots/${file}`);
+  }
+  await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 2 });
+  await page.goto(`${BASE}/tasks`, { waitUntil: "networkidle0" });
+  const [calBtn] = await page.$$('button[aria-label="Añadir al calendario"]');
+  await calBtn?.click();
+  await new Promise((r) => setTimeout(r, 300));
+  const [calItem] = await page.$$(
+    'xpath/.//*[@role="menuitem"][contains(., "Añadir a Google Calendar")]',
+  );
+  await calItem?.click();
+  await new Promise((r) => setTimeout(r, 500));
+  await page.screenshot({ path: `${root}docs/assets/screenshots/calendar-confirm.png` });
+  console.log("✓ docs/assets/screenshots/calendar-confirm.png");
+  // Back to the disconnected demo state (same cleanup the Plaud shot above does).
+  sql(`delete from integrations where user_id = '${userId}'`);
+  sql(
+    `update user_settings set archive_to_drive = false, backup_to_drive = false where user_id = '${userId}'`,
+  );
+
   await shot(`${BASE}/usage`, "screenshots/usage.png", { height: 1100 });
   await shot(`${BASE}/usage`, "screenshots/usage-light.png", { height: 1100, scheme: "light" });
   await shot(`${BASE}/`, "screenshots/home-mobile.png", {

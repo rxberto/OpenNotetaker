@@ -61,7 +61,9 @@ AI voice recorders are great hardware, but the software behind them usually mean
 | 🔎  | **Search everything** (⌘K): accent-insensitive, finds word variants, shows the exact moments highlighted and jumps to that minute ([screenshot](docs/assets/screenshots/search.png))                                                                                                                                             | ✅         |
 | ✅  | **Tasks & deadlines board**: every task from every recording, by urgency, filter by owner ([screenshot](docs/assets/screenshots/tasks.png))                                                                                                                                                                                      | ✅         |
 | 📅  | **Deadlines in your calendar**: add any deadline to Google/Apple/Outlook in one tap, or subscribe once with a private, revocable link and they appear on their own (no Google permissions needed)                                                                                                                                | ✅         |
-| 📁  | **Google Drive archive**, Google Calendar deadlines (only with your confirmation), web push                                                                                                                                                                                                                                      | Phase 4    |
+| 📁  | **Google Drive archive** (optional, off by default): each finished recording lands in `OpenNotetaker/YYYY-MM-DD – Title/` with the audio, a Markdown note and the PDF. Only the `drive.file` permission; never deletes anything ([screenshot](docs/assets/screenshots/drive-archive.png))                                        | ✅         |
+| 🗓️  | **Google Calendar, only when you confirm**: one tap on a task or deadline, check the event, "Add". It goes into its own "OpenNotetaker" calendar; your other calendars are never touched ([screenshot](docs/assets/screenshots/calendar-confirm.png))                                                                            | ✅         |
+| 💾  | **Nightly encrypted backups**: `pg_dump` encrypted with AES-256-GCM before it touches the disk, 14 daily + 8 weekly, optionally to your Drive; one-command restore tested in CI ([screenshot](docs/assets/screenshots/backups.png))                                                                                              | ✅         |
 | 📱  | **Installable PWA** for iPhone/Android, light & dark UI that follows your system                                                                                                                                                                                                                                                 | ✅ Done    |
 | 🔐  | **Google login + allow-list**, encrypted tokens, strict headers, no content in logs                                                                                                                                                                                                                                              | ✅ Done    |
 | 🛡️  | **API keys managed in Settings, hardened**: envelope encryption, write-only keys, admins + recent sign-in, tamper-proof audit log, push alerts, strict CSP ([SECURITY.md](SECURITY.md))                                                                                                                                          | ✅         |
@@ -114,16 +116,34 @@ AI voice recorders are great hardware, but the software behind them usually mean
   </tr>
 </table>
 
+### 🔌 Integrations
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshots/drive-archive.png" alt="Google Drive archive settings"></td>
+    <td width="50%"><img src="docs/assets/screenshots/calendar-confirm.png" alt="Confirm before adding a task to Google Calendar"></td>
+  </tr>
+  <tr>
+    <td><sub><b>Google Drive</b>: optional archive of every recording (audio + Markdown + PDF), only the <code>drive.file</code> permission</sub></td>
+    <td><sub><b>Google Calendar</b>: nothing is added until you confirm it, event by event</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/backups.png" alt="Encrypted nightly backups"></td>
+    <td><img src="docs/assets/screenshots/plaud-connect.png" alt="Connect Plaud"></td>
+  </tr>
+  <tr>
+    <td><sub><b>Backups</b>: encrypted every night, rotated, optionally in your Drive</sub></td>
+    <td><sub><b>Plaud</b>: sign in once, recordings arrive on their own</sub></td>
+  </tr>
+</table>
+
 <details>
 <summary><b>Login screen</b></summary>
 <br>
 <img src="docs/assets/screenshots/login.png" alt="Login with Google">
 </details>
 
-### 🎨 Coming next: design concept
-
-> [!NOTE]
-> A **design concept** of a screen that does not exist yet, built with the same design system. It will be replaced with a real screenshot when it ships.
+### 💬 Chat across meetings
 
 <img src="docs/assets/screenshots/chat-global.png" alt="Chat across all meetings with citations to the exact minute">
 <sub><b>Chat across meetings</b>: every answer links to the recording and the exact minute</sub>
@@ -248,7 +268,7 @@ Found a vulnerability? See [SECURITY.md](SECURITY.md).
 | **1 · Core pipeline** | Upload → transcription → analysis → recording view + infographic + costs                                                            | ✅ Built |
 | **2 · Plaud import**  | Automatic import from Plaud cloud (iOS Shortcut as plan B)                                                                          | ✅ beta  |
 | **3 · Chat & search** | Chat per recording and across all meetings (or the ones you pick), full-text search with ⌘K, citations                              | ✅       |
-| **4 · Integrations**  | Google Drive archive, Calendar, web push, nightly backups                                                                           | ⏳       |
+| **4 · Integrations**  | Google Drive archive, Google Calendar (with confirmation), web push, encrypted nightly backups                                      | ✅       |
 | **5 · Launch**        | English UI, installer, GHCR images (amd64 + arm64), docs and demo                                                                   | ⏳       |
 | **Later**             | Local Whisper (100% offline), more providers (Groq, OpenAI-compatible, Ollama), multi-user, semantic search, Notion/Obsidian export | 💡       |
 

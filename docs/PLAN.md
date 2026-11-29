@@ -63,13 +63,15 @@ Tener una "Plaud propia" funcionando en uso real en 3–4 semanas y publicarla c
 
 **Hecho cuando:** pregunto "¿qué le prometí a X en octubre?" y responde citando la reunión y el minuto.
 
-### Fase 4 — Integraciones y notificaciones (3–4 días)
+### Fase 4 — Integraciones y notificaciones · ✅ (2026-11-29)
 
-- Almacenamiento en Google Drive (`drive.file`): carpeta `OpenNotetaker/AAAA-MM-DD – Título/` con el audio, un `.md` (transcripción, resumen y chats) y un PNG de la infografía.
-- Calendario · ✅: botón "Añadir al calendario" en cada plazo y tarea con fecha (evento de Google prerrellenado que el usuario guarda, o `.ics` para Apple/Outlook) y suscripción privada de solo lectura (`webcal`) revocable. Sin permisos de la API de Calendar: nunca se crea nada automáticamente.
-- Web Push (PWA en iOS 16.4+ instalada en la pantalla de inicio). _Telegram descartado (2026-11-28): la vía principal es Plaud + push._
-- Copias de seguridad: `pg_dump` cada noche → Drive, con rotación de 14 diarias y 8 semanales.
-- Perfil de contexto: "quién soy, mis clientes, glosario"; se usa en el análisis y como sesgo de transcripción.
+- Google Drive · ✅: conexión aparte del login (`drive.file`, tokens sellados, «Reconectar» si caduca). Archivo opcional (desactivado por defecto) en `OpenNotetaker/AAAA-MM-DD – Título/` con el audio, un `.md` (resumen, tareas, plazos, decisiones y transcripción) y el PDF. Idempotente y nunca borra. _Sin PNG de la infografía: necesitaría un navegador sin cabeza en el worker; el PDF ya la incluye._
+- Calendario · ✅: «Añadir al calendario» en cada plazo y tarea con fecha (evento de Google prerrellenado o `.ics`) y suscripción privada `webcal` revocable. **Google Calendar** conectado (`calendar.app.created`, solo el calendario «OpenNotetaker»): cada evento se añade **solo tras confirmarlo** en un diálogo, y repetirlo lo actualiza.
+- Web Push · ✅ (PWA en iOS 16.4+ instalada). _Telegram descartado (2026-11-28): la vía principal es Plaud + push._
+- Copias de seguridad · ✅: `pg_dump` cada noche, cifrado (AES-256-GCM, clave HKDF), con rotación de 14 diarias y 8 semanales en un volumen del worker y, opcionalmente, en el Drive del admin (lo caducado va a la papelera). CLI de restauración; el e2e restaura una copia real.
+- Perfil de contexto · ✅: «quién soy, mis clientes, glosario»; se usa en el análisis y como sesgo de transcripción.
+
+**Pendiente con cuentas reales (al final):** probar Drive y Calendar con un proyecto de Google publicado y confirmar si `calendar.app.created` es un scope sensible (VERIFICAR en DEPLOY).
 
 ### Fase 5 — Lanzamiento open source (3–5 días)
 

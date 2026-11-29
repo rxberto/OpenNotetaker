@@ -61,7 +61,9 @@ Las grabadoras con IA son un hardware estupendo, pero el software suele traer **
 | 🔎  | **Búsqueda en todo** (⌘K): sin importar acentos, encuentra variantes de las palabras, resalta los momentos exactos y salta a ese minuto ([captura](docs/assets/screenshots/search.png))                                                                                                                                                                      | ✅        |
 | ✅  | **Tareas y plazos**: todas las tareas de todas las grabaciones, por urgencia y por responsable ([captura](docs/assets/screenshots/tasks.png))                                                                                                                                                                                                                | ✅        |
 | 📅  | **Plazos en tu calendario**: añade cualquier plazo a Google, Apple u Outlook con un toque, o suscríbete una vez con un enlace privado y revocable y aparecerán solos (sin dar permisos a Google)                                                                                                                                                             | ✅        |
-| 📁  | **Archivo en Google Drive**, plazos en Google Calendar (solo si lo confirmas), notificaciones push                                                                                                                                                                                                                                                           | Fase 4    |
+| 📁  | **Archivo en Google Drive** (opcional, desactivado por defecto): cada grabación terminada va a `OpenNotetaker/AAAA-MM-DD – Título/` con el audio, una nota en Markdown y el PDF. Solo el permiso `drive.file`; nunca borra nada ([captura](docs/assets/screenshots/drive-archive.png))                                                                       | ✅        |
+| 🗓️  | **Google Calendar, solo cuando lo confirmas**: un toque en una tarea o plazo, revisas el evento y «Añadir». Va a su propio calendario «OpenNotetaker»; tus otros calendarios ni se tocan ([captura](docs/assets/screenshots/calendar-confirm.png))                                                                                                           | ✅        |
+| 💾  | **Copias nocturnas cifradas**: `pg_dump` cifrado con AES-256-GCM antes de tocar el disco, 14 diarias + 8 semanales, opcionalmente en tu Drive; restauración con un comando, probada en CI ([captura](docs/assets/screenshots/backups.png))                                                                                                                   | ✅        |
 | 📱  | **PWA instalable** en iPhone y Android, en claro y oscuro según tu sistema                                                                                                                                                                                                                                                                                   | ✅ Hecho  |
 | 🔐  | **Login con Google + lista de emails permitidos**, tokens cifrados, cabeceras estrictas, cero contenido en logs                                                                                                                                                                                                                                              | ✅ Hecho  |
 | 🛡️  | **Claves de API desde Ajustes, blindadas**: cifrado por sobre, solo escritura, solo admins con sesión reciente, auditoría inalterable, alertas push y CSP estricta ([SECURITY.md](SECURITY.md))                                                                                                                                                              | ✅        |
@@ -114,16 +116,34 @@ Las grabadoras con IA son un hardware estupendo, pero el software suele traer **
   </tr>
 </table>
 
+### 🔌 Integraciones
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshots/drive-archive.png" alt="Archivo en Google Drive"></td>
+    <td width="50%"><img src="docs/assets/screenshots/calendar-confirm.png" alt="Confirmación antes de añadir una tarea a Google Calendar"></td>
+  </tr>
+  <tr>
+    <td><sub><b>Google Drive</b>: archivo opcional de cada grabación (audio + Markdown + PDF), solo con el permiso <code>drive.file</code></sub></td>
+    <td><sub><b>Google Calendar</b>: no se añade nada hasta que lo confirmas, evento a evento</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/backups.png" alt="Copias nocturnas cifradas"></td>
+    <td><img src="docs/assets/screenshots/plaud-connect.png" alt="Conectar Plaud"></td>
+  </tr>
+  <tr>
+    <td><sub><b>Copias de seguridad</b>: cifradas cada noche, con rotación y opcionalmente en tu Drive</sub></td>
+    <td><sub><b>Plaud</b>: inicias sesión una vez y las grabaciones llegan solas</sub></td>
+  </tr>
+</table>
+
 <details>
 <summary><b>Pantalla de login</b></summary>
 <br>
 <img src="docs/assets/screenshots/login.png" alt="Login with Google">
 </details>
 
-### 🎨 Lo que viene: concepto de diseño
-
-> [!NOTE]
-> Es un **concepto de diseño** de una pantalla que todavía no existe, hecho con el mismo sistema de diseño. Se sustituirá por una captura real cuando esté lista.
+### 💬 Chat sobre todas tus reuniones
 
 <img src="docs/assets/screenshots/chat-global.png" alt="Chat sobre todas las reuniones con citas al minuto exacto">
 <sub><b>Chat sobre todas tus reuniones</b>: cada respuesta enlaza a la grabación y al minuto exacto</sub>
@@ -248,7 +268,7 @@ OpenNotetaker es **solo el código**. No hay servicio alojado, ni cuentas con no
 | **1 · Pipeline principal**   | Subida → transcripción → análisis → vista de grabación + infografía + costes                                                                        | ✅ Construida |
 | **2 · Importación de Plaud** | Importación automática desde la nube de Plaud (Atajo de iOS como plan B)                                                                            | ✅ beta       |
 | **3 · Chat y búsqueda**      | Chat por grabación y sobre todas las reuniones (o las que elijas), búsqueda de texto completo con ⌘K, citas                                         | ✅            |
-| **4 · Integraciones**        | Archivo en Google Drive, Calendar, notificaciones push, copias nocturnas                                                                            | ⏳            |
+| **4 · Integraciones**        | Archivo en Google Drive, Google Calendar (con confirmación), notificaciones push, copias nocturnas cifradas                                         | ✅            |
 | **5 · Lanzamiento**          | Interfaz en inglés, instalador, imágenes en GHCR (amd64 + arm64), docs y demo                                                                       | ⏳            |
 | **Más adelante**             | Whisper local (100 % offline), más proveedores (Groq, compatibles con OpenAI, Ollama), multiusuario, búsqueda semántica, exportar a Notion/Obsidian | 💡            |
 
