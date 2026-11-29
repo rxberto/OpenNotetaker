@@ -50,7 +50,7 @@ export default async function HomePage() {
       </div>
 
       {recordings.length > 0 ? (
-        <section className="space-y-3">
+        <section className="min-w-0 space-y-3">
           <h2 className="text-sm font-medium text-muted-foreground">{t("recent")}</h2>
           <RecordingList recordings={recordings} timeZone={env.DEFAULT_TIMEZONE} />
         </section>

@@ -17,16 +17,18 @@ export function RecordingList({
   const t = useTranslations();
   const lc = useIntlLocale();
   return (
-    <ul className="ont-stagger grid gap-3">
+    <ul className="ont-stagger grid grid-cols-[minmax(0,1fr)] gap-3">
       {recordings.map((r) => (
-        <li key={r.id}>
+        <li key={r.id} className="min-w-0">
           <Link
             href={`/recordings/${r.id}`}
             className="group ont-card ont-lift block rounded-2xl p-4 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate font-medium">{r.title ?? t("recording.untitled")}</p>
+                <p className="line-clamp-2 font-medium break-words">
+                  {r.title ?? t("recording.untitled")}
+                </p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                   {r.meetingType && <span>{t(`meetingType.${r.meetingType}`)}</span>}
                   <span>{formatDateTime(r.recordedAt, timeZone, lc)}</span>
