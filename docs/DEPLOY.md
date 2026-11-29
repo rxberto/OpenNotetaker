@@ -2,6 +2,8 @@
 
 Guía pensada para un VPS que **ya tiene otra aplicación** (por ejemplo, un Hetzner CX23 con 2 vCPU, 4 GB y 40 GB). OpenNotetaker corre en su propio stack de Docker, aislado y con límites de recursos.
 
+> **¿Sin dominio o con el VPS compartido con otra app?** Mira [DEPLOY-VPS.md](DEPLOY-VPS.md): Tailscale Funnel + Vercel delante, sin abrir puertos.
+
 ## 0. Requisitos
 
 - Ubuntu 22.04/24.04 con Docker Engine y el plugin Compose v2.

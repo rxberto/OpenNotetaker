@@ -20,7 +20,7 @@ a summary, action items, deadlines and a chat that answers questions about **all
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](tsconfig.base.json)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-[**Quick start**](#-quick-start) · [**Features**](#-features) · [**How it works**](#-how-it-works) · [**Costs**](#-what-does-it-cost) · [**Roadmap**](#-roadmap) · [**FAQ**](#-faq)
+[**Video**](#-see-it-in-30-seconds) · [**Quick start**](#-quick-start) · [**Features**](#-features) · [**How it works**](#-how-it-works) · [**Costs**](#-what-does-it-cost) · [**Roadmap**](#-roadmap) · [**FAQ**](#-faq)
 
 </div>
 
@@ -28,6 +28,12 @@ a summary, action items, deadlines and a chat that answers questions about **all
 
 > [!TIP]
 > **Ready to self-host.** Upload audio (web, iOS Shortcut or API) and get speaker-labelled transcripts, an executive summary, tasks, "For you" blocks, an infographic, conversation analytics and a branded PDF report, with push notifications when it's done. Works with Claude, Mistral Voxtral and ElevenLabs Scribe. **Connect your Plaud once and recordings arrive on their own** (record → Plaud cloud → your server → push notification). Ask questions across all your meetings, or just the ones you pick, and track every task in one place. ⭐ Star the repo to follow along.
+
+## 🎬 See it in 30 seconds
+
+<a href="docs/assets/opennotetaker-tour.mp4"><img src="docs/assets/video-poster.jpg" alt="Watch the 30-second tour: record with Plaud, it syncs on its own, transcript, summary, questions with the exact minute, Google Calendar and more" width="100%"></a>
+
+<sub><i>Real app, real screens (narrated in Spanish, 0:30). Plaud syncs on its own → speaker-labelled transcript → summary and key figures → ask with the exact minute → Google Calendar, only when you confirm → and much more.</i></sub>
 
 ## 🤔 Why OpenNotetaker?
 
@@ -245,6 +251,8 @@ Open `http://localhost:3100` (or put it behind your reverse proxy) and sign in w
 > **Try it before adding API keys:** set `AI_PROVIDERS=fixtures` in `.env`. Every audio you upload returns a sample meeting, so you can see the whole flow for free. Switch to `live` when you're ready.
 
 📖 **Full guide:** [docs/DEPLOY.md](docs/DEPLOY.md). It covers the server, Google Cloud, Nginx/Caddy/Traefik, HTTPS, the iOS Shortcut, installing the PWA, backups and updates.
+
+🖥️ **No domain? Sharing a VPS with another app?** [docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md) is how the author runs it: a small VPS that already hosts another app, Tailscale Funnel for HTTPS without opening ports, and a free Vercel URL in front (EU region). Extra cost: €0. _(Guide in Spanish.)_
 
 <details>
 <summary><b>🔑 Generate the secrets</b></summary>

@@ -27,3 +27,7 @@ pnpm screenshots    # needs Google Chrome (override the path with CHROME_PATH)
 ## Demo GIF
 
 `docs/assets/demo.gif` is recorded from the real app with `node scripts/demo-gif.mjs` (after `pnpm screenshots`, which seeds the demo). Frames are captured with Chrome and encoded with the ffmpeg that ships in the worker image, so no local ffmpeg is needed. `DEMO_LANG=en` records the English UI to `demo-en.gif`.
+
+## Vídeo de presentación
+
+`opennotetaker-tour.mp4` (1920×1080, 0:30, con música original generada por código, sin derechos de terceros) se montó con [HyperFrames](https://hyperframes.studio) a partir de capturas reales de la app con los datos de ejemplo (`AI_PROVIDERS=fixtures`). `video-poster.jpg` es un fotograma del propio vídeo con el botón de reproducir. Si cambia la interfaz de forma visible, vuelve a grabarlo con las capturas nuevas.

@@ -20,7 +20,7 @@ un resumen, tareas, plazos y un chat que responde preguntas sobre **todas** tus 
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](tsconfig.base.json)
 [![PRs bienvenidas](https://img.shields.io/badge/PRs-bienvenidas-brightgreen.svg)](CONTRIBUTING.md)
 
-[**Empezar**](#-empezar-en-5-minutos) · [**Funciones**](#-funciones) · [**Cómo funciona**](#-cómo-funciona) · [**Costes**](#-cuánto-cuesta) · [**Hoja de ruta**](#-hoja-de-ruta) · [**FAQ**](#-preguntas-frecuentes)
+[**Vídeo**](#-míralo-en-30-segundos) · [**Empezar**](#-empezar-en-5-minutos) · [**Funciones**](#-funciones) · [**Cómo funciona**](#-cómo-funciona) · [**Costes**](#-cuánto-cuesta) · [**Hoja de ruta**](#-hoja-de-ruta) · [**FAQ**](#-preguntas-frecuentes)
 
 </div>
 
@@ -28,6 +28,12 @@ un resumen, tareas, plazos y un chat que responde preguntas sobre **todas** tus 
 
 > [!TIP]
 > **Listo para alojar en tu servidor.** Subes un audio (web, Atajo de iOS o API) y obtienes transcripción con hablantes, informe ejecutivo, tareas, bloques «Para ti», infografía, analíticas de la conversación y un PDF con branding, con aviso push al terminar. Funciona con Claude, Mistral Voxtral y ElevenLabs Scribe. **Conecta tu Plaud una vez y las grabaciones llegan solas** (grabas → nube de Plaud → tu servidor → aviso push). Pregunta a todas tus reuniones, o solo a las que elijas, y lleva todas las tareas en un solo sitio. ⭐ Dale una estrella para seguir el proyecto.
+
+## 🎬 Míralo en 30 segundos
+
+<a href="docs/assets/opennotetaker-tour.mp4"><img src="docs/assets/video-poster.jpg" alt="Mira el recorrido de 30 segundos: grabas con Plaud, se sincroniza solo, transcripción, resumen, preguntas con el minuto exacto, Google Calendar y más" width="100%"></a>
+
+<sub><i>La app real, pantallas reales (0:30). Plaud se sincroniza solo → transcripción con hablantes → resumen y cifras clave → preguntas con el minuto exacto → Google Calendar, solo si lo confirmas → y mucho más.</i></sub>
 
 ## 🤔 ¿Por qué OpenNotetaker?
 
@@ -245,6 +251,8 @@ Abre `http://localhost:3100` (o ponlo detrás de tu proxy inverso) y entra con G
 > **Pruébalo antes de poner claves:** pon `AI_PROVIDERS=fixtures` en `.env`. Cada audio que subas devuelve una reunión de ejemplo, así ves el flujo completo gratis. Cambia a `live` cuando quieras.
 
 📖 **Guía completa:** [docs/DEPLOY.md](docs/DEPLOY.md). Cubre el servidor, Google Cloud, Nginx/Caddy/Traefik, HTTPS, el Atajo de iOS, instalar la PWA, copias de seguridad y actualizaciones.
+
+🖥️ **¿Sin dominio? ¿Compartes el VPS con otra app?** [docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md) es como lo despliega el autor: un VPS pequeño que ya tiene otra aplicación, Tailscale Funnel para HTTPS sin abrir puertos y una URL gratuita de Vercel delante (región UE). Coste extra: 0 €.
 
 <details>
 <summary><b>🔑 Generar los secretos</b></summary>
