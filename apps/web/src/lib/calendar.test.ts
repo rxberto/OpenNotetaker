@@ -11,7 +11,7 @@ const item = {
 
 describe("ics", () => {
   it("escapes text per RFC 5545", () => {
-    expect(icsEscape("a;b,c\\d\ne")).toBe("a;b\\,c\\\\d\\ne");
+    expect(icsEscape("a;b,c\\d\ne")).toBe("a\\;b\\,c\\\\d\\ne");
   });
 
   it("folds long lines at 75 octets without splitting characters", () => {
@@ -32,7 +32,7 @@ describe("ics", () => {
     expect(ics).toContain("DTSTART;VALUE=DATE:20270115\r\n");
     expect(ics).toContain("DTEND;VALUE=DATE:20270116\r\n");
     expect(ics).toContain("UID:deadline-abc-0@opennotetaker");
-    expect(ics).toContain("SUMMARY:Integración con el ERP; entregar\\, sí");
+    expect(ics).toContain("SUMMARY:Integración con el ERP\\; entregar\\, sí");
     expect(ics).toContain("REFRESH-INTERVAL;VALUE=DURATION:PT6H");
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1); // invalid dates are skipped
     expect(ics.replace(/\r\n/g, "")).not.toMatch(/\n/);

@@ -40,23 +40,24 @@ Cortafuegos (si no está ya configurado):
 sudo ufw allow OpenSSH && sudo ufw allow 80,443/tcp && sudo ufw enable
 ```
 
-## 3. Google Cloud (login y Google Drive)
+## 3. Google Cloud (login, Google Drive y Google Calendar)
 
-El inicio de sesión solo pide `openid`, `email` y `profile`. Google Drive es **opcional** y se conecta aparte, desde **Ajustes → Google Drive**, con su propio consentimiento: si no lo conectas, OpenNotetaker nunca pide permisos de Drive.
+El inicio de sesión solo pide `openid`, `email` y `profile`. Google Drive y Google Calendar son **opcionales** y se conectan aparte, desde **Ajustes**, cada uno con su consentimiento: si no los conectas, OpenNotetaker nunca pide esos permisos.
 
 1. En Google Cloud Console, crea un proyecto `opennotetaker`.
-2. **APIs y servicios → Biblioteca:** habilita **Google Drive API** (solo si vas a usar el archivo en Drive o las copias en Drive).
+2. **APIs y servicios → Biblioteca:** habilita **Google Drive API** (archivo y copias en Drive) y/o **Google Calendar API** (añadir tareas y plazos).
 3. **Google Auth Platform → Público (pantalla de consentimiento):** tipo **External**.
-   - **Acceso a datos (scopes):** `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` y `https://www.googleapis.com/auth/drive.file`.
+   - **Acceso a datos (scopes):** `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`, `https://www.googleapis.com/auth/drive.file` y `https://www.googleapis.com/auth/calendar.app.created`.
    - **Publica la app («In production»).** Mientras esté en _Testing_, Google hace caducar a los **7 días** el permiso de los usuarios de prueba, y con él el refresh token. Drive dejaría de funcionar cada semana y la app te pediría «Reconectar». La excepción son las apps que solo piden nombre, email y perfil, que no es el caso con Drive. Fuente: [OAuth 2.0 → Refresh token expiration](https://developers.google.com/identity/protocols/oauth2#expiration) y [Manage App Audience](https://support.google.com/cloud/answer/15549945).
    - `drive.file` es un scope **no sensible** ([Drive API scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)): Google no muestra la pantalla de «app no verificada» por él y no exige la verificación de scopes sensibles ni el límite de 100 usuarios.
+   - `calendar.app.created` permite crear calendarios secundarios y gestionar los eventos **de esos calendarios** ([Calendar API scopes](https://developers.google.com/workspace/calendar/api/auth)). OpenNotetaker crea uno, «OpenNotetaker», y no ve ni toca tus otros calendarios. **VERIFICAR:** la documentación oficial no indica si este scope es no sensible o sensible. Compruébalo en la consola, en _Acceso a datos_, donde los sensibles llevan la marca «sensitive». Si fuera sensible y la app no está verificada, Google mostrará la pantalla de «app no verificada»; para uso personal se puede continuar desde «Configuración avanzada».
    - **VERIFICAR:** la página de Drive dice que los scopes no sensibles «solo requieren la verificación básica». No he podido confirmar si una app personal en producción que solo usa scopes no sensibles necesita enviarla. En la práctica, sin verificar, Google muestra el nombre del proyecto en vez del de la marca.
 4. **Clientes → Crear cliente → Aplicación web.** Añade los dos URIs de redirección autorizados:
    - `https://notes.tudominio.com/api/auth/callback/google` (inicio de sesión)
-   - `https://notes.tudominio.com/api/integrations/google/callback` (conectar Drive)
+   - `https://notes.tudominio.com/api/integrations/google/callback` (conectar Drive o Calendar)
 5. Copia el ID y el secreto en `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, o `GOOGLE_CLIENT_SECRET_FILE` con un secreto de Docker). El worker también los usa, para renovar el token de Drive.
 
-Con `drive.file`, OpenNotetaker solo ve los archivos que crea él mismo (en la carpeta `OpenNotetaker/`), nunca el resto de tu Drive. El refresh token se guarda cifrado (AES-256-GCM, ligado a tu usuario). Al desconectar se borra y se revoca en Google; lo que ya está en tu Drive se queda allí.
+Con `drive.file`, OpenNotetaker solo ve los archivos que crea él mismo (en la carpeta `OpenNotetaker/`), nunca el resto de tu Drive. En Calendar **nunca se crea nada automáticamente**: cada tarea o plazo se añade solo cuando lo confirmas en el diálogo «¿Añadir a Google Calendar?». Si lo añades otra vez, se actualiza el mismo evento. El refresh token se guarda cifrado (AES-256-GCM, ligado a tu usuario). Al desconectar se borra y se revoca en Google; lo que ya está en tu Drive se queda allí.
 
 ## 4. Docker Compose
 

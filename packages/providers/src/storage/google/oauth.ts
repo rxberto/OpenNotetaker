@@ -12,6 +12,13 @@ export const GOOGLE_AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/aut
 export const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 export const GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 export const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+/** Only the secondary calendar the app creates itself (never the user's other calendars). */
+export const CALENDAR_APP_SCOPE = "https://www.googleapis.com/auth/calendar.app.created";
+export const GOOGLE_SERVICE_SCOPES = {
+  drive: DRIVE_FILE_SCOPE,
+  calendar: CALENDAR_APP_SCOPE,
+} as const;
+export type GoogleService = keyof typeof GOOGLE_SERVICE_SCOPES;
 
 type Fetch = typeof fetch;
 
@@ -48,14 +55,21 @@ const TokenResponse = z.object({
 
 export function googleAuthorizeUrl(
   client: GoogleClient,
-  p: { redirectUri: string; challenge: string; state: string; loginHint?: string },
+  p: {
+    redirectUri: string;
+    challenge: string;
+    state: string;
+    loginHint?: string;
+    /** Every scope the connection should hold afterwards (Drive and/or Calendar). */
+    scopes?: string[];
+  },
 ): string {
   const url = new URL(GOOGLE_AUTHORIZE_URL);
   url.search = new URLSearchParams({
     response_type: "code",
     client_id: client.clientId,
     redirect_uri: p.redirectUri,
-    scope: DRIVE_FILE_SCOPE,
+    scope: (p.scopes ?? [DRIVE_FILE_SCOPE]).join(" "),
     access_type: "offline",
     // Always show consent so Google issues a fresh refresh token (it only does on first consent).
     prompt: "consent",
@@ -104,7 +118,7 @@ async function tokenRequest(
 
 export async function exchangeGoogleCode(
   client: GoogleClient,
-  p: { code: string; verifier: string; redirectUri: string },
+  p: { code: string; verifier: string; redirectUri: string; required?: string[] },
   fetchImpl: Fetch = fetch,
   now = Date.now(),
 ): Promise<GoogleTokens> {
@@ -121,9 +135,11 @@ export async function exchangeGoogleCode(
     fetchImpl,
     now,
   );
-  // Granular consent lets the user untick Drive: without the scope there is nothing to do.
-  if (!tokens.scopes.includes(DRIVE_FILE_SCOPE)) {
-    throw new GoogleAuthError("Drive access was not granted", false);
+  // Granular consent lets the user untick a box: without the scope just asked for, refuse.
+  for (const scope of p.required ?? [DRIVE_FILE_SCOPE]) {
+    if (!tokens.scopes.includes(scope)) {
+      throw new GoogleAuthError("Requested access was not granted", false);
+    }
   }
   return tokens;
 }

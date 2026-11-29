@@ -360,6 +360,80 @@ assert(
   "archived notes include tasks and the transcript",
 );
 
+// Google Calendar (fixtures mode): connect on top of Drive (incremental scopes), then add ONE task
+// through the confirm action; adding it again updates the same event instead of duplicating.
+const actionIds = Object.fromEntries(
+  Object.entries(
+    JSON.parse(
+      compose("exec", "-T", "web", "cat", "apps/web/.next/server/server-reference-manifest.json"),
+    ).node,
+  ).map(([id, v]) => [v.exportedName, id]),
+);
+const callAction = (name, args, path = "/tasks") =>
+  fetch(`${BASE}${path}`, {
+    method: "POST",
+    headers: {
+      cookie,
+      "next-action": actionIds[name],
+      "content-type": "text/plain;charset=UTF-8",
+      accept: "text/x-component",
+    },
+    body: JSON.stringify(args),
+  });
+const settingsCal = await (await fetch(`${BASE}/settings`, { headers: { cookie } })).text();
+const calConnect = await postAction(settingsCal, "Conectar Google Calendar", {
+  service: "calendar",
+});
+assert(calConnect.status < 500, `connect Calendar action runs (HTTP ${calConnect.status})`);
+assert(
+  sql(
+    `select array_to_string(scopes, ' ') from integrations where user_id = '${userId}' and provider = 'google'`,
+  ) ===
+    "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/calendar.app.created",
+  "Calendar added to the same Google connection (drive.file + calendar.app.created only)",
+);
+const datedTask = sql(
+  `select ai.id from action_items ai join recordings r on r.id = ai.recording_id where r.user_id = '${userId}' and ai.due_date is not null limit 1`,
+);
+assert(!!datedTask, "there is a dated task to add");
+assert(
+  sql(`select count(*) from calendar_links where user_id = '${userId}'`) === "0",
+  "nothing is added to Google Calendar on its own",
+);
+for (let i = 0; i < 2; i++) {
+  const r = await callAction("confirmAddToGoogleCalendar", [`task-${datedTask}`]);
+  assert(r.ok, `confirmed add to Google Calendar #${i + 1} (HTTP ${r.status})`);
+}
+assert(
+  sql(`select count(*) from calendar_links where user_id = '${userId}'`) === "1" &&
+    sql(
+      `select string_agg(action, ',' order by created_at) from audit_log where user_id = '${userId}' and action like 'calendar.event.%'`,
+    ) === "calendar.event.created,calendar.event.updated",
+  "the same task updates its event instead of duplicating",
+);
+const otherUser = sql(
+  "insert into users(email, name) values ('e2e-other@example.com', 'Other') on conflict (email) do update set name = excluded.name returning id",
+).split("\n")[0];
+const otherRec = sql(
+  `insert into recordings(user_id, source, external_id, status) values ('${otherUser}', 'upload', 'e2e-other', 'done') returning id`,
+).split("\n")[0];
+const otherTask = sql(
+  `insert into action_items(recording_id, text, due_date) values ('${otherRec}', 'Secreto de otro usuario', '2026-12-24') returning id`,
+).split("\n")[0];
+await callAction("confirmAddToGoogleCalendar", [`task-${otherTask}`]);
+sql(`delete from users where id = '${otherUser}'`);
+await callAction("confirmAddToGoogleCalendar", ["task-00000000-0000-0000-0000-000000000000"]);
+await callAction("confirmAddToGoogleCalendar", ["deadline-not-a-uuid-1"]);
+assert(
+  sql(`select count(*) from calendar_links where user_id = '${userId}'`) === "1",
+  "unknown or foreign items are never added",
+);
+const tasksHtmlCal = await (await fetch(`${BASE}/tasks`, { headers: { cookie } })).text();
+assert(
+  (tasksHtmlCal.match(/data-added="true"/g) ?? []).length === 1,
+  "tasks show which item is in Google Calendar",
+);
+
 // Nightly backup: encrypted pg_dump → local volume (+ the admin's simulated Drive) → restore it
 // into a scratch database and compare.
 sql(`update user_settings set backup_to_drive = true where user_id = '${userId}'`);

@@ -6,6 +6,7 @@ import {
   updateIntegrationTokens,
 } from "@opennotetaker/db";
 import {
+  DRIVE_FILE_SCOPE,
   DriveClient,
   FakeDrive,
   GoogleAuthError,
@@ -58,7 +59,9 @@ export async function driveFor(ctx: PipelineContext, userId: string): Promise<Dr
   const row = await ctx.db.query.integrations.findFirst({
     where: and(eq(schema.integrations.userId, userId), eq(schema.integrations.provider, "google")),
   });
+  // Drive may have been disconnected while Calendar stays: then the scope is gone from our record.
   if (!row) throw new DriveUnavailableError("not_connected");
+  if (!row.scopes.includes(DRIVE_FILE_SCOPE)) throw new DriveUnavailableError("not_connected");
   if (row.status === "reauth") throw new DriveUnavailableError("reauth");
 
   if (ctx.env.AI_PROVIDERS === "fixtures") {

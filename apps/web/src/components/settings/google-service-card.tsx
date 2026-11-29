@@ -1,29 +1,48 @@
 "use client";
 
-import { CheckCircle2, HardDrive, ShieldCheck, TriangleAlert, Unplug } from "lucide-react";
+import { CheckCircle2, ShieldCheck, TriangleAlert, Unplug } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { connectDrive, removeDrive } from "@/app/(app)/settings/drive-actions";
+import { connectGoogle, removeGoogle } from "@/app/(app)/settings/drive-actions";
+import { GoogleCalendarLogo, GoogleDriveLogo } from "@/components/brand/google-logos";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export type DriveState = {
+export type GoogleServiceState = {
   status: "active" | "reauth" | "error";
-  lastArchive: string | null;
+  /** One line under the card (last archive, events added…). */
+  summary: string;
 } | null;
 
-/** Settings → Google Drive: a separate, minimal grant (drive.file) for the archive and backups. */
-export function DriveConnect({ state, children }: { state: DriveState; children?: ReactNode }) {
-  const t = useTranslations("settings.drive");
+const META = {
+  drive: { ns: "settings.drive", anchor: "drive", Logo: GoogleDriveLogo },
+  calendar: { ns: "settings.gcal", anchor: "gcal", Logo: GoogleCalendarLogo },
+} as const;
+
+/**
+ * Settings → Google Drive / Google Calendar. Each is its own minimal grant on top of the sign-in
+ * (drive.file, calendar.app.created), connected and disconnected separately.
+ */
+export function GoogleServiceCard({
+  service,
+  state,
+  children,
+}: {
+  service: "drive" | "calendar";
+  state: GoogleServiceState;
+  children?: ReactNode;
+}) {
+  const { ns, anchor, Logo } = META[service];
+  const t = useTranslations(ns);
   const params = useSearchParams();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
-    const result = params.get("drive");
+    const result = params.get("service") === service ? params.get("google") : null;
     if (!result) return;
     if (result === "connected") toast.success(t("toast.connected"));
     else
@@ -32,22 +51,23 @@ export function DriveConnect({ state, children }: { state: DriveState; children?
           result === "denied" ? "toast.denied" : result === "scope" ? "toast.scope" : "toast.error",
         ),
       );
-    router.replace("/settings#drive", { scroll: false });
-  }, [params, router, t]);
+    router.replace(`/settings#${anchor}`, { scroll: false });
+  }, [params, router, t, service, anchor]);
 
   const connectButton = (label: string) => (
-    <form action={connectDrive}>
+    <form action={connectGoogle}>
+      <input type="hidden" name="service" value={service} />
       <Button type="submit" className="rounded-full">
-        <HardDrive /> {label}
+        <Logo className="size-4" /> {label}
       </Button>
     </form>
   );
 
   return (
-    <section id="drive" className="scroll-mt-20 space-y-5 rounded-2xl border bg-card p-5">
+    <section id={anchor} className="scroll-mt-20 space-y-5 rounded-2xl border bg-card p-5">
       <div className="flex items-start gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted">
-          <HardDrive className="size-5" />
+          <Logo className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-medium">{t("title")}</h2>
@@ -86,9 +106,7 @@ export function DriveConnect({ state, children }: { state: DriveState; children?
 
       {state && (
         <div className="flex flex-wrap items-center gap-3">
-          <p className="flex-1 text-sm text-muted-foreground">
-            {state.lastArchive ? t("lastArchive", { when: state.lastArchive }) : t("neverArchived")}
-          </p>
+          <p className="flex-1 text-sm text-muted-foreground">{state.summary}</p>
           {confirming ? (
             <span className="flex items-center gap-2">
               <span className="text-sm">{t("confirmDisconnect")}</span>
@@ -99,7 +117,7 @@ export function DriveConnect({ state, children }: { state: DriveState; children?
                 disabled={pending}
                 onClick={() =>
                   start(async () => {
-                    await removeDrive();
+                    await removeGoogle(service);
                     setConfirming(false);
                     toast.success(t("toast.disconnected"));
                   })

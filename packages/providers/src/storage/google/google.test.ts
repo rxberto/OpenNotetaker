@@ -11,6 +11,7 @@ import {
 } from "./drive";
 import { FakeDrive } from "./fake-drive";
 import {
+  CALENDAR_APP_SCOPE,
   DRIVE_FILE_SCOPE,
   exchangeGoogleCode,
   GoogleAuthError,
@@ -66,6 +67,19 @@ describe("Google OAuth (Drive)", () => {
         client,
         { code: "c", verifier: "v", redirectUri: "r" },
         tokenFetch(200, { access_token: "at", refresh_token: "rt", scope: "openid" }),
+      ),
+    ).rejects.toThrow(/not granted/);
+    // Calendar requested on top of Drive: both must come back.
+    await expect(
+      exchangeGoogleCode(
+        client,
+        {
+          code: "c",
+          verifier: "v",
+          redirectUri: "r",
+          required: [DRIVE_FILE_SCOPE, CALENDAR_APP_SCOPE],
+        },
+        tokenFetch(200, { access_token: "at", refresh_token: "rt", scope: DRIVE_FILE_SCOPE }),
       ),
     ).rejects.toThrow(/not granted/);
   });

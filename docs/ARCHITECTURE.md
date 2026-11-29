@@ -171,6 +171,12 @@ interface RecordingSource {
 - **Archivo** (`apps/worker/src/drive/archive.ts`, cola `drive.archive`): tras cada análisis se encola; el job comprueba `user_settings.archive_to_drive` (desactivado por defecto) y sube `OpenNotetaker/AAAA-MM-DD – Título/` con `audio.<ext>`, `<título>.md` y `<título>.pdf`. La fecha va en la zona del usuario y, si cambia el título, se renombra la carpeta. Sus fallos nunca cambian el estado de la grabación (sin dead letter; 5 reintentos solo si son de red, 429 o 5xx). Se guarda `recordings.archived_at`. «Archivar también las anteriores» encola las terminadas sin archivar. Nunca se borra nada.
 - **Informe compartido** (`packages/report`): datos del PDF, el `.md` (front matter + resumen, tareas, plazos, decisiones, compromisos, preguntas y transcripción, sin HTML) y el render con `@react-pdf/renderer`. Lo usan la ruta `/api/recordings/:id/pdf` y el worker.
 
+## Google Calendar
+
+- Misma integración `google` que Drive, con permisos **incrementales**: «Conectar Google Calendar» vuelve a pedir los scopes que ya había más `calendar.app.created`, y se guardan en `integrations.scopes`. Desconectar un servicio quita su scope del registro; si no queda ninguno, se borran los tokens y se revoca el permiso.
+- **Solo con confirmación:** el menú de cada tarea o plazo abre un diálogo y únicamente «Añadir» llama a la acción `confirmAddToGoogleCalendar(uid)`. El servidor reconstruye el evento a partir de los datos del usuario (`resolveCalendarItem`: la tarea o el plazo tienen que ser suyos), nunca de lo que manda el navegador. Límite de 30 por minuto.
+- `packages/providers/src/calendar`: cliente de Calendar v3 sobre `fetch`. Crea el calendario secundario «OpenNotetaker» (su id va en `user_settings.google_calendar_id` y se recrea si el usuario lo borra) y eventos de día completo, que no ocupan el día. El ID del evento es el SHA-256 hex de `userId:uid`, válido como base32hex: un segundo «Añadir» da 409 y se convierte en una actualización del mismo evento. `calendar_links` guarda qué se ha añadido, para el estado «En tu Google Calendar». `FakeCalendar` para los tests y el modo fixtures.
+
 ## Copias de seguridad
 
 - `apps/worker/src/backup`: `pg_dump --format=custom` (credenciales por variables `PG*`, nunca en los argumentos) → `encryptBackupStream` (`packages/core/src/backup-crypto.ts`) → archivo temporal → `rename` a `/backups/opennotetaker-AAAA-MM-DD.dump.enc` (0600, volumen solo del worker).

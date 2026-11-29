@@ -73,6 +73,8 @@ export const userSettings = pgTable("user_settings", {
   archiveToDrive: boolean().notNull().default(false),
   /** Admins only: also upload the nightly encrypted database backup to their Drive. */
   backupToDrive: boolean().notNull().default(false),
+  /** The secondary "OpenNotetaker" calendar created with calendar.app.created. */
+  googleCalendarId: text(),
   updatedAt: updatedAt(),
 });
 
@@ -94,6 +96,24 @@ export const integrations = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex().on(t.userId, t.provider)],
+);
+
+/** Tasks/deadlines the user confirmed into Google Calendar (one event per item, never twice). */
+export const calendarLinks = pgTable(
+  "calendar_links",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Calendar item uid: task-<id> | deadline-<recordingId>-<index>. */
+    itemUid: text().notNull(),
+    eventId: text().notNull(),
+    htmlLink: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex().on(t.userId, t.itemUid)],
 );
 
 export const ingestTokens = pgTable("ingest_tokens", {

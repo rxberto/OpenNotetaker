@@ -413,6 +413,31 @@
         "on": "Las copias también irán a tu Drive.",
         "off": "Las copias se quedan solo en el servidor."
       }
+    },
+    "gcal": {
+      "title": "Google Calendar",
+      "description": "Añade tus tareas y plazos a Google Calendar con un toque. Tú confirmas cada uno: nunca se añade nada solo.",
+      "connect": "Conectar Google Calendar",
+      "reconnect": "Reconectar Google",
+      "reauthText": "El permiso de Google ha caducado o se ha retirado. Vuelve a conectarlo.",
+      "status": {
+        "active": "Conectado",
+        "reauth": "Reconectar",
+        "error": "Con errores"
+      },
+      "how": "En cada tarea o plazo con fecha: menú del calendario → «Añadir a Google Calendar…» → confirmar.",
+      "added": "{count, plural, =0 {Aún no has añadido nada} one {# evento añadido} other {# eventos añadidos}}",
+      "scopeNote": "Solo pedimos crear un calendario propio («OpenNotetaker») y gestionar sus eventos: OpenNotetaker no ve ni toca tus otros calendarios.",
+      "disconnect": "Desconectar",
+      "confirmDisconnect": "¿Desconectar Calendar? Los eventos ya creados se quedan en tu calendario.",
+      "cancel": "Cancelar",
+      "toast": {
+        "connected": "Google Calendar conectado.",
+        "denied": "Has cancelado el permiso de Google.",
+        "scope": "Sin el permiso de Calendar no puedo añadir eventos. Vuelve a conectar y marca la casilla.",
+        "error": "No se pudo conectar con Google. Inténtalo de nuevo.",
+        "disconnected": "Google Calendar desconectado."
+      }
     }
   },
   "profile": {
@@ -746,7 +771,32 @@
   },
   "calendar": {
     "add": "Añadir al calendario",
-    "google": "Google Calendar",
-    "ics": "Apple Calendar / Outlook (.ics)"
+    "inCalendar": "En tu Google Calendar",
+    "google": "Google Calendar (abrir y guardar)",
+    "googleAdd": "Añadir a Google Calendar…",
+    "googleUpdate": "Actualizar en Google Calendar…",
+    "open": "Abrir en Google Calendar",
+    "ics": "Apple Calendar / Outlook (.ics)",
+    "added": "Añadido a tu Google Calendar.",
+    "updated": "Evento actualizado en tu Google Calendar.",
+    "confirm": {
+      "title": "¿Añadir a Google Calendar?",
+      "titleUpdate": "¿Actualizar en Google Calendar?",
+      "description": "Se creará este evento de día completo en tu calendario «OpenNotetaker». Puedes borrarlo cuando quieras desde Google Calendar.",
+      "event": "Evento",
+      "date": "Fecha",
+      "allDay": "todo el día",
+      "calendar": "Calendario",
+      "cancel": "Cancelar",
+      "add": "Añadir",
+      "update": "Actualizar"
+    },
+    "errors": {
+      "not_connected": "Conecta Google Calendar en Ajustes primero.",
+      "reauth": "El permiso de Google ha caducado. Reconéctalo en Ajustes.",
+      "not_found": "Esta tarea ya no tiene fecha o no existe.",
+      "slow_down": "Demasiadas peticiones seguidas. Espera un momento.",
+      "failed": "Google Calendar no respondió. Inténtalo de nuevo."
+    }
   }
 }

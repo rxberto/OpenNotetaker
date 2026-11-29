@@ -8,7 +8,7 @@ import { ProfileForm } from "@/components/profile/profile-form";
 import { BackupSettings } from "@/components/settings/backup-settings";
 import { CalendarFeed } from "@/components/settings/calendar-feed";
 import { DriveArchive } from "@/components/settings/drive-archive";
-import { DriveConnect } from "@/components/settings/drive-connect";
+import { GoogleServiceCard } from "@/components/settings/google-service-card";
 import { IngestTokens } from "@/components/settings/ingest-tokens";
 import { NotificationsSettings } from "@/components/settings/notifications";
 import { PlaudConnect } from "@/components/settings/plaud-connect";
@@ -16,7 +16,8 @@ import { formatBytes, formatDateTime } from "@/lib/format";
 import { isAdmin } from "@/lib/server/admin";
 import { getBackupToDrive, listBackupRuns } from "@/lib/server/backups";
 import { hasCalendarFeed } from "@/lib/server/calendar";
-import { getDriveStatus } from "@/lib/server/google-drive";
+import { getDriveStatus, googleServices } from "@/lib/server/google";
+import { listCalendarLinks } from "@/lib/server/google-calendar";
 import { getPlaudStatus } from "@/lib/server/plaud";
 import { getUserSettings, listIngestTokens } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
@@ -27,14 +28,18 @@ export default async function SettingsPage() {
   const userId = await currentUserId();
   if (!userId) redirect("/login");
   const t = await getTranslations("settings");
-  const [tokens, settings, admin, plaud, calendarFeed, drive] = await Promise.all([
-    listIngestTokens(userId),
-    getUserSettings(userId),
-    isAdmin(userId),
-    getPlaudStatus(userId),
-    hasCalendarFeed(userId),
-    getDriveStatus(userId),
-  ]);
+  const [tokens, settings, admin, plaud, calendarFeed, drive, google, calLinks] = await Promise.all(
+    [
+      listIngestTokens(userId),
+      getUserSettings(userId),
+      isAdmin(userId),
+      getPlaudStatus(userId),
+      hasCalendarFeed(userId),
+      getDriveStatus(userId),
+      googleServices(userId),
+      listCalendarLinks(userId),
+    ],
+  );
   const [backupRuns, backupToDrive] = admin
     ? await Promise.all([listBackupRuns(), getBackupToDrive(userId)])
     : [[], false];
@@ -87,12 +92,15 @@ export default async function SettingsPage() {
             : null
         }
       />
-      <DriveConnect
+      <GoogleServiceCard
+        service="drive"
         state={
           drive
             ? {
-                status: drive.status as "active" | "reauth" | "error",
-                lastArchive: drive.lastSyncAt ? formatDateTime(drive.lastSyncAt, tz) : null,
+                status: drive.status,
+                summary: drive.lastSyncAt
+                  ? t("drive.lastArchive", { when: formatDateTime(drive.lastSyncAt, tz) })
+                  : t("drive.neverArchived"),
               }
             : null
         }
@@ -105,7 +113,22 @@ export default async function SettingsPage() {
             disabled={drive.status === "reauth"}
           />
         )}
-      </DriveConnect>
+      </GoogleServiceCard>
+      <GoogleServiceCard
+        service="calendar"
+        state={
+          google.calendar && google.status
+            ? {
+                status: google.status,
+                summary: t("gcal.added", { count: Object.keys(calLinks).length }),
+              }
+            : null
+        }
+      >
+        <p className="rounded-xl border bg-muted/30 p-4 text-sm text-muted-foreground">
+          {t("gcal.how")}
+        </p>
+      </GoogleServiceCard>
       {admin && (
         <BackupSettings
           toDrive={backupToDrive}

@@ -78,6 +78,15 @@ API keys added in **Settings → AI providers** are protected like this:
   old backups (rotation), and it moves them to the Drive **trash** (restorable for 30 days).
 - **No content in logs.** Only IDs, counts and HTTP status codes; never file names, titles or tokens.
 
+## Google Calendar
+
+- **Only on explicit confirmation.** Nothing is ever written to a calendar automatically: each
+  task/deadline is added from a confirmation dialog. The server rebuilds the event from the
+  user's own data (it checks ownership); the browser only sends an opaque item id.
+- **Smallest scope available:** `calendar.app.created` — the app can only see and edit the
+  secondary "OpenNotetaker" calendar it created, never the user's other calendars.
+- Deterministic event ids: retries and repeated clicks update one event, never duplicate it.
+
 ## Backups
 
 - **Encrypted before they touch the disk:** `pg_dump` output is streamed through AES-256-GCM

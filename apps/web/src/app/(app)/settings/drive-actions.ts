@@ -1,5 +1,6 @@
 "use server";
 
+import type { GoogleService } from "@opennotetaker/providers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
@@ -8,7 +9,7 @@ import {
   beginGoogleConnect,
   disconnectGoogle,
   setArchiveToDrive,
-} from "@/lib/server/google-drive";
+} from "@/lib/server/google";
 import { RateLimiter } from "@/lib/server/tokens";
 
 let limiter: RateLimiter | undefined;
@@ -20,15 +21,17 @@ async function requireUser() {
   return { userId, email: session.user?.email ?? null };
 }
 
-/** "Connect Google Drive": sends the browser to Google's consent screen (drive.file only). */
-export async function connectDrive() {
+const service = (v: unknown): GoogleService => (v === "calendar" ? "calendar" : "drive");
+
+/** "Connect Google Drive/Calendar": sends the browser to Google's consent for that service. */
+export async function connectGoogle(formData: FormData) {
   const { userId, email } = await requireUser();
-  redirect(await beginGoogleConnect(userId, email));
+  redirect(await beginGoogleConnect(userId, service(formData.get("service")), email));
 }
 
-export async function removeDrive() {
+export async function removeGoogle(which: GoogleService) {
   const { userId } = await requireUser();
-  await disconnectGoogle(userId);
+  await disconnectGoogle(userId, service(which));
   revalidatePath("/settings");
 }
 
