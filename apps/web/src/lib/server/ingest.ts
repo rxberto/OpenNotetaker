@@ -17,7 +17,7 @@ import { getStorage } from "./storage";
 export class IngestError extends Error {
   constructor(
     readonly status: number,
-    readonly code: "too_large" | "no_file" | "unsupported" | "bad_request",
+    readonly code: "too_large" | "no_file" | "unsupported" | "bad_request" | "bad_chunk",
   ) {
     super(code);
     this.name = "IngestError";
@@ -123,62 +123,87 @@ export async function ingestUpload(
     if (!fileSeen || bytes === 0) throw new IngestError(400, "no_file");
     if (truncated) throw new IngestError(413, "too_large");
 
-    let probe: Awaited<ReturnType<typeof probeAudio>>;
-    try {
-      probe = await probeAudio(tmpFile, env.FFPROBE_PATH);
-    } catch (err) {
-      if (err instanceof UnsupportedAudioError) throw new IngestError(415, "unsupported");
-      throw err;
-    }
-
-    const sha256 = hash.digest("hex");
-    const db = getDb();
-    const existing = await db.query.recordings.findFirst({
-      where: and(eq(schema.recordings.userId, userId), eq(schema.recordings.audioSha256, sha256)),
-      columns: { id: true },
+    return await finalizeIngest({
+      tmpFile,
+      sha256: hash.digest("hex"),
+      bytes,
+      recordedAt: fields.recordedAt,
+      userId,
+      source,
     });
-    if (existing) return { recordingId: existing.id, duplicate: true };
-
-    const recordedAtField = fields.recordedAt ? new Date(fields.recordedAt) : null;
-    const recordedAt =
-      probe.creationTime ??
-      (recordedAtField && !Number.isNaN(recordedAtField.getTime()) && recordedAtField <= new Date()
-        ? recordedAtField
-        : new Date());
-
-    const mime = mimeFor(probe.formatName);
-    const recordingId = randomUUID();
-    const audioRef = `${userId}/${recordingId}/original.${extFor(mime)}`;
-    const finalPath = storage.resolve(audioRef);
-    await mkdir(path.dirname(finalPath), { recursive: true });
-    await rename(tmpFile, finalPath);
-
-    const [row] = await db
-      .insert(schema.recordings)
-      .values({
-        id: recordingId,
-        userId,
-        source,
-        externalId: sha256,
-        status: "stored",
-        recordedAt,
-        durationS: probe.durationS,
-        audioSha256: sha256,
-        audioMime: mime,
-        audioBytes: bytes,
-        storage: "local",
-        audioRef,
-      })
-      .onConflictDoNothing()
-      .returning({ id: schema.recordings.id });
-    if (!row) {
-      await rm(path.dirname(finalPath), { recursive: true, force: true });
-      throw new IngestError(409, "bad_request");
-    }
-
-    await enqueue("transcribe", recordingId);
-    return { recordingId, duplicate: false };
   } finally {
     await rm(tmpDir, { recursive: true, force: true });
   }
+}
+
+/**
+ * Second half of every upload, whatever the transport (one multipart request or chunks):
+ * validates the real format with ffprobe, de-duplicates by SHA-256, moves the file into
+ * storage and enqueues transcription. The caller owns (and removes) the temp directory.
+ */
+export async function finalizeIngest(opts: {
+  tmpFile: string;
+  sha256: string;
+  bytes: number;
+  recordedAt?: string;
+  userId: string;
+  source: "upload" | "api";
+}): Promise<IngestResult> {
+  const env = loadWebEnv();
+  const storage = getStorage();
+  const { tmpFile, sha256, bytes, userId, source } = opts;
+  let probe: Awaited<ReturnType<typeof probeAudio>>;
+  try {
+    probe = await probeAudio(tmpFile, env.FFPROBE_PATH);
+  } catch (err) {
+    if (err instanceof UnsupportedAudioError) throw new IngestError(415, "unsupported");
+    throw err;
+  }
+
+  const db = getDb();
+  const existing = await db.query.recordings.findFirst({
+    where: and(eq(schema.recordings.userId, userId), eq(schema.recordings.audioSha256, sha256)),
+    columns: { id: true },
+  });
+  if (existing) return { recordingId: existing.id, duplicate: true };
+
+  const recordedAtField = opts.recordedAt ? new Date(opts.recordedAt) : null;
+  const recordedAt =
+    probe.creationTime ??
+    (recordedAtField && !Number.isNaN(recordedAtField.getTime()) && recordedAtField <= new Date()
+      ? recordedAtField
+      : new Date());
+
+  const mime = mimeFor(probe.formatName);
+  const recordingId = randomUUID();
+  const audioRef = `${userId}/${recordingId}/original.${extFor(mime)}`;
+  const finalPath = storage.resolve(audioRef);
+  await mkdir(path.dirname(finalPath), { recursive: true });
+  await rename(tmpFile, finalPath);
+
+  const [row] = await db
+    .insert(schema.recordings)
+    .values({
+      id: recordingId,
+      userId,
+      source,
+      externalId: sha256,
+      status: "stored",
+      recordedAt,
+      durationS: probe.durationS,
+      audioSha256: sha256,
+      audioMime: mime,
+      audioBytes: bytes,
+      storage: "local",
+      audioRef,
+    })
+    .onConflictDoNothing()
+    .returning({ id: schema.recordings.id });
+  if (!row) {
+    await rm(path.dirname(finalPath), { recursive: true, force: true });
+    throw new IngestError(409, "bad_request");
+  }
+
+  await enqueue("transcribe", recordingId);
+  return { recordingId, duplicate: false };
 }

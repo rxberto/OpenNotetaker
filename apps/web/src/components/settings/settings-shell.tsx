@@ -71,9 +71,9 @@ export function SettingsShell({ panels }: { panels: Partial<Record<SettingsTab, 
   );
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-10">
-      {/* Desktop: sticky section menu */}
-      <nav aria-label={t("label")} className="max-md:hidden">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
+      {/* Wide screens: sticky section menu */}
+      <nav aria-label={t("label")} className="max-lg:hidden">
         <ul className="sticky top-6 space-y-1">
           {tabs.map((tab) => {
             const Icon = ICONS[tab];
@@ -107,10 +107,10 @@ export function SettingsShell({ panels }: { panels: Partial<Record<SettingsTab, 
         </ul>
       </nav>
 
-      {/* Mobile: glass pill tabs, sticky under the floating buttons */}
+      {/* Phones and tablets: glass pill tabs, sticky under the floating buttons */}
       <nav
         aria-label={t("label")}
-        className="sticky top-[calc(env(safe-area-inset-top)+64px)] z-20 -mx-4 px-4 md:hidden"
+        className="sticky top-[calc(env(safe-area-inset-top)+64px)] z-20 -mx-4 px-4 md:top-4 lg:hidden"
       >
         <ul className="ont-glass flex gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {tabs.map((tab) => {
@@ -144,7 +144,7 @@ export function SettingsShell({ panels }: { panels: Partial<Record<SettingsTab, 
             aria-label={t(tab)}
             className={tab === active ? "ont-rise space-y-6" : undefined}
           >
-            <header className="space-y-1 max-md:hidden">
+            <header className="space-y-1 max-lg:hidden">
               <h2 className="text-xl font-semibold tracking-tight">{t(tab)}</h2>
               <p className="text-sm text-muted-foreground">{t(`${tab}Hint`)}</p>
             </header>

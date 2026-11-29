@@ -66,7 +66,7 @@ export function RecordingWorkspace({
   return (
     <>
       <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="gap-5">
-        <TabsList className="w-full justify-start overflow-x-auto sm:w-auto">
+        <TabsList className="w-full max-w-full justify-start overflow-x-auto [scrollbar-width:none] sm:w-auto [&::-webkit-scrollbar]:hidden">
           {trigger("summary", t("tabs.summary"))}
           {trigger(
             "insights",

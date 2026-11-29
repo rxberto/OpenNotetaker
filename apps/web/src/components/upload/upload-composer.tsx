@@ -6,27 +6,74 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { enablePush, pushSupported } from "@/components/pwa/push";
+import { chunkRange } from "@/lib/upload-chunks";
 import { cn } from "@/lib/utils";
 
 type UploadResponse = { recordingId?: string; duplicate?: boolean; error?: string };
 
-/** XHR instead of fetch: it reports upload progress. */
-function upload(file: File, onProgress: (pct: number) => void) {
+/** One request with progress (XHR: fetch has no upload progress). */
+function send(
+  method: string,
+  url: string,
+  body: Blob | string | null,
+  onProgress?: (loaded: number) => void,
+) {
   return new Promise<{ status: number; body: UploadResponse }>((resolve, reject) => {
-    const form = new FormData();
-    form.append("file", file);
-    if (file.lastModified) form.append("recordedAt", new Date(file.lastModified).toISOString());
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/recordings");
+    xhr.open(method, url);
     xhr.responseType = "json";
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
-    };
+    if (typeof body === "string") xhr.setRequestHeader("Content-Type", "application/json");
+    else if (body) xhr.setRequestHeader("Content-Type", "application/octet-stream");
+    if (onProgress) xhr.upload.onprogress = (e) => onProgress(e.loaded);
     xhr.onload = () =>
       resolve({ status: xhr.status, body: (xhr.response ?? {}) as UploadResponse });
     xhr.onerror = () => reject(new Error("network"));
-    xhr.send(form);
+    xhr.send(body);
   });
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Uploads in 8 MiB pieces so big recordings pass through proxies that cap request bodies
+ * (Vercel in front of a self-hosted server, for instance). Each piece is retried on network
+ * errors and 5xx; the server joins them and ingests the audio as usual.
+ */
+async function upload(file: File, onProgress: (pct: number) => void) {
+  const started = await send(
+    "POST",
+    "/api/uploads",
+    JSON.stringify({
+      size: file.size,
+      recordedAt: file.lastModified ? new Date(file.lastModified).toISOString() : undefined,
+    }),
+  );
+  const { uploadId, chunks } = started.body as UploadResponse & {
+    uploadId?: string;
+    chunks?: number;
+  };
+  if (started.status !== 201 || !uploadId || !chunks) return started;
+
+  let done = 0;
+  for (let index = 0; index < chunks; index++) {
+    const [from, to] = chunkRange(file.size, index);
+    const piece = file.slice(from, to);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const res = await send("PUT", `/api/uploads/${uploadId}/parts/${index}`, piece, (loaded) =>
+          onProgress(Math.min(99, Math.round(((done + loaded) / file.size) * 100))),
+        );
+        if (res.status === 204) break;
+        if (res.status < 500 || attempt >= 3) return res;
+      } catch (err) {
+        if (attempt >= 3) throw err;
+      }
+      await wait(800 * attempt);
+    }
+    done += to - from;
+  }
+  onProgress(100);
+  return send("POST", `/api/uploads/${uploadId}/complete`, null);
 }
 
 /**

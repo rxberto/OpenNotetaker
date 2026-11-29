@@ -31,12 +31,12 @@ flowchart LR
 
 ## 0. Requisitos
 
-| | |
-|---|---|
-| VPS | 2 vCPU, 4 GB de RAM, 40 GB de disco (p. ej. Hetzner CX22/CX23). Ubuntu o Debian con Docker y Compose v2 |
-| Uso real | ~220 MB de RAM en reposo, ~1,5 GB de imágenes, ~30 MB de disco por hora de audio |
+|                   |                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| VPS               | 2 vCPU, 4 GB de RAM, 40 GB de disco (p. ej. Hetzner CX22/CX23). Ubuntu o Debian con Docker y Compose v2            |
+| Uso real          | ~220 MB de RAM en reposo, ~1,5 GB de imágenes, ~30 MB de disco por hora de audio                                   |
 | Cuentas gratuitas | [Tailscale](https://tailscale.com), [Vercel](https://vercel.com), [Google Cloud](https://console.cloud.google.com) |
-| Claves de IA | Se añaden después, desde Ajustes (ver [DEPLOY.md §1](DEPLOY.md#1-proveedores-límites-de-gasto-antes-que-nada)) |
+| Claves de IA      | Se añaden después, desde Ajustes (ver [DEPLOY.md §1](DEPLOY.md#1-proveedores-límites-de-gasto-antes-que-nada))     |
 
 ## 1. Instalar OpenNotetaker en su propia carpeta
 
@@ -68,7 +68,7 @@ services:
     cpus: 1.0
     oom_score_adj: 500
   worker:
-    cpu_shares: 512        # el compose base ya limita el worker a 1 CPU
+    cpu_shares: 512 # el compose base ya limita el worker a 1 CPU
     oom_score_adj: 500
   db:
     cpu_shares: 512
@@ -175,12 +175,13 @@ arrancar.
 
 ## Límites conocidos de esta configuración
 
-- **Subidas grandes a través de Vercel.** El proxy de Vercel corta las peticiones grandes: en una
+- **Peticiones grandes a través de Vercel.** El proxy de Vercel corta las peticiones grandes: en una
   prueba del 29-11-2026, 12 MB pasaron y 20 MB devolvieron un error 502, mientras que directamente
-  contra el Funnel pasaron 30 MB sin problema. Lo que **no** se ve afectado: la importación de Plaud
-  (el worker descarga el audio, no pasa por Vercel). Para audios largos desde el **Atajo de iOS**,
-  apunta el atajo a `https://opennotetaker.<tu-tailnet>.ts.net/api/ingest`: usa tu token de ingesta,
-  no la sesión, así que funciona con esa URL.
+  contra el Funnel pasaron 30 MB sin problema. **La app web no se ve afectada** (desde la v0.1.6 sube
+  el audio por partes de 8 MiB), ni la importación de Plaud (el worker descarga el audio, no pasa por
+  Vercel). El **Atajo de iOS** sí envía el archivo en una sola petición: para audios largos, apúntalo
+  a `https://opennotetaker.<tu-tailnet>.ts.net/api/ingest`. Usa tu token de ingesta, no la sesión,
+  así que funciona con esa URL.
 - **Vercel gratis** tiene cuotas de tráfico generosas para un uso personal, pero son de Vercel: revisa
   su plan si lo compartes con más gente.
 - **La URL `*.ts.net`** es pública (es como funciona Funnel), pero solo entra quien esté en

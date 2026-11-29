@@ -127,6 +127,99 @@ assert(
   "costs recorded once per step",
 );
 
+// Chunked upload (how the web app sends audio, so big files pass through size-capped proxies).
+compose(
+  "exec",
+  "-T",
+  "worker",
+  "ffmpeg",
+  "-loglevel",
+  "error",
+  "-y",
+  "-f",
+  "lavfi",
+  "-i",
+  `sine=frequency=${freq + 37}:sample_rate=16000`,
+  "-t",
+  "310",
+  "-ac",
+  "1",
+  "/tmp/opennotetaker/e2e-long.wav",
+);
+const longAudio = execFileSync(
+  "docker",
+  ["compose", "exec", "-T", "worker", "cat", "/tmp/opennotetaker/e2e-long.wav"],
+  { cwd: root, maxBuffer: 64 * 1024 * 1024 },
+);
+const CHUNK = 8 * 1024 * 1024;
+assert(longAudio.length > CHUNK, `long audio spans several chunks (${longAudio.length} bytes)`);
+const json = { cookie, "content-type": "application/json" };
+const noSession = await fetch(`${BASE}/api/uploads`, { method: "POST", body: "{}" });
+assert(noSession.status === 401, "chunked upload without session is rejected");
+const tooBig = await fetch(`${BASE}/api/uploads`, {
+  method: "POST",
+  headers: json,
+  body: JSON.stringify({ size: 10 * 1024 * 1024 * 1024 }),
+});
+assert(tooBig.status === 413, "chunked upload over the size limit is rejected up front");
+const started = await fetch(`${BASE}/api/uploads`, {
+  method: "POST",
+  headers: json,
+  body: JSON.stringify({ size: longAudio.length }),
+});
+const { uploadId, chunks } = await started.json();
+assert(
+  started.status === 201 && chunks === Math.ceil(longAudio.length / CHUNK),
+  "chunked upload started",
+);
+const putPart = (index, body, headers = { cookie }) =>
+  fetch(`${BASE}/api/uploads/${uploadId}/parts/${index}`, { method: "PUT", headers, body });
+const early = await fetch(`${BASE}/api/uploads/${uploadId}/complete`, {
+  method: "POST",
+  headers: { cookie },
+});
+assert(early.status === 400, "completing with missing pieces is rejected");
+const wrongSize = await putPart(0, longAudio.subarray(0, 1000));
+assert(wrongSize.status === 400, "a piece with the wrong size is rejected");
+const outOfRange = await putPart(chunks, longAudio.subarray(0, 10));
+assert(outOfRange.status === 400, "a piece index out of range is rejected");
+for (let i = 0; i < chunks; i++) {
+  const r = await putPart(
+    i,
+    longAudio.subarray(i * CHUNK, Math.min((i + 1) * CHUNK, longAudio.length)),
+  );
+  assert(r.status === 204, `piece ${i + 1}/${chunks} stored`);
+}
+const retried = await putPart(0, longAudio.subarray(0, CHUNK));
+assert(retried.status === 204, "re-sending a piece (retry) is accepted");
+const otherCookie = `authjs.session-token=${await encode({ secret, salt: "authjs.session-token", token: { sub: "other", email: "other@example.com", userId: "00000000-0000-4000-8000-000000000000" } })}`;
+const foreignPart = await putPart(0, longAudio.subarray(0, CHUNK), { cookie: otherCookie });
+assert(
+  foreignPart.status === 404 || foreignPart.status === 401,
+  "another user cannot write into the upload",
+);
+const completed = await fetch(`${BASE}/api/uploads/${uploadId}/complete`, {
+  method: "POST",
+  headers: { cookie },
+});
+const chunkedResult = await completed.json();
+assert(completed.status === 201 && chunkedResult.recordingId, "chunked upload completed");
+assert(
+  sql(`select audio_bytes from recordings where id = '${chunkedResult.recordingId}'`) ===
+    String(longAudio.length),
+  "joined file has the exact original size",
+);
+assert(
+  sql(`select audio_sha256 from recordings where id = '${chunkedResult.recordingId}'`) ===
+    (await import("node:crypto")).createHash("sha256").update(longAudio).digest("hex"),
+  "joined file is byte-identical to the original (SHA-256)",
+);
+const reused = await fetch(`${BASE}/api/uploads/${uploadId}/complete`, {
+  method: "POST",
+  headers: { cookie },
+});
+assert(reused.status === 404, "a finished upload cannot be completed twice");
+
 const page = await fetch(`${BASE}/recordings/${recordingId}`, { headers: { cookie } });
 const html = await page.text();
 assert(page.ok && html.includes("Reunión semanal con Acme"), "recording page renders the analysis");
@@ -195,7 +288,9 @@ const sources = JSON.parse(
 assert(
   g1.status === 200 &&
     g1.text.includes("[R1 33:05]") &&
-    sources.some((s) => s.ref === "R1" && s.recordingId === recordingId),
+    sources.some(
+      (s) => s.ref === "R1" && [recordingId, chunkedResult.recordingId].includes(s.recordingId),
+    ),
   "global chat cites recordings with [R1 mm:ss] and sends their sources",
 );
 const g2 = await globalAsk({ chatId: globalChatId, message: "¿Y qué más?" });
