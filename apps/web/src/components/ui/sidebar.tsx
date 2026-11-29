@@ -5,6 +5,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import { PanelLeftIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,12 @@ const SIDEBAR_WIDTH = "16rem";
 const SIDEBAR_WIDTH_MOBILE = "18rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
+/** Desktop width set by dragging the edge (px), remembered per browser. */
+const SIDEBAR_WIDTH_KEY = "sidebar_width";
+export const SIDEBAR_MIN_PX = 200;
+export const SIDEBAR_MAX_PX = 420;
+/** Dragging narrower than this collapses the sidebar to icons. */
+const SIDEBAR_COLLAPSE_PX = 150;
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed";
@@ -35,6 +42,11 @@ type SidebarContextProps = {
   setOpenMobile: (open: boolean) => void;
   isMobile: boolean;
   toggleSidebar: () => void;
+  /** Desktop width in px (null = default 16rem). */
+  width: number | null;
+  setWidth: (px: number | null, persist?: boolean) => void;
+  resizing: boolean;
+  setResizing: (resizing: boolean) => void;
 };
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null);
@@ -101,6 +113,26 @@ function SidebarProvider({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [toggleSidebar]);
 
+  const [width, _setWidth] = React.useState<number | null>(null);
+  const [resizing, setResizing] = React.useState(false);
+  React.useEffect(() => {
+    try {
+      const saved = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY));
+      if (saved >= SIDEBAR_MIN_PX && saved <= SIDEBAR_MAX_PX) _setWidth(saved);
+    } catch {}
+  }, []);
+  const setWidth = React.useCallback((px: number | null, persist = false) => {
+    const next =
+      px === null ? null : Math.round(Math.min(SIDEBAR_MAX_PX, Math.max(SIDEBAR_MIN_PX, px)));
+    _setWidth(next);
+    if (persist) {
+      try {
+        if (next === null) localStorage.removeItem(SIDEBAR_WIDTH_KEY);
+        else localStorage.setItem(SIDEBAR_WIDTH_KEY, String(next));
+      } catch {}
+    }
+  }, []);
+
   // We add a state so that we can do data-state="expanded" or "collapsed".
   // This makes it easier to style the sidebar with Tailwind classes.
   const state = open ? "expanded" : "collapsed";
@@ -114,23 +146,41 @@ function SidebarProvider({
       openMobile,
       setOpenMobile,
       toggleSidebar,
+      width,
+      setWidth,
+      resizing,
+      setResizing,
     }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar],
+    [
+      state,
+      open,
+      setOpen,
+      isMobile,
+      openMobile,
+      setOpenMobile,
+      toggleSidebar,
+      width,
+      setWidth,
+      resizing,
+    ],
   );
 
   return (
     <SidebarContext.Provider value={contextValue}>
       <div
         data-slot="sidebar-wrapper"
+        data-resizing={resizing || undefined}
         style={
           {
-            "--sidebar-width": SIDEBAR_WIDTH,
+            "--sidebar-width": width ? `${width}px` : SIDEBAR_WIDTH,
             "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
             ...style,
           } as React.CSSProperties
         }
         className={cn(
           "group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar",
+          // While dragging the edge, follow the pointer without easing.
+          "data-resizing:cursor-col-resize data-resizing:select-none data-resizing:**:transition-none",
           className,
         )}
         {...props}
@@ -245,6 +295,7 @@ function Sidebar({
 
 function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
   const { toggleSidebar } = useSidebar();
+  const t = useTranslations("nav");
 
   return (
     <Button
@@ -260,25 +311,72 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       {...props}
     >
       <PanelLeftIcon />
-      <span className="sr-only">Toggle Sidebar</span>
+      <span className="sr-only">{t("toggleSidebar")}</span>
     </Button>
   );
 }
 
+/**
+ * The sidebar's edge: drag it to make the sidebar wider or narrower (remembered), drag it all
+ * the way in to collapse to icons, or click it to collapse/expand.
+ */
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, state, setOpen, width, setWidth, setResizing } = useSidebar();
+  const t = useTranslations("nav");
+  const drag = React.useRef<{ x: number; w: number; moved: boolean } | null>(null);
 
   return (
     <button
       data-sidebar="rail"
       data-slot="sidebar-rail"
-      aria-label="Toggle Sidebar"
+      aria-label={t("resizeSidebar")}
       tabIndex={-1}
-      onClick={toggleSidebar}
-      title="Toggle Sidebar"
+      title={t("resizeSidebar")}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        const current = state === "collapsed" ? 48 : (width ?? 256);
+        drag.current = { x: e.clientX, w: current, moved: false };
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d) return;
+        const dx = e.clientX - d.x;
+        if (!d.moved && Math.abs(dx) < 4) return;
+        if (!d.moved) {
+          d.moved = true;
+          setResizing(true);
+        }
+        const next = d.w + dx;
+        if (next < SIDEBAR_COLLAPSE_PX) {
+          // Collapsing keeps the width the user had, for when it opens again.
+          if (state === "expanded") {
+            if (d.w >= SIDEBAR_MIN_PX) setWidth(d.w);
+            setOpen(false);
+          }
+          return;
+        }
+        if (state === "collapsed") setOpen(true);
+        setWidth(next);
+      }}
+      onPointerUp={(e) => {
+        const d = drag.current;
+        drag.current = null;
+        e.currentTarget.releasePointerCapture(e.pointerId);
+        setResizing(false);
+        if (!d) return;
+        if (!d.moved) toggleSidebar();
+        else if (d.w + (e.clientX - d.x) >= SIDEBAR_COLLAPSE_PX)
+          setWidth(d.w + e.clientX - d.x, true);
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+        setResizing(false);
+      }}
+      onDoubleClick={() => setWidth(null, true)}
       className={cn(
         "absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
-        "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
+        "touch-none in-data-[side=left]:cursor-col-resize in-data-[side=right]:cursor-col-resize",
         "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
         "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
         "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",

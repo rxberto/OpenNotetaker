@@ -4,6 +4,7 @@ import {
   recordingChatSystemPrompt,
   recordingChatUserMessage,
 } from "@opennotetaker/prompts";
+import { withSpeakerNames } from "@opennotetaker/report";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
@@ -90,7 +91,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       detail.recording.recordedAt,
       process.env.DEFAULT_TIMEZONE ?? "Europe/Madrid",
     ),
-    segments: detail.segments,
+    segments: withSpeakerNames(detail.segments, detail.recording.speakerNames),
     analysis: detail.analysis,
     persona: settings?.persona,
     useCases: settings?.useCases,

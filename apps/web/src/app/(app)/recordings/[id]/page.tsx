@@ -3,7 +3,9 @@ import { loadWebEnv } from "@opennotetaker/config";
 import { Clock3, Euro, Users } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { auth } from "@/auth";
 import { AnalyticsView } from "@/components/recording/analytics-view";
+import { EditableTitle } from "@/components/recording/editable-title";
 import { Infographic } from "@/components/recording/infographic";
 import { InsightsView } from "@/components/recording/insights-view";
 import { AudioPlayer, PlayerProvider } from "@/components/recording/player";
@@ -34,6 +36,7 @@ export default async function RecordingPage({
   const startAt = Number(startParam);
   const userId = await currentUserId();
   if (!userId) redirect("/login");
+  const me = (await auth())?.user?.name ?? null;
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const [detail, chat] = await Promise.all([
@@ -49,7 +52,12 @@ export default async function RecordingPage({
   const processing = ACTIVE_STATUSES.includes(recording.status);
   const title = recording.title ?? analysis?.title ?? t("recording.untitled");
   const speakers = Object.fromEntries(
-    buildSpeakers([...new Set(segments.map((s) => s.speaker))], analysis, await getLocale()),
+    buildSpeakers(
+      [...new Set(segments.map((s) => s.speaker))],
+      analysis,
+      await getLocale(),
+      recording.speakerNames,
+    ),
   );
   // Older analyses predate dynamics: compute them on the fly (pure and cheap).
   const dynamics =
@@ -95,8 +103,8 @@ export default async function RecordingPage({
               )}
               {recording.status !== "done" && <StatusBadge status={recording.status} />}
             </p>
-            <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-              {title}
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              <EditableTitle id={recording.id} title={title} />
             </h1>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -162,6 +170,9 @@ export default async function RecordingPage({
                   segments={segments}
                   speakers={speakers}
                   source={detail.transcriptSource}
+                  recordingId={recording.id}
+                  userNames={recording.speakerNames}
+                  me={me}
                 />
               ),
               analytics: (
@@ -179,6 +190,9 @@ export default async function RecordingPage({
             segments={segments}
             speakers={speakers}
             source={detail.transcriptSource}
+            recordingId={recording.id}
+            userNames={recording.speakerNames}
+            me={me}
           />
         ) : null}
       </div>

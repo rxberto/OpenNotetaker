@@ -26,7 +26,19 @@
     "untitled": "New recording",
     "menu": "Menu",
     "seeAll": "See all",
-    "usage": "Costs"
+    "usage": "Costs",
+    "recentActions": {
+      "pin": "Pin to top",
+      "unpin": "Unpin",
+      "more": "More options",
+      "rename": "Rename",
+      "delete": "Delete",
+      "deleteTitle": "Delete the recording?",
+      "deleteDescription": "“{title}”, its audio, transcript, analysis and tasks will be deleted. This can't be undone.",
+      "cancel": "Cancel"
+    },
+    "toggleSidebar": "Show or hide the panel",
+    "resizeSidebar": "Drag to resize · click to collapse · double-click to reset"
   },
   "home": {
     "greeting": {
@@ -159,6 +171,15 @@
         "long_audio": "long recording, processed in one go",
         "failover": "backup: the other provider failed",
         "quality": "redone with the other provider for quality"
+      },
+      "speakerName": {
+        "hint": "Tap to name this speaker",
+        "title": "Who is “{name}”?",
+        "description": "The name is used across the recording: transcript, analysis, PDF, Drive notes and the chat.",
+        "label": "Name",
+        "placeholder": "For example, Laura",
+        "reset": "Remove name",
+        "save": "Save"
       }
     },
     "tasks": {
@@ -267,7 +288,13 @@
       }
     },
     "askInChat": "Ask in chat",
-    "moreActions": "More actions"
+    "moreActions": "More actions",
+    "renameHint": "Tap to rename",
+    "pdf": {
+      "preparing": "Preparing your PDF…",
+      "preparingHint": "We're putting together the summary, tasks and transcript. It takes a few seconds.",
+      "error": "Couldn't generate the PDF. Try again."
+    }
   },
   "settings": {
     "title": "Settings",

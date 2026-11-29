@@ -92,6 +92,13 @@
       "when": 1795963096596,
       "tag": "0012_hybrid_transcription",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795963583927,
+      "tag": "0013_pins_speaker_names",
+      "breakpoints": true
     }
   ]
 }

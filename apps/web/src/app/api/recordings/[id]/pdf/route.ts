@@ -30,6 +30,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         analysis,
         stats,
         segments,
+        speakerNames: recording.speakerNames,
         tasks: actionItems.map((a) => ({
           text: a.text,
           owner: a.owner,

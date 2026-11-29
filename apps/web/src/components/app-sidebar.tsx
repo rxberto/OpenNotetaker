@@ -4,7 +4,6 @@ import {
   ChevronsUpDown,
   FileAudio,
   ListChecks,
-  Loader2,
   LogOut,
   MessageSquare,
   Search,
@@ -17,6 +16,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { signOutAction } from "@/app/actions";
 import { BrandMark } from "@/components/brand-mark";
+import { type RecentEntry, RecentItem } from "@/components/recent-item";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -63,7 +63,7 @@ export function AppSidebar({
   recent,
 }: {
   user: { name: string | null; email: string | null; initials: string };
-  recent: { id: string; title: string | null; processing: boolean }[];
+  recent: RecentEntry[];
 }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
@@ -158,18 +158,13 @@ export function AppSidebar({
           ) : (
             <SidebarMenu>
               {recent.map((r) => (
-                <SidebarMenuItem key={r.id}>
-                  <SidebarMenuButton
-                    isActive={pathname === `/recordings/${r.id}`}
-                    className={big}
-                    render={<Link href={`/recordings/${r.id}`} onClick={close} />}
-                  >
-                    <span className="truncate">{r.title ?? t("untitled")}</span>
-                    {r.processing && (
-                      <Loader2 className="ml-auto size-3 animate-spin text-muted-foreground" />
-                    )}
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
+                <RecentItem
+                  key={r.id}
+                  entry={r}
+                  active={pathname === `/recordings/${r.id}`}
+                  onNavigate={close}
+                  className={big}
+                />
               ))}
             </SidebarMenu>
           )}

@@ -1,6 +1,14 @@
 "use client";
 
-import { FileDown, MessagesSquare, MoreHorizontal, Pencil, RotateCw, Trash2 } from "lucide-react";
+import {
+  FileDown,
+  Loader2,
+  MessagesSquare,
+  MoreHorizontal,
+  Pencil,
+  RotateCw,
+  Trash2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { deleteRecording, renameRecording, retryRecording } from "@/app/(app)/actions";
@@ -30,20 +38,27 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { usePdfDownload } from "./pdf-download";
 
 /** Prominent PDF download, next to the title. */
 export function PdfButton({ id }: { id: string }) {
   const t = useTranslations("recording");
+  const pdf = usePdfDownload(id);
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      className="rounded-full"
-      render={<a href={`/api/recordings/${id}/pdf`} download aria-label={t("downloadPdf")} />}
-    >
-      <FileDown />
-      <span className="hidden sm:inline">{t("downloadPdf")}</span>
-    </Button>
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        className="rounded-full"
+        aria-label={t("downloadPdf")}
+        disabled={pdf.busy}
+        onClick={pdf.download}
+      >
+        {pdf.busy ? <Loader2 className="animate-spin" /> : <FileDown />}
+        <span className="hidden sm:inline">{t("downloadPdf")}</span>
+      </Button>
+      {pdf.overlay}
+    </>
   );
 }
 
@@ -65,6 +80,7 @@ export function RetryButton({ id }: { id: string }) {
 
 export function RecordingMenu({ id, title }: { id: string; title: string }) {
   const t = useTranslations("recording");
+  const pdf = usePdfDownload(id);
   const [confirm, setConfirm] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(title);
@@ -79,7 +95,7 @@ export function RecordingMenu({ id, title }: { id: string; title: string }) {
           <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem render={<a href={`/api/recordings/${id}/pdf`} download />}>
+          <DropdownMenuItem onClick={pdf.download}>
             <FileDown /> {t("downloadPdf")}
           </DropdownMenuItem>
           <DropdownMenuItem render={<a href={`/chat?recording=${id}`} />}>
@@ -94,6 +110,7 @@ export function RecordingMenu({ id, title }: { id: string; title: string }) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {pdf.overlay}
       <Dialog open={renaming} onOpenChange={setRenaming}>
         <DialogContent>
           <DialogHeader>

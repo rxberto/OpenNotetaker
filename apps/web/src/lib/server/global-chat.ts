@@ -8,6 +8,7 @@ import {
   pickExcerpts,
   type StoredAnalysis,
 } from "@opennotetaker/prompts";
+import { withSpeakerNames } from "@opennotetaker/report";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { formatDay } from "@/lib/format";
@@ -46,7 +47,7 @@ export async function buildGlobalContext(
       ),
       orderBy: desc(schema.recordings.recordedAt),
       limit: INDEX_SIZE,
-      columns: { id: true, title: true, recordedAt: true, createdAt: true },
+      columns: { id: true, title: true, recordedAt: true, createdAt: true, speakerNames: true },
     }),
     rankRecordings(db, userId, question, EXCERPT_RECORDINGS, scope ?? undefined),
   ]);
@@ -57,7 +58,7 @@ export async function buildGlobalContext(
   const extra = extraIds.length
     ? await db.query.recordings.findMany({
         where: and(eq(schema.recordings.userId, userId), inArray(schema.recordings.id, extraIds)),
-        columns: { id: true, title: true, recordedAt: true, createdAt: true },
+        columns: { id: true, title: true, recordedAt: true, createdAt: true, speakerNames: true },
       })
     : [];
   const recs = [...latest, ...extra];
@@ -134,7 +135,11 @@ export async function buildGlobalContext(
         ref: entry.ref,
         title: entry.title,
         date: entry.date,
-        segments: pickExcerpts(segments, question, { maxChars: excerptChars }),
+        segments: pickExcerpts(
+          withSpeakerNames(segments, recs.find((r) => r.id === id)?.speakerNames),
+          question,
+          { maxChars: excerptChars },
+        ),
       },
     ];
   });

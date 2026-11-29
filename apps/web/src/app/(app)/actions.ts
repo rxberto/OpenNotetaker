@@ -100,6 +100,39 @@ export async function renameRecording(id: string, title: string) {
   revalidatePath("/", "layout");
 }
 
+/** Pins a recording to the top of the lists (or unpins it). */
+export async function pinRecording(id: string, pinned: boolean) {
+  const userId = await requireUser();
+  const rec = await ownRecording(userId, id);
+  if (!rec) return;
+  await getDb()
+    .update(schema.recordings)
+    .set({ pinnedAt: pinned ? new Date() : null })
+    .where(eq(schema.recordings.id, rec.id));
+  revalidatePath("/", "layout");
+}
+
+const SpeakerLabel = z.string().regex(/^[\w.-]{1,40}$/);
+
+/**
+ * Names a speaker of this recording ("" or null clears it, back to the AI's suggestion).
+ * Applies everywhere: transcript, analytics, PDF, Drive notes and the chat.
+ */
+export async function renameSpeaker(id: string, label: string, name: string | null) {
+  const userId = await requireUser();
+  const rec = await ownRecording(userId, id);
+  if (!rec || !SpeakerLabel.safeParse(label).success) return;
+  const clean = (name ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+  const names = { ...(rec.speakerNames ?? {}) };
+  if (clean) names[label] = clean;
+  else delete names[label];
+  await getDb()
+    .update(schema.recordings)
+    .set({ speakerNames: names })
+    .where(eq(schema.recordings.id, rec.id));
+  revalidatePath(`/recordings/${rec.id}`);
+}
+
 /** Returns the token once; only its hash is stored. */
 export async function createIngestToken(label: string): Promise<{ token: string } | null> {
   const userId = await requireUser();

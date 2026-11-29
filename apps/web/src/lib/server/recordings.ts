@@ -7,7 +7,7 @@ import {
   type AnalysisV1,
   type StoredAnalysis,
 } from "@opennotetaker/prompts";
-import { and, asc, desc, eq, inArray, isNull, sum } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql, sum } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 
 export const ACTIVE_STATUSES: RecordingStatus[] = [
@@ -28,6 +28,7 @@ export interface RecordingSummary {
   tldr: string | null;
   meetingType: AnalysisV1["meeting_type"] | null;
   openTasks: number;
+  pinned: boolean;
 }
 
 export async function listRecordings(userId: string, limit = 50): Promise<RecordingSummary[]> {
@@ -40,10 +41,16 @@ export async function listRecordings(userId: string, limit = 50): Promise<Record
       recordedAt: schema.recordings.recordedAt,
       createdAt: schema.recordings.createdAt,
       durationS: schema.recordings.durationS,
+      pinnedAt: schema.recordings.pinnedAt,
     })
     .from(schema.recordings)
     .where(eq(schema.recordings.userId, userId))
-    .orderBy(desc(schema.recordings.recordedAt), desc(schema.recordings.createdAt))
+    // Pinned first (most recently pinned on top), then by date.
+    .orderBy(
+      sql`${schema.recordings.pinnedAt} desc nulls last`,
+      desc(schema.recordings.recordedAt),
+      desc(schema.recordings.createdAt),
+    )
     .limit(limit);
   if (rows.length === 0) return [];
 
@@ -76,6 +83,7 @@ export async function listRecordings(userId: string, limit = 50): Promise<Record
       tldr: a?.summary.tldr ?? null,
       meetingType: a?.meeting_type ?? null,
       openTasks: openTasks.get(r.id) ?? 0,
+      pinned: r.pinnedAt !== null,
     };
   });
 }

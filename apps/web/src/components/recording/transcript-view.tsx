@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatClock } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { usePlayer } from "./player";
+import { SpeakerNameDialog } from "./speaker-name-dialog";
 import type { SpeakerInfo } from "./speakers";
 
 type Turn = { speaker: string; start: number; segments: TimedSegment[] };
@@ -25,14 +26,24 @@ export function TranscriptView({
   segments,
   speakers,
   source = null,
+  recordingId,
+  userNames = {},
+  me = null,
 }: {
   segments: TimedSegment[];
   speakers: Record<string, SpeakerInfo>;
   source?: { provider: string; route: string | null } | null;
+  /** When set, speaker names can be edited (tap the name). */
+  recordingId?: string;
+  /** Names the user already gave in this recording (label → name). */
+  userNames?: Record<string, string>;
+  /** The signed-in user's name, offered as "that's me". */
+  me?: string | null;
 }) {
   const t = useTranslations("recording.transcript");
   const { currentTime, seek } = usePlayer();
   const [query, setQuery] = useState("");
+  const [naming, setNaming] = useState<string | null>(null);
   const q = query.trim().toLowerCase();
   const filtered = useMemo(
     () => (q ? segments.filter((s) => s.text.toLowerCase().includes(q)) : segments),
@@ -84,12 +95,30 @@ export function TranscriptView({
               className="grid gap-1 sm:grid-cols-[140px_1fr] sm:gap-4"
             >
               <div className="flex items-center gap-2 sm:flex-col sm:items-start sm:gap-0.5">
-                <span
-                  className={cn("flex items-center gap-1.5 text-sm font-medium", info?.color.text)}
-                >
-                  <span className={cn("size-2 rounded-full", info?.color.dot)} />
-                  {info?.name ?? turn.speaker}
-                </span>
+                {recordingId ? (
+                  <button
+                    type="button"
+                    onClick={() => setNaming(turn.speaker)}
+                    title={t("speakerName.hint")}
+                    className={cn(
+                      "-mx-1 flex items-center gap-1.5 rounded-md px-1 text-left text-sm font-medium hover:bg-muted/70",
+                      info?.color.text,
+                    )}
+                  >
+                    <span className={cn("size-2 rounded-full", info?.color.dot)} />
+                    {info?.name ?? turn.speaker}
+                  </button>
+                ) : (
+                  <span
+                    className={cn(
+                      "flex items-center gap-1.5 text-sm font-medium",
+                      info?.color.text,
+                    )}
+                  >
+                    <span className={cn("size-2 rounded-full", info?.color.dot)} />
+                    {info?.name ?? turn.speaker}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => seek(turn.start)}
@@ -121,6 +150,23 @@ export function TranscriptView({
           );
         })}
       </ol>
+      {recordingId && naming && (
+        <SpeakerNameDialog
+          recordingId={recordingId}
+          label={naming}
+          current={speakers[naming]?.name ?? naming}
+          named={!!userNames[naming]}
+          suggestions={[
+            ...new Set(
+              [me, ...Object.values(userNames), ...Object.values(speakers).map((s) => s.name)]
+                .filter((n): n is string => !!n && n !== speakers[naming]?.name)
+                .filter((n) => !/^(Hablante|Speaker) /.test(n)),
+            ),
+          ].slice(0, 6)}
+          open
+          onOpenChange={(o) => !o && setNaming(null)}
+        />
+      )}
     </div>
   );
 }

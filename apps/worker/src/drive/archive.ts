@@ -71,6 +71,7 @@ async function loadSource(ctx: PipelineContext, recordingId: string) {
     analysis: a,
     stats: (analysis?.speakerStats ?? null) as SpeakerStats | null,
     segments: (transcript?.segments ?? []) as TimedSegment[],
+    speakerNames: rec.speakerNames,
     tasks: tasks.map((t) => ({
       text: t.text,
       owner: t.owner,

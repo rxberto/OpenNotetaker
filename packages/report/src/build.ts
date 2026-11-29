@@ -20,6 +20,8 @@ export interface ReportSource {
   stats: (SpeakerStats & { dynamics?: ConversationDynamics }) | null;
   segments: TimedSegment[];
   tasks: { text: string; owner: string | null; dueDate: string | null; done: boolean }[];
+  /** Names the user gave to speakers (label → name); they win over the AI's suggestions. */
+  speakerNames?: Record<string, string>;
 }
 
 /**
@@ -31,6 +33,7 @@ export function speakerDirectory(
   analysis: StoredAnalysis | null,
   colors = 6,
   speakerWord = "Hablante",
+  userNames: Record<string, string> = {},
 ): Map<string, { name: string; role: string | null; colorIndex: number }> {
   const byLabel = new Map(analysis?.speaker_map.map((s) => [s.label, s]) ?? []);
   const nameIndex = new Map<string, number>();
@@ -38,7 +41,8 @@ export function speakerDirectory(
   for (const label of labels) {
     if (out.has(label)) continue;
     const mapped = byLabel.get(label);
-    const name = mapped?.suggested_name ?? label.replace(/^S/, `${speakerWord} `);
+    const name =
+      userNames[label]?.trim() || mapped?.suggested_name || label.replace(/^S/, `${speakerWord} `);
     if (!nameIndex.has(name)) nameIndex.set(name, nameIndex.size);
     out.set(label, {
       name,
@@ -47,6 +51,17 @@ export function speakerDirectory(
     });
   }
   return out;
+}
+
+/** Segments with the user's speaker names in place of raw labels (for the chat prompts). */
+export function withSpeakerNames<T extends { speaker: string }>(
+  segments: T[],
+  names: Record<string, string> | null | undefined,
+): T[] {
+  if (!names || Object.keys(names).length === 0) return segments;
+  return segments.map((s) =>
+    names[s.speaker]?.trim() ? { ...s, speaker: names[s.speaker]?.trim() as string } : s,
+  );
 }
 
 /** Speaker word for unnamed speakers ("Hablante 2" / "Speaker 2"). */
@@ -64,6 +79,7 @@ export function buildPdfData(
         src.analysis,
         6,
         speakerWord(opts.locale),
+        src.speakerNames,
       ),
     ].map(([label, info]) => [label, { name: info.name, colorIndex: info.colorIndex }]),
   );
@@ -117,6 +133,7 @@ export function recordingMarkdown(
     src.analysis,
     6,
     speakerWord(opts.locale),
+    src.speakerNames,
   );
   const out: string[] = [];
   const yaml = (v: string) => JSON.stringify(v);

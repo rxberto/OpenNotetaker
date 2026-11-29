@@ -44,6 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               id: r.id,
               title: r.title,
               processing: ACTIVE_STATUSES.includes(r.status),
+              pinned: r.pinned,
             }))}
           />
           <SidebarInset>

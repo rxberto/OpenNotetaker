@@ -23,6 +23,7 @@ export function buildSpeakers(
   labels: string[],
   analysis: AnalysisV1 | null,
   locale?: string,
+  userNames: Record<string, string> = {},
 ): Map<string, SpeakerInfo> {
   const out = new Map<string, SpeakerInfo>();
   for (const [label, info] of speakerDirectory(
@@ -30,6 +31,7 @@ export function buildSpeakers(
     analysis,
     COLORS.length,
     speakerWord(locale),
+    userNames,
   )) {
     out.set(label, { label, ...info, color: COLORS[info.colorIndex] ?? COLORS[0] });
   }

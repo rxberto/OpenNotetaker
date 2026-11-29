@@ -6,6 +6,7 @@ import {
   recordingMarkdown,
   slugify,
   speakerDirectory,
+  withSpeakerNames,
 } from "./build";
 
 const source: ReportSource = {
@@ -32,6 +33,28 @@ describe("report builders", () => {
     const dir = speakerDirectory(["S1", "S2", "S9"], sampleAnalysis);
     expect(dir.get("S9")?.name).toBe("Hablante 9");
     expect(new Set([...dir.values()].map((s) => s.colorIndex)).size).toBe(dir.size);
+  });
+
+  it("the user's speaker names win over the AI's suggestions, everywhere", () => {
+    const dir = speakerDirectory(["S1", "S2"], sampleAnalysis, 6, "Hablante", { S2: "Marta" });
+    expect(dir.get("S2")?.name).toBe("Marta");
+    expect(dir.get("S1")?.name).toBe(speakerDirectory(["S1"], sampleAnalysis).get("S1")?.name);
+    const md = recordingMarkdown({ ...source, speakerNames: { S2: "Marta" } }, { timeZone: "UTC" });
+    expect(md).toContain("Marta");
+    const pdf = buildPdfData({ ...source, speakerNames: { S2: "Marta" } }, { timeZone: "UTC" });
+    expect(pdf.speakers.S2?.name).toBe("Marta");
+  });
+
+  it("gives the chat real names instead of raw labels", () => {
+    const segs = [
+      { start: 0, end: 1, speaker: "S1", text: "hola" },
+      { start: 1, end: 2, speaker: "S2", text: "qué tal" },
+    ];
+    expect(withSpeakerNames(segs, { S2: "Marta", S1: "  " }).map((s) => s.speaker)).toEqual([
+      "S1",
+      "Marta",
+    ]);
+    expect(withSpeakerNames(segs, {})).toBe(segs);
   });
 
   it("builds the PDF data in the user's time zone", () => {

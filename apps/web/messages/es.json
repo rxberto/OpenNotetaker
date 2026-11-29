@@ -26,7 +26,19 @@
     "untitled": "Nueva grabación",
     "menu": "Menú",
     "seeAll": "Ver todas",
-    "usage": "Gastos"
+    "usage": "Gastos",
+    "recentActions": {
+      "pin": "Fijar arriba",
+      "unpin": "Desfijar",
+      "more": "Más opciones",
+      "rename": "Cambiar nombre",
+      "delete": "Eliminar",
+      "deleteTitle": "¿Eliminar la grabación?",
+      "deleteDescription": "Se borrarán «{title}», su audio, la transcripción, el análisis y sus tareas. No se puede deshacer.",
+      "cancel": "Cancelar"
+    },
+    "toggleSidebar": "Mostrar u ocultar el panel",
+    "resizeSidebar": "Arrastra para cambiar el ancho · clic para plegar · doble clic para restaurar"
   },
   "home": {
     "greeting": {
@@ -159,6 +171,15 @@
         "long_audio": "grabación larga, procesada de una vez",
         "failover": "respaldo: el otro proveedor falló",
         "quality": "repetida con el otro proveedor por calidad"
+      },
+      "speakerName": {
+        "hint": "Toca para ponerle nombre",
+        "title": "¿Quién es «{name}»?",
+        "description": "El nombre se usa en toda la grabación: transcripción, análisis, PDF, notas de Drive y el chat.",
+        "label": "Nombre",
+        "placeholder": "Por ejemplo, Laura",
+        "reset": "Quitar nombre",
+        "save": "Guardar"
       }
     },
     "tasks": {
@@ -267,7 +288,13 @@
       }
     },
     "askInChat": "Preguntar en el chat",
-    "moreActions": "Más acciones"
+    "moreActions": "Más acciones",
+    "renameHint": "Toca para cambiar el nombre",
+    "pdf": {
+      "preparing": "Preparando tu PDF…",
+      "preparingHint": "Lo estamos montando con el resumen, las tareas y la transcripción. Tarda unos segundos.",
+      "error": "No se pudo generar el PDF. Inténtalo de nuevo."
+    }
   },
   "settings": {
     "title": "Ajustes",

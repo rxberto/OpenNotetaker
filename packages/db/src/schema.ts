@@ -160,6 +160,13 @@ export const recordings = pgTable(
     notifiedAt: timestamp({ withTimezone: true }),
     /** Last successful copy to Google Drive (null = never archived). */
     archivedAt: timestamp({ withTimezone: true }),
+    /** Pinned to the top of the lists (null = not pinned). */
+    pinnedAt: timestamp({ withTimezone: true }),
+    /**
+     * Names the user gave to speakers of this recording (label → name). They win over the AI's
+     * suggestions everywhere (transcript, PDF, Drive notes, chat) and survive re-analysis.
+     */
+    speakerNames: jsonb().$type<Record<string, string>>().notNull().default({}),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
