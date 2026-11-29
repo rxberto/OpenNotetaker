@@ -27,4 +27,11 @@ describe("parseEmphasis", () => {
   it("strips markers for plain text", () => {
     expect(plainText("**12 meses** (≈48.000 €)")).toBe("12 meses (≈48.000 €)");
   });
+
+  it("stays fast on pathological input (no catastrophic backtracking)", () => {
+    const evil = `${"1".repeat(50_000)}x ${"9,".repeat(20_000)}`;
+    const t0 = performance.now();
+    parseEmphasis(evil);
+    expect(performance.now() - t0).toBeLessThan(200);
+  });
 });

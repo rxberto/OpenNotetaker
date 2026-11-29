@@ -8,8 +8,10 @@ export interface Run {
   strong: boolean;
 }
 
+// Matches only start at the beginning of a number (lookbehind), so a long run of digits is
+// scanned once instead of once per position: linear time on any input (no ReDoS).
 const AUTO =
-  /(\d[\d.,]*\s?(?:€|EUR|\$|USD|euros?|dólares?)|(?:€|\$)\s?\d[\d.,]*|\d+(?:[.,]\d+)?\s?%)/giu;
+  /((?<![\d.,])\d[\d.,]*\s?(?:€|EUR|\$|USD|euros?|dólares?)|(?:€|\$)\s?\d[\d.,]*|(?<![\d.,])\d+(?:[.,]\d+)?\s?%)/giu;
 
 function autoRuns(text: string): Run[] {
   const runs: Run[] = [];
