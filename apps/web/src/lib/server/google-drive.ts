@@ -9,10 +9,11 @@ import {
   googleAuthorizeUrl,
   revokeGoogleToken,
 } from "@opennotetaker/providers";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
+import { sendArchive } from "./queue";
 
 /**
  * "Connect Google Drive" (Settings), independent from the Google sign-in: its own consent with
@@ -143,11 +144,58 @@ export async function disconnectGoogle(userId: string) {
 }
 
 export async function getDriveStatus(userId: string) {
-  const row = await getDb().query.integrations.findFirst({
+  const db = getDb();
+  const row = await db.query.integrations.findFirst({
     where: and(eq(schema.integrations.userId, userId), eq(schema.integrations.provider, "google")),
     columns: { status: true, lastSyncAt: true },
   });
-  return row ?? null;
+  if (!row) return null;
+  const [settings, [counts]] = await Promise.all([
+    db.query.userSettings.findFirst({
+      where: eq(schema.userSettings.userId, userId),
+      columns: { archiveToDrive: true },
+    }),
+    db
+      .select({
+        archived: sql<number>`count(*) filter (where ${schema.recordings.archivedAt} is not null)::int`,
+        pending: sql<number>`count(*) filter (where ${schema.recordings.archivedAt} is null)::int`,
+      })
+      .from(schema.recordings)
+      .where(and(eq(schema.recordings.userId, userId), eq(schema.recordings.status, "done"))),
+  ]);
+  return {
+    ...row,
+    archiveToDrive: settings?.archiveToDrive ?? false,
+    archived: counts?.archived ?? 0,
+    pending: counts?.pending ?? 0,
+  };
+}
+
+/** Turns the automatic archive on/off. Turning it on never uploads the backlog by itself. */
+export async function setArchiveToDrive(userId: string, on: boolean) {
+  await getDb()
+    .insert(schema.userSettings)
+    .values({ userId, archiveToDrive: on })
+    .onConflictDoUpdate({ target: schema.userSettings.userId, set: { archiveToDrive: on } });
+  await audit(userId, on ? "drive.archive.enabled" : "drive.archive.disabled");
+}
+
+/** "Archive the earlier ones too": queues finished recordings not yet in Drive (oldest first). */
+export async function archiveBacklog(userId: string): Promise<number> {
+  const rows = await getDb()
+    .select({ id: schema.recordings.id })
+    .from(schema.recordings)
+    .where(
+      and(
+        eq(schema.recordings.userId, userId),
+        eq(schema.recordings.status, "done"),
+        isNull(schema.recordings.archivedAt),
+      ),
+    )
+    .orderBy(asc(schema.recordings.createdAt))
+    .limit(500);
+  await sendArchive(rows.map((r) => r.id));
+  return rows.length;
 }
 
 async function audit(userId: string, action: string) {

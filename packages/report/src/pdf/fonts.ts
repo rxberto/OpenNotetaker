@@ -8,8 +8,8 @@ let registered = false;
 export function registerFonts() {
   if (registered) return;
   const candidates = [
-    path.join(process.cwd(), "src/lib/pdf/fonts"), // next dev / tests (cwd = apps/web)
-    path.join(process.cwd(), "apps/web/src/lib/pdf/fonts"), // standalone build (cwd = /app)
+    path.join(process.cwd(), "packages/report/fonts"), // tests, web standalone build (cwd = /app)
+    path.join(process.cwd(), "../../packages/report/fonts"), // next dev, worker (cwd = apps/*)
   ];
   const dir = candidates.find((d) => existsSync(path.join(d, "Geist-Regular.ttf")));
   if (!dir) throw new Error("PDF fonts not found");

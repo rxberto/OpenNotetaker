@@ -1,4 +1,5 @@
 import type { StoredAnalysis as AnalysisV1 } from "@opennotetaker/prompts";
+import { speakerDirectory } from "@opennotetaker/report";
 
 const COLORS = [
   { dot: "bg-sky-500", bar: "bg-sky-500", text: "text-sky-700 dark:text-sky-300" },
@@ -22,17 +23,9 @@ export function buildSpeakers(
   labels: string[],
   analysis: AnalysisV1 | null,
 ): Map<string, SpeakerInfo> {
-  const byLabel = new Map(analysis?.speaker_map.map((s) => [s.label, s]) ?? []);
-  const nameIndex = new Map<string, number>();
   const out = new Map<string, SpeakerInfo>();
-  for (const label of labels) {
-    if (out.has(label)) continue;
-    const mapped = byLabel.get(label);
-    const name = mapped?.suggested_name ?? label.replace(/^S/, "Hablante ");
-    if (!nameIndex.has(name)) nameIndex.set(name, nameIndex.size);
-    const colorIndex = (nameIndex.get(name) ?? 0) % COLORS.length;
-    const color = COLORS[colorIndex] ?? COLORS[0];
-    out.set(label, { label, name, role: mapped?.role ?? null, color, colorIndex });
+  for (const [label, info] of speakerDirectory(labels, analysis, COLORS.length)) {
+    out.set(label, { label, ...info, color: COLORS[info.colorIndex] ?? COLORS[0] });
   }
   return out;
 }

@@ -1,10 +1,11 @@
-import { conversationDynamics } from "@opennotetaker/audio";
 import { loadWebEnv } from "@opennotetaker/config";
+import {
+  buildPdfData,
+  PDF_LABELS_ES,
+  pdfFileName,
+  renderRecordingPdf,
+} from "@opennotetaker/report";
 import { getTranslations } from "next-intl/server";
-import { buildSpeakers } from "@/components/recording/speakers";
-import { formatDateTime, formatDay, formatDuration } from "@/lib/format";
-import type { PdfLabels } from "@/lib/pdf/recording-pdf";
-import { pdfFileName, renderRecordingPdf } from "@/lib/pdf/render";
 import { getRecordingDetail } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
 
@@ -20,43 +21,32 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const detail = await getRecordingDetail(userId, id);
   if (!detail) return new Response(null, { status: 404 });
 
-  const tz = loadWebEnv().DEFAULT_TIMEZONE;
   const t = await getTranslations();
   const { recording, analysis, segments, stats, actionItems } = detail;
   const title = recording.title ?? analysis?.title ?? t("recording.untitled");
-  const speakers = Object.fromEntries(
-    [...buildSpeakers([...new Set(segments.map((s) => s.speaker))], analysis)].map(
-      ([label, info]) => [label, { name: info.name, colorIndex: info.colorIndex }],
-    ),
-  );
-  const labels = Object.fromEntries(
-    (Object.keys(t.raw("pdf")) as (keyof PdfLabels)[]).map((k) => [k, t(`pdf.${k}`)]),
-  ) as unknown as PdfLabels;
-
   const pdf = await renderRecordingPdf(
-    {
-      title,
-      typeLabel: t(`meetingType.${analysis?.meeting_type ?? "other"}`),
-      dateLabel: formatDateTime(recording.recordedAt, tz),
-      durationLabel: formatDuration(recording.durationS),
-      generatedAt: formatDay(new Date(), tz),
-      analysis,
-      stats,
-      dynamics:
-        stats?.dynamics ??
-        (segments.length > 0
-          ? conversationDynamics(segments, recording.language ?? analysis?.language ?? "es")
-          : null),
-      segments,
-      speakers,
-      tasks: actionItems.map((a) => ({
-        text: a.text,
-        owner: a.owner,
-        dueDate: a.dueDate,
-        done: a.status === "done",
-      })),
-    },
-    labels,
+    buildPdfData(
+      {
+        title,
+        recordedAt: recording.recordedAt,
+        durationS: recording.durationS,
+        language: recording.language,
+        analysis,
+        stats,
+        segments,
+        tasks: actionItems.map((a) => ({
+          text: a.text,
+          owner: a.owner,
+          dueDate: a.dueDate,
+          done: a.status === "done",
+        })),
+      },
+      {
+        timeZone: loadWebEnv().DEFAULT_TIMEZONE,
+        typeLabel: t(`meetingType.${analysis?.meeting_type ?? "other"}`),
+      },
+    ),
+    PDF_LABELS_ES,
   );
 
   const filename = pdfFileName(title, recording.recordedAt);

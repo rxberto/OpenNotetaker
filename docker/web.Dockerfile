@@ -13,6 +13,7 @@ COPY packages/db/package.json packages/db/
 COPY packages/providers/package.json packages/providers/
 COPY packages/prompts/package.json packages/prompts/
 COPY packages/audio/package.json packages/audio/
+COPY packages/report/package.json packages/report/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter @opennotetaker/web...
 COPY packages packages

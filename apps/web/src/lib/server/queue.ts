@@ -6,6 +6,7 @@ import { PgBoss } from "pg-boss";
 export const QUEUES = { transcribe: "pipeline.transcribe", analyze: "pipeline.analyze" } as const;
 export const ADMIN_ALERT_QUEUE = "system.admin_alert";
 export const POLL_QUEUE = "sources.poll";
+export const ARCHIVE_QUEUE = "drive.archive";
 
 let boss: Promise<PgBoss> | undefined;
 
@@ -46,4 +47,12 @@ export async function sendAdminAlert(userIds: string[], title: string, body: str
 export async function sendPoll(userId: string) {
   const b = await getBoss();
   await b.send(POLL_QUEUE, { userId }, { singletonKey: `poll:${userId}` });
+}
+
+/** Copies finished recordings to the user's Drive (the worker re-checks the setting). */
+export async function sendArchive(recordingIds: string[]) {
+  const b = await getBoss();
+  for (const recordingId of recordingIds) {
+    await b.send(ARCHIVE_QUEUE, { recordingId }, { singletonKey: `${recordingId}:archive` });
+  }
 }

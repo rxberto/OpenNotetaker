@@ -3,6 +3,7 @@ import { createLogger } from "@opennotetaker/core/logger";
 import { createDb } from "@opennotetaker/db";
 import { runMigrations } from "@opennotetaker/db/migrate";
 import { PgBoss } from "pg-boss";
+import { archiveRecording } from "./drive/archive";
 import { ensureVapidKeys, notifyUsers } from "./notify";
 import type { PipelineContext } from "./pipeline/context";
 import { markExhausted, runStep } from "./pipeline/run";
@@ -35,6 +36,13 @@ await boss.createQueue(QUEUES.poll, { retryLimit: 0, expireInSeconds: 10 * 60 })
 await boss.createQueue(QUEUES.download, { ...retry, expireInSeconds: 30 * 60 });
 await boss.createQueue(QUEUES.transcribe, { ...retry, expireInSeconds: 2 * 60 * 60 });
 await boss.createQueue(QUEUES.analyze, { ...retry, expireInSeconds: 30 * 60 });
+// Archive failures never mark the recording as failed: no dead letter, just retries.
+await boss.createQueue(QUEUES.archive, {
+  retryLimit: 5,
+  retryDelay: 60,
+  retryBackoff: true,
+  expireInSeconds: 30 * 60,
+});
 
 await boss.work<{ userId?: string }>(QUEUES.poll, async ([job]) => {
   await pollSources(ctx, job?.data?.userId);
@@ -54,6 +62,9 @@ await boss.work<PipelineJob>(QUEUES.transcribe, { localConcurrency: 2 }, async (
 });
 await boss.work<PipelineJob>(QUEUES.analyze, { localConcurrency: 2 }, async ([job]) => {
   if (job) await runStep(ctx, "analyze", job.data.recordingId);
+});
+await boss.work<PipelineJob>(QUEUES.archive, { localConcurrency: 1 }, async ([job]) => {
+  if (job) await archiveRecording(ctx, job.data.recordingId);
 });
 await boss.work<PipelineJob>(QUEUES.failed, async ([job]) => {
   if (job) await markExhausted(ctx, job.data.recordingId);

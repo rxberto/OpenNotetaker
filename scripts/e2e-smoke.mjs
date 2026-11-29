@@ -238,6 +238,52 @@ assert(
   "tasks page lists tasks from all recordings",
 );
 
+// Google Drive (fixtures mode): "Connect Google Drive" → tokens sealed with the drive.file scope.
+const postAction = async (html, buttonText, fields = {}) => {
+  const at = html.indexOf(buttonText);
+  const ids = [...html.slice(0, at).matchAll(/name="(\$ACTION_ID_[0-9a-f]+)"/g)];
+  const field = ids.at(-1)?.[1];
+  if (at < 0 || !field) throw new Error(`✗ no form for "${buttonText}"`);
+  const form = new FormData();
+  form.append(field, "");
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
+  return fetch(`${BASE}/settings`, {
+    method: "POST",
+    body: form,
+    headers: { cookie },
+    redirect: "manual",
+  });
+};
+const settingsDrive = await (await fetch(`${BASE}/settings`, { headers: { cookie } })).text();
+assert(settingsDrive.includes("Conectar Google Drive"), "settings shows Connect Google Drive");
+const driveConnect = await postAction(settingsDrive, "Conectar Google Drive");
+assert(driveConnect.status < 500, `connect Drive action runs (HTTP ${driveConnect.status})`);
+const driveRow = sql(
+  `select encrypted_tokens || '|' || array_to_string(scopes, ' ') || '|' || status from integrations where user_id = '${userId}' and provider = 'google'`,
+).split("|");
+assert(
+  driveRow[0]?.startsWith("e1.") &&
+    !driveRow[0].includes("fixture") &&
+    driveRow[1] === "https://www.googleapis.com/auth/drive.file" &&
+    driveRow[2] === "active",
+  "Drive tokens stored sealed, only the drive.file scope",
+);
+const settingsConnected = await (await fetch(`${BASE}/settings`, { headers: { cookie } })).text();
+assert(
+  settingsConnected.includes("Conectado") && settingsConnected.includes("drive.file"),
+  "settings shows Drive connected",
+);
+
+// Archive on (off by default) → the next finished recording is copied to the (simulated) Drive.
+assert(
+  sql(
+    `select coalesce((select archive_to_drive from user_settings where user_id = '${userId}'), false)`,
+  ) === "f",
+  "Drive archive is off by default",
+);
+sql(`update user_settings set archive_to_drive = true where user_id = '${userId}'`);
+compose("exec", "-T", "worker", "sh", "-c", "rm -rf /data/fixture-drive");
+
 // Plaud (fixtures mode): "Connect Plaud" form → integration stored sealed → poll → download →
 // pipeline → done. The server action is posted like a no-JS browser would (progressive form).
 const settingsHtml = await (await fetch(`${BASE}/settings`, { headers: { cookie } })).text();
@@ -280,40 +326,35 @@ const syncAgain = sql(
 );
 assert(syncAgain === "1", "a recording is never imported twice");
 
-// Google Drive (fixtures mode): "Connect Google Drive" → tokens sealed with the drive.file scope.
-const postAction = async (html, buttonText, fields = {}) => {
-  const at = html.indexOf(buttonText);
-  const ids = [...html.slice(0, at).matchAll(/name="(\$ACTION_ID_[0-9a-f]+)"/g)];
-  const field = ids.at(-1)?.[1];
-  if (at < 0 || !field) throw new Error(`✗ no form for "${buttonText}"`);
-  const form = new FormData();
-  form.append(field, "");
-  for (const [k, v] of Object.entries(fields)) form.append(k, v);
-  return fetch(`${BASE}/settings`, {
-    method: "POST",
-    body: form,
-    headers: { cookie },
-    redirect: "manual",
-  });
-};
-const settingsDrive = await (await fetch(`${BASE}/settings`, { headers: { cookie } })).text();
-assert(settingsDrive.includes("Conectar Google Drive"), "settings shows Connect Google Drive");
-const driveConnect = await postAction(settingsDrive, "Conectar Google Drive");
-assert(driveConnect.status < 500, `connect Drive action runs (HTTP ${driveConnect.status})`);
-const driveRow = sql(
-  `select encrypted_tokens || '|' || array_to_string(scopes, ' ') || '|' || status from integrations where user_id = '${userId}' and provider = 'google'`,
-).split("|");
+let archivedAt = "";
+for (let i = 0; i < 60 && !archivedAt; i++) {
+  await new Promise((r) => setTimeout(r, 1000));
+  archivedAt = sql(
+    `select coalesce(archived_at::text, '') from recordings where id = '${plaudId}'`,
+  );
+}
+assert(!!archivedAt, "finished recording archived to Drive automatically");
+const driveFiles = JSON.parse(
+  compose("exec", "-T", "worker", "cat", "/data/fixture-drive/index.json"),
+).filter((f) => !f.trashed);
+const byId = new Map(driveFiles.map((f) => [f.id, f]));
+const pathOf = (f) =>
+  f.parents[0] && byId.get(f.parents[0]) ? `${pathOf(byId.get(f.parents[0]))}/${f.name}` : f.name;
+const paths = driveFiles.map(pathOf).sort();
 assert(
-  driveRow[0]?.startsWith("e1.") &&
-    !driveRow[0].includes("fixture") &&
-    driveRow[1] === "https://www.googleapis.com/auth/drive.file" &&
-    driveRow[2] === "active",
-  "Drive tokens stored sealed, only the drive.file scope",
+  paths.length === 5 &&
+    /^OpenNotetaker\/\d{4}-\d{2}-\d{2} – .+\/audio\.mp3$/.test(
+      paths.find((p) => p.endsWith(".mp3")) ?? "",
+    ) &&
+    paths.some((p) => p.endsWith(".md")) &&
+    paths.some((p) => p.endsWith(".pdf")),
+  `Drive has OpenNotetaker/AAAA-MM-DD – Título/{audio, .md, .pdf} (${paths.length} items)`,
 );
-const settingsConnected = await (await fetch(`${BASE}/settings`, { headers: { cookie } })).text();
+const mdFile = driveFiles.find((f) => f.name.endsWith(".md"));
+const mdText = compose("exec", "-T", "worker", "cat", `/data/fixture-drive/blobs/${mdFile.id}`);
 assert(
-  settingsConnected.includes("Conectado") && settingsConnected.includes("drive.file"),
-  "settings shows Drive connected",
+  mdText.includes("## Tareas") && mdText.includes("## Transcripción"),
+  "archived notes include tasks and the transcript",
 );
 
 sql(`delete from users where id = '${userId}'`);

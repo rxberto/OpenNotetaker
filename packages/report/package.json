@@ -1,0 +1,23 @@
+{
+  "name": "@opennotetaker/report",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./format": "./src/format.ts",
+    "./emphasis": "./src/emphasis.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opennotetaker/audio": "workspace:*",
+    "@opennotetaker/prompts": "workspace:*",
+    "@react-pdf/renderer": "4.9.2",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3"
+  }
+}

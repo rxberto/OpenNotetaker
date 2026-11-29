@@ -17,6 +17,7 @@
     "@opennotetaker/db": "workspace:*",
     "@opennotetaker/prompts": "workspace:*",
     "@opennotetaker/providers": "workspace:*",
+    "@opennotetaker/report": "workspace:*",
     "@react-pdf/renderer": "4.9.2",
     "busboy": "^1.6.0",
     "class-variance-authority": "^0.7.1",

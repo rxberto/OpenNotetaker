@@ -69,6 +69,8 @@ export const userSettings = pgTable("user_settings", {
   /** SHA-256 of the private calendar subscription token (the URL is shown once). */
   calendarFeedHash: text().unique(),
   deleteFromSourceAfterArchive: boolean().notNull().default(false),
+  /** Copy every finished recording to Google Drive (audio + .md + PDF). Off until enabled. */
+  archiveToDrive: boolean().notNull().default(false),
   updatedAt: updatedAt(),
 });
 
@@ -131,6 +133,8 @@ export const recordings = pgTable(
     storage: storageKind(),
     audioRef: text(),
     notifiedAt: timestamp({ withTimezone: true }),
+    /** Last successful copy to Google Drive (null = never archived). */
+    archivedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

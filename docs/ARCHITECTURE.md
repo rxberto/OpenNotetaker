@@ -39,18 +39,17 @@ discovered ─► downloading ─► stored ─► transcribing ─► transcrib
 | `ingest`     | fuente + `external_id` o subida | fila `recordings` (`stored` si es subida)     | único (`source`, `external_id`) o hash SHA-256 del archivo    |
 | `download`   | grabación                       | audio en almacenamiento temporal              | se omite si `audio_sha256` ya existe                          |
 | `normalize`  | audio original                  | mono 16 kHz MP3 32 kbps; trozos si hace falta | determinista (dentro de `transcribe`, en `/tmp`)              |
-| `archive`    | audio                           | archivo en Drive/local/S3 (`audio_ref`)       | se omite si `audio_ref` existe                                |
 | `transcribe` | audio normalizado               | fila `transcripts`                            | se omite si ya existe para (`recording`, `provider`, `model`) |
 | `stats`      | segmentos                       | `speaker_stats` en `analyses`                 | puro, sin coste (dentro de `analyze`)                         |
 | `analyze`    | transcripción + contexto        | fila `analyses` (versión de prompt)           | se omite si existe para (`recording`, `prompt_version`)       |
-| `export`     | análisis                        | `.md` + PNG en Drive                          | sobrescribe                                                   |
+| `archive`    | grabación `done` (opcional)     | audio + `.md` + PDF en Drive del usuario      | clave `appProperties` por archivo; hash igual → no se sube    |
 | `notify`     | grabación lista                 | push                                          | `notified_at`                                                 |
 
 Reintentos: backoff exponencial, máximo 5 para errores `retryable`. Los de tipo `quota` se reprograman al primer día del mes siguiente o cuando el usuario pulsa "reintentar".
 
 **Implementación (fase 1):** dos colas de pg-boss, `pipeline.transcribe` (normaliza, trocea, transcribe y guarda la transcripción) y `pipeline.analyze` (estadísticas locales + análisis con el LLM), cada una con `singletonKey = recordingId:paso`. Los jobs que agotan sus reintentos van a la cola _dead letter_ `pipeline.failed`, que marca la grabación como `failed`. El coste se apunta en `usage_ledger` en la misma transacción que el resultado, así que un reintento nunca cobra dos veces. La subida (`POST /api/recordings` con sesión o `POST /api/ingest` con token) la hace la web en streaming: hash SHA-256, límite de tamaño, ffprobe y deduplicación antes de encolar.
 
-**Almacenamiento:** en la fase 1 el audio se guarda en local, en un volumen Docker (`audio:/data`) que comparten web y worker, con la ruta `<userId>/<recordingId>/original.<ext>`. Drive y S3 llegan en la fase 4.
+**Almacenamiento:** el audio se guarda en local, en un volumen Docker (`audio:/data`) que comparten web y worker, con la ruta `<userId>/<recordingId>/original.<ext>`. Drive es una **copia opcional** (ver «Google Drive»), no el almacenamiento principal: así la reproducción nunca depende del token de Google. S3 queda para más adelante.
 
 **Transcripción intercambiable:** `TRANSCRIPTION_PROVIDER=mistral` (Voxtral, trozos de 20 min) o `elevenlabs` (Scribe `scribe_v3`: marcas por palabra que agrupamos en segmentos, hasta 15 h por archivo sin trocear). Ambos devuelven el mismo `TranscriptionResult` normalizado.
 
@@ -163,8 +162,14 @@ interface RecordingSource {
 - **Segundo plano:** Android y escritorio siguen sonando con la pantalla bloqueada. En iOS, las apps web instaladas tienen limitaciones conocidas de WebKit (el audio puede pausarse al bloquear o no reanudarse); se usa la vía soportada (Media Session) y se revisará en cada versión de iOS. **VERIFICAR** en un iPhone real.
 - Se recuerda la posición de cada grabación y la velocidad (almacenamiento local del navegador, solo comodidad).
 
-- La web nunca expone enlaces públicos de Drive. `/api/audio/:id` comprueba la sesión y hace de proxy en streaming con soporte de `Range`, para poder saltar a cualquier minuto.
-- Botón "Abrir en Drive" con el enlace al archivo (solo visible para el dueño en Drive).
+- `/api/audio/:id` comprueba la sesión y sirve el audio en streaming con soporte de `Range`, para poder saltar a cualquier minuto. La web nunca expone enlaces públicos.
+
+## Google Drive
+
+- **Conexión** (Ajustes → Google Drive), separada del login: OAuth con PKCE, `access_type=offline`, `prompt=consent` y solo `drive.file` (la app ve únicamente lo que ella crea). Callback en `/api/integrations/google/callback`; si el consentimiento granular vuelve sin el scope, se rechaza. Tokens sellados en `integrations` (contexto `integration:google:<userId>`); el worker los renueva 5 min antes de caducar y, ante `invalid_grant`, pasa la integración a `reauth` con un push «Reconecta Google Drive».
+- **Cliente** (`packages/providers/src/storage/google`): Drive v3 sobre `fetch`, sin SDK. Cada carpeta y archivo lleva `appProperties.ontKey`, y se busca por esa clave, nunca por nombre: reintentar actualiza el mismo archivo y, si el hash (`ontSha`) no cambia, ni siquiera se sube. Subidas reanudables por trozos de 8 MiB (memoria acotada), con la URL de sesión fijada a `www.googleapis.com`. `DriveStorageProvider` implementa `StorageProvider` (rutas → carpetas; `delete` = papelera). `FakeDrive` simula la API para los tests y el modo fixtures (persistido en `STORAGE_DIR/fixture-drive`).
+- **Archivo** (`apps/worker/src/drive/archive.ts`, cola `drive.archive`): tras cada análisis se encola; el job comprueba `user_settings.archive_to_drive` (desactivado por defecto) y sube `OpenNotetaker/AAAA-MM-DD – Título/` con `audio.<ext>`, `<título>.md` y `<título>.pdf`. La fecha va en la zona del usuario y, si cambia el título, se renombra la carpeta. Sus fallos nunca cambian el estado de la grabación (sin dead letter; 5 reintentos solo si son de red, 429 o 5xx). Se guarda `recordings.archived_at`. «Archivar también las anteriores» encola las terminadas sin archivar. Nunca se borra nada.
+- **Informe compartido** (`packages/report`): datos del PDF, el `.md` (front matter + resumen, tareas, plazos, decisiones, compromisos, preguntas y transcripción, sin HTML) y el render con `@react-pdf/renderer`. Lo usan la ruta `/api/recordings/:id/pdf` y el worker.
 
 ## Infografía
 
@@ -194,7 +199,7 @@ interface RecordingSource {
 
 ## Seguridad
 
-- Auth.js (v5) con Google; solo entran los emails de `ALLOWED_EMAILS` con email verificado. Sesiones JWT, sin tablas del adaptador de Auth.js: el primer login crea la fila en `users` y `user_settings`. Los tokens de Drive/Calendar se guardarán cifrados en `integrations` (fase 4), nunca en texto plano.
+- Auth.js (v5) con Google; solo entran los emails de `ALLOWED_EMAILS` con email verificado. Sesiones JWT, sin tablas del adaptador de Auth.js: el primer login crea la fila en `users` y `user_settings`. Los tokens de Drive y Plaud van sellados en `integrations`, nunca en texto plano.
 - Cabeceras: CSP estricta (sin `unsafe-inline` en scripts), HSTS, `X-Frame-Options: DENY`.
 - Cifrado de secretos: AES-256-GCM con `APP_ENCRYPTION_KEY` (32 bytes en base64, o `APP_ENCRYPTION_KEY_FILE` como Docker secret). Las claves de API de Ajustes usan cifrado por sobre (`sealSecret`: clave de datos por proveedor envuelta por la clave maestra, con AAD `provider:<nombre>`), son de solo escritura, solo las gestionan administradores con reautenticación reciente (<10 min) y cada cambio va a `audit_log`. Detalles en `SECURITY.md`.
 - Proveedores en tiempo de ejecución: el worker resuelve proveedor, modelo y clave por trabajo (`resolveAiConfig`, caché de 30 s); las variables de entorno tienen prioridad sobre Ajustes. Tope de gasto mensual opcional antes de cada paso.

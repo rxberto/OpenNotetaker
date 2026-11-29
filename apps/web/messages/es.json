@@ -360,6 +360,20 @@
         "scope": "Sin el permiso de Drive no puedo archivar. Vuelve a conectar y marca la casilla de Drive.",
         "error": "No se pudo conectar con Google. Inténtalo de nuevo.",
         "disconnected": "Google Drive desconectado."
+      },
+      "archive": {
+        "label": "Archivar cada grabación terminada",
+        "hint": "Cuando una grabación esté lista, se copia a tu Drive. Nunca se borra nada de tu Drive.",
+        "folder": "Mi unidad › OpenNotetaker › AAAA-MM-DD – Título",
+        "files": "audio original · notas .md (resumen, tareas, plazos y transcripción) · informe PDF",
+        "backlog": "{count, plural, one {Archivar también la grabación anterior} other {Archivar también las # anteriores}}",
+        "archived": "{count, plural, =0 {Aún no hay nada archivado} one {# grabación en Drive} other {# grabaciones en Drive}}",
+        "toast": {
+          "on": "Archivo activado: las próximas grabaciones irán a tu Drive.",
+          "off": "Archivo desactivado. Lo que ya está en Drive se queda allí.",
+          "queued": "{count, plural, one {Archivando # grabación…} other {Archivando # grabaciones…}}",
+          "slowDown": "Espera un momento antes de volver a intentarlo."
+        }
       }
     },
     "calendar": {
@@ -380,48 +394,6 @@
       "howOutlook": "Outlook: Añadir calendario → Suscribirse desde la web.",
       "privacy": "Solo lectura: incluye el título y la fecha de cada plazo y un enlace a la grabación, nunca la transcripción. Tu app de calendario descargará esos datos; quien tenga el enlace podría verlos, por eso puedes cambiarlo o desactivarlo cuando quieras."
     }
-  },
-  "pdf": {
-    "generatedWith": "Generado con OpenNotetaker",
-    "tldr": "En 30 segundos",
-    "keyPoints": "Puntos clave",
-    "decisions": "Decisiones",
-    "tasks": "Tareas",
-    "deadlines": "Plazos",
-    "commitments": "Compromisos",
-    "openQuestions": "Preguntas abiertas",
-    "forYou": "Para ti",
-    "talkTime": "Tiempo de habla",
-    "topics": "Temas",
-    "transcript": "Transcripción",
-    "noDate": "Sin fecha",
-    "unassigned": "Sin asignar",
-    "done": "Hecha",
-    "dynamics": "Cómo se habló",
-    "dynamicsPace": "Ritmo",
-    "dynamicsResponse": "Responde en",
-    "dynamicsInterruptions": "Interrumpe / recibe",
-    "dynamicsMonologue": "Más larga",
-    "dynamicsQuestions": "Preguntas",
-    "dynamicsFillers": "Muletillas",
-    "dynamicsNote": "Métricas objetivas a partir de tiempos y texto; no interpretan emociones.",
-    "executive": "Informe ejecutivo",
-    "outcomes": "Resultados",
-    "risks": "Riesgos",
-    "recommendation": "Recomendación",
-    "badgeEssential": "Lo esencial",
-    "badgeAgreed": "Acordado",
-    "badgeNextSteps": "Próximos pasos",
-    "badgeWatch": "A vigilar",
-    "badgeAnalytics": "Analítica",
-    "fmtDraft": "Borrador listo",
-    "fmtChecklist": "Checklist",
-    "fmtKeyValues": "Datos clave",
-    "fmtScorecard": "Valoración",
-    "fmtQuotes": "Citas",
-    "fmtQa": "Preguntas",
-    "fmtTimeline": "Cronología",
-    "fmtBullets": "Notas"
   },
   "profile": {
     "welcomeTitle": "Cuéntame un poco sobre ti",

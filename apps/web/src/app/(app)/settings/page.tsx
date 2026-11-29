@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { CalendarFeed } from "@/components/settings/calendar-feed";
+import { DriveArchive } from "@/components/settings/drive-archive";
 import { DriveConnect } from "@/components/settings/drive-connect";
 import { IngestTokens } from "@/components/settings/ingest-tokens";
 import { NotificationsSettings } from "@/components/settings/notifications";
@@ -90,7 +91,16 @@ export default async function SettingsPage() {
               }
             : null
         }
-      />
+      >
+        {drive && (
+          <DriveArchive
+            enabled={drive.archiveToDrive}
+            archived={drive.archived}
+            pending={drive.pending}
+            disabled={drive.status === "reauth"}
+          />
+        )}
+      </DriveConnect>
       <CalendarFeed active={calendarFeed} />
       <NotificationsSettings notifyOnDone={settings?.notifyOnDone ?? true} />
       <IngestTokens

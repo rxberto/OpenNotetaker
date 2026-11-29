@@ -1,8 +1,10 @@
+/** @jsxRuntime automatic @jsxImportSource react */
+// (pragma: tsx/esbuild in the worker would otherwise compile JSX to classic React.createElement)
 import type { ConversationDynamics, SpeakerStats, TimedSegment } from "@opennotetaker/audio";
 import type { InsightBlock, InsightFormat, StoredAnalysis } from "@opennotetaker/prompts";
 import { Document, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
-import { parseEmphasis, plainText } from "@/lib/emphasis";
-import { formatClock, formatIsoDate } from "@/lib/format";
+import { parseEmphasis, plainText } from "../emphasis";
+import { formatClock, formatIsoDate } from "../format";
 
 /**
  * Branded report of a whole conversation. Visual language: each section is a pastel tinted

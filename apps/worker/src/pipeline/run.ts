@@ -2,6 +2,7 @@ import { UnsupportedAudioError } from "@opennotetaker/audio";
 import { PipelineError } from "@opennotetaker/core";
 import { budgetExceeded, schema } from "@opennotetaker/db";
 import { eq } from "drizzle-orm";
+import { enqueueArchive } from "../drive/archive";
 import { notifyRecording } from "../notify";
 import { nextQuotaReset, type PipelineStep, QUEUES, singletonKeyFor } from "../queues";
 import { downloadStep } from "../sources/plaud";
@@ -35,6 +36,7 @@ export async function runStep(ctx: PipelineContext, step: PipelineStep, recordin
     // Downloading costs nothing; the cap is checked again before transcribing.
     if (step !== "download") await assertWithinBudget(ctx);
     await STEPS[step](ctx, recordingId);
+    if (step === "analyze") await enqueueArchive(ctx, recordingId);
   } catch (err) {
     const kind =
       err instanceof PipelineError

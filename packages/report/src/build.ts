@@ -1,0 +1,170 @@
+import {
+  type ConversationDynamics,
+  conversationDynamics,
+  type SpeakerStats,
+  type TimedSegment,
+} from "@opennotetaker/audio";
+import type { StoredAnalysis } from "@opennotetaker/prompts";
+import { plainText } from "./emphasis";
+import { formatClock, formatDateTime, formatDay, formatDuration, formatIsoDate } from "./format";
+import { MEETING_TYPE_ES, PDF_LABELS_ES } from "./labels";
+import type { PdfData, PdfLabels } from "./pdf/recording-pdf";
+
+/** Everything a report needs, as read from the database (web route and worker alike). */
+export interface ReportSource {
+  title: string;
+  recordedAt: Date;
+  durationS: number | null;
+  language: string | null;
+  analysis: StoredAnalysis | null;
+  stats: (SpeakerStats & { dynamics?: ConversationDynamics }) | null;
+  segments: TimedSegment[];
+  tasks: { text: string; owner: string | null; dueDate: string | null; done: boolean }[];
+}
+
+/**
+ * Speaker label → display name + colour slot. Chunk-suffixed labels (S1-2) resolve through the
+ * analysis map; two labels with the same suggested name share a colour.
+ */
+export function speakerDirectory(
+  labels: string[],
+  analysis: StoredAnalysis | null,
+  colors = 6,
+): Map<string, { name: string; role: string | null; colorIndex: number }> {
+  const byLabel = new Map(analysis?.speaker_map.map((s) => [s.label, s]) ?? []);
+  const nameIndex = new Map<string, number>();
+  const out = new Map<string, { name: string; role: string | null; colorIndex: number }>();
+  for (const label of labels) {
+    if (out.has(label)) continue;
+    const mapped = byLabel.get(label);
+    const name = mapped?.suggested_name ?? label.replace(/^S/, "Hablante ");
+    if (!nameIndex.has(name)) nameIndex.set(name, nameIndex.size);
+    out.set(label, {
+      name,
+      role: mapped?.role ?? null,
+      colorIndex: (nameIndex.get(name) ?? 0) % colors,
+    });
+  }
+  return out;
+}
+
+export function buildPdfData(
+  src: ReportSource,
+  opts: { timeZone: string; now?: Date; typeLabel?: string },
+): PdfData {
+  const speakers = Object.fromEntries(
+    [...speakerDirectory([...new Set(src.segments.map((s) => s.speaker))], src.analysis)].map(
+      ([label, info]) => [label, { name: info.name, colorIndex: info.colorIndex }],
+    ),
+  );
+  return {
+    title: src.title,
+    typeLabel:
+      opts.typeLabel ?? MEETING_TYPE_ES[src.analysis?.meeting_type ?? "other"] ?? "Grabación",
+    dateLabel: formatDateTime(src.recordedAt, opts.timeZone),
+    durationLabel: formatDuration(src.durationS),
+    generatedAt: formatDay(opts.now ?? new Date(), opts.timeZone),
+    analysis: src.analysis,
+    stats: src.stats,
+    dynamics:
+      src.stats?.dynamics ??
+      (src.segments.length > 0
+        ? conversationDynamics(src.segments, src.language ?? src.analysis?.language ?? "es")
+        : null),
+    segments: src.segments,
+    speakers,
+    tasks: src.tasks,
+  };
+}
+
+/** "Reunión semanal con Acme" → "reunion-semanal-con-acme" (ASCII, for file names). */
+export function slugify(title: string, max = 60): string {
+  return title
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, max);
+}
+
+/** Markdown never carries model HTML: angle brackets are escaped, everything else is text. */
+const md = (s: string) => plainText(s).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * The recording as a portable Markdown note (Obsidian/Notion friendly): front matter, summary,
+ * tasks, deadlines, decisions, commitments, open questions and the full transcript.
+ */
+export function recordingMarkdown(
+  src: ReportSource,
+  opts: { timeZone: string; labels?: PdfLabels },
+): string {
+  const L = opts.labels ?? PDF_LABELS_ES;
+  const a = src.analysis;
+  const speakers = speakerDirectory([...new Set(src.segments.map((s) => s.speaker))], src.analysis);
+  const out: string[] = [];
+  const yaml = (v: string) => JSON.stringify(v);
+  out.push(
+    "---",
+    `title: ${yaml(src.title)}`,
+    `date: ${src.recordedAt.toISOString()}`,
+    `duration: ${yaml(formatDuration(src.durationS))}`,
+    `type: ${yaml(MEETING_TYPE_ES[a?.meeting_type ?? "other"] ?? "Grabación")}`,
+    "source: OpenNotetaker",
+    "---",
+    "",
+    `# ${md(src.title)}`,
+    "",
+    `_${formatDateTime(src.recordedAt, opts.timeZone)} · ${formatDuration(src.durationS)}_`,
+    "",
+  );
+  const section = (title: string, lines: string[]) => {
+    if (lines.length === 0) return;
+    out.push(`## ${title}`, "", ...lines, "");
+  };
+  if (a) {
+    section(L.tldr, [md(a.summary.tldr)]);
+    section(
+      L.keyPoints,
+      a.summary.bullets.map((b) => `- ${md(b)}`),
+    );
+  }
+  section(
+    L.tasks,
+    src.tasks.map((t) => {
+      const meta = [t.owner, t.dueDate ? formatIsoDate(t.dueDate) : null].filter(Boolean);
+      return `- [${t.done ? "x" : " "}] ${md(t.text)}${meta.length ? ` — ${md(meta.join(" · "))}` : ""}`;
+    }),
+  );
+  if (a) {
+    section(
+      L.deadlines,
+      a.deadlines.map(
+        (d) => `- **${md(d.date ? formatIsoDate(d.date) : d.date_text)}** — ${md(d.text)}`,
+      ),
+    );
+    section(
+      L.decisions,
+      a.decisions.map((d) => `- ${md(d.text)}`),
+    );
+    section(
+      L.commitments,
+      a.commitments.map(
+        (c) => `- **${md(c.who)}**${c.to_whom ? ` → ${md(c.to_whom)}` : ""}: ${md(c.text)}`,
+      ),
+    );
+    section(
+      L.openQuestions,
+      a.open_questions.map((q) => `- ${md(q)}`),
+    );
+  }
+  section(
+    L.transcript,
+    src.segments.map(
+      (s) =>
+        `**[${formatClock(s.start)}] ${md(speakers.get(s.speaker)?.name ?? s.speaker)}:** ${md(s.text)}  `,
+    ),
+  );
+  out.push(`---`, `_${L.generatedWith}_`, "");
+  return out.join("\n");
+}

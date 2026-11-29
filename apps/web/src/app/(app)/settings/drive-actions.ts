@@ -3,7 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { beginGoogleConnect, disconnectGoogle } from "@/lib/server/google-drive";
+import {
+  archiveBacklog,
+  beginGoogleConnect,
+  disconnectGoogle,
+  setArchiveToDrive,
+} from "@/lib/server/google-drive";
+import { RateLimiter } from "@/lib/server/tokens";
+
+let limiter: RateLimiter | undefined;
 
 async function requireUser() {
   const session = await auth();
@@ -22,4 +30,17 @@ export async function removeDrive() {
   const { userId } = await requireUser();
   await disconnectGoogle(userId);
   revalidatePath("/settings");
+}
+
+export async function toggleArchive(on: boolean) {
+  const { userId } = await requireUser();
+  await setArchiveToDrive(userId, on === true);
+  revalidatePath("/settings");
+}
+
+export async function archiveExisting() {
+  const { userId } = await requireUser();
+  limiter ??= new RateLimiter(3, 60_000);
+  if (!limiter.allow(userId)) return { ok: false as const, count: 0 };
+  return { ok: true as const, count: await archiveBacklog(userId) };
 }

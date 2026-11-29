@@ -12,6 +12,8 @@ export const QUEUES = {
   analyze: "pipeline.analyze",
   /** Jobs that exhausted their retries land here and mark the recording as failed. */
   failed: "pipeline.failed",
+  /** Optional copy of a finished recording to the user's Google Drive. */
+  archive: "drive.archive",
   /** Security alerts to admins (provider/key changes). */
   adminAlert: "system.admin_alert",
 } as const;

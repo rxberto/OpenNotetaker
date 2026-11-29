@@ -24,11 +24,16 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: repoRoot,
-  transpilePackages: ["@opennotetaker/core", "@opennotetaker/config", "@opennotetaker/db"],
+  transpilePackages: [
+    "@opennotetaker/core",
+    "@opennotetaker/config",
+    "@opennotetaker/db",
+    "@opennotetaker/report",
+  ],
   poweredByHeader: false,
   // react-pdf ships its own font/layout engines; keep it out of the bundle and ship the fonts.
   serverExternalPackages: ["@react-pdf/renderer"],
-  outputFileTracingIncludes: { "/api/recordings/[id]/pdf": ["./src/lib/pdf/fonts/**"] },
+  outputFileTracingIncludes: { "/api/recordings/[id]/pdf": ["../../packages/report/fonts/**"] },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
