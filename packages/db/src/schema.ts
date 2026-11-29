@@ -11,6 +11,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   real,
   text,
   timestamp,
@@ -338,6 +339,49 @@ export const aiSettings = pgTable("ai_settings", {
   monthlyBudgetEur: eur(),
   updatedBy: uuid().references(() => users.id, { onDelete: "set null" }),
   updatedAt: updatedAt(),
+});
+
+/**
+ * Where the real (billed) spend comes from. Today only Anthropic exposes it to non-Enterprise
+ * accounts, through its Usage and Cost Analytics API with an Admin API key (read-only use).
+ * The key is envelope-encrypted like provider keys (context `billing:<provider>`).
+ */
+export const billingSources = pgTable("billing_sources", {
+  provider: text().primaryKey(),
+  sealedAdminKey: text().notNull(),
+  hint: text().notNull(),
+  /** The API key whose spend we read (matched to the key OpenNotetaker uses). */
+  apiKeyId: text(),
+  apiKeyName: text(),
+  lastSyncAt: timestamp({ withTimezone: true }),
+  lastSyncOk: boolean(),
+  /** Short, content-free reason when the last sync failed. */
+  lastError: text(),
+  /** Billed data is complete up to here (the provider's `data_refreshed_at`). */
+  dataRefreshedAt: timestamp({ withTimezone: true }),
+  updatedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+  updatedAt: updatedAt(),
+});
+
+/** Billed spend per UTC day, as reported by the provider (USD, after discounts). */
+export const billingDays = pgTable(
+  "billing_days",
+  {
+    provider: text().notNull(),
+    day: date({ mode: "string" }).notNull(),
+    amountUsd: numeric({ precision: 14, scale: 6, mode: "number" }).notNull(),
+    listAmountUsd: numeric({ precision: 14, scale: 6, mode: "number" }).notNull(),
+    fetchedAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.day] })],
+);
+
+/** Daily USD→EUR reference rate (ECB), used to convert provider charges. */
+export const fxRates = pgTable("fx_rates", {
+  day: date({ mode: "string" }).primaryKey(),
+  usdToEur: numeric({ precision: 10, scale: 6, mode: "number" }).notNull(),
+  source: text().notNull(),
+  fetchedAt: createdAt(),
 });
 
 /** Nightly encrypted pg_dump runs (local volume, optionally the admin's Drive). */

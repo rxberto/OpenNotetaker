@@ -208,7 +208,10 @@ interface RecordingSource {
 
 ## Gastos
 
-- `/usage`: gasto del mes frente al tope (`ai_settings.monthly_budget_eur`), proyección a fin de mes, coste por hora de audio, gasto diario, últimos 6 meses, por proveedor y grabaciones más caras. Todo sale de `usage_ledger` (meses en UTC).
+- `/usage`: gasto del mes frente al tope (`ai_settings.monthly_budget_eur`), proyección a fin de mes, coste por hora de audio, gasto diario, últimos 6 meses, por proveedor y grabaciones más caras (meses en UTC).
+- **Unidades reales en cada paso** (`usage_ledger`): los tokens que Anthropic factura en cada respuesta, valorados con el modelo que la sirvió de verdad (un `fallback` puede contestar con otro), y los segundos que Mistral (`usage.prompt_audio_seconds`) o ElevenLabs facturan, × su tarifa oficial.
+- **Gasto real de Claude** (opcional): con una clave de administración de Anthropic (Ajustes → Proveedores, sellada con contexto `billing:anthropic`, solo lectura), el job `system.billing` (cada 4 h, al arrancar y con «Sincronizar ahora») busca la clave de API de OpenNotetaker en la organización por sus 4 últimos caracteres y guarda en `billing_days` lo que Anthropic factura por día **solo de esa clave** (`/v1/organizations/analytics/cost`, importes tras descuentos). Para los días que cubre (`data_refreshed_at`, 4–24 h de retraso) ese dato sustituye a nuestra estimación en `/usage` y en el tope mensual (`monthSpendEur`). Mistral y ElevenLabs no ofrecen su facturación a cuentas normales (la API de Mistral es solo Enterprise).
+- **Euros:** el mismo job guarda el tipo de referencia diario del BCE (`fx_rates`); los costes nuevos y el gasto facturado se convierten con él (`USD_TO_EUR` queda como respaldo).
 - Los admins ven toda la instancia (el tope es global); el resto, solo su gasto.
 - Al llegar al tope, el pipeline marca los pasos como `quota` y el chat responde 402.
 

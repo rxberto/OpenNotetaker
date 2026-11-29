@@ -1,6 +1,6 @@
 import type { WorkerEnv } from "@opennotetaker/config";
 import { PipelineError } from "@opennotetaker/core";
-import { type AiConfig, type Db, resolveAiConfig } from "@opennotetaker/db";
+import { type AiConfig, type Db, latestUsdToEur, resolveAiConfig } from "@opennotetaker/db";
 import {
   AnthropicLlmProvider,
   ElevenLabsTranscriptionProvider,
@@ -59,6 +59,15 @@ export function createProviders(env: WorkerEnv, db: Db): Providers {
     return cached.config;
   };
 
+  // USD→EUR: the latest ECB daily rate (synced by the billing job), cached like the config.
+  let fx: { at: number; rate: number } | undefined;
+  const usdToEur = async () => {
+    if (!fx || Date.now() - fx.at > CACHE_MS) {
+      fx = { at: Date.now(), rate: await latestUsdToEur(db, env.USD_TO_EUR) };
+    }
+    return fx.rate;
+  };
+
   return {
     storage,
     config,
@@ -69,14 +78,14 @@ export function createProviders(env: WorkerEnv, db: Db): Providers {
         return new ElevenLabsTranscriptionProvider({
           apiKey,
           model: t.model,
-          usdToEurRate: env.USD_TO_EUR,
+          usdToEurRate: await usdToEur(),
         });
       }
       if (t.provider === "mistral") {
         return new MistralTranscriptionProvider({
           apiKey,
           model: t.model,
-          usdToEurRate: env.USD_TO_EUR,
+          usdToEurRate: await usdToEur(),
         });
       }
       throw new PipelineError("fatal", `Transcription provider ${t.provider} is not supported yet`);
@@ -85,7 +94,11 @@ export function createProviders(env: WorkerEnv, db: Db): Providers {
       const { llm } = await config();
       const apiKey = llm.apiKey ?? notConfigured(`${llm.provider} analysis`);
       if (llm.provider === "anthropic") {
-        return new AnthropicLlmProvider({ apiKey, model: llm.model, usdToEurRate: env.USD_TO_EUR });
+        return new AnthropicLlmProvider({
+          apiKey,
+          model: llm.model,
+          usdToEurRate: await usdToEur(),
+        });
       }
       throw new PipelineError("fatal", `Analysis provider ${llm.provider} is not supported yet`);
     },

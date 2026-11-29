@@ -5,6 +5,7 @@ import { runMigrations } from "@opennotetaker/db/migrate";
 import { PgBoss } from "pg-boss";
 import { adminUserIds } from "./backup/admins";
 import { runBackup } from "./backup/run";
+import { syncBilling } from "./billing/sync";
 import { archiveRecording } from "./drive/archive";
 import { ensureVapidKeys, notifyUsers } from "./notify";
 import type { PipelineContext } from "./pipeline/context";
@@ -87,6 +88,17 @@ if (env.BACKUP_CRON === "off") {
     { tz: env.DEFAULT_TIMEZONE, singletonKey: "backup" },
   );
 }
+// Real spend: ECB rate + billed Claude spend, every 4 h, once at start and on "sync now".
+await boss.createQueue(QUEUES.billing, {
+  retryLimit: 1,
+  retryDelay: 300,
+  expireInSeconds: 10 * 60,
+});
+await boss.work(QUEUES.billing, async () => {
+  await syncBilling(ctx);
+});
+await boss.schedule(QUEUES.billing, "23 */4 * * *", {}, { singletonKey: "billing" });
+await boss.send(QUEUES.billing, {}, { singletonKey: "billing:start" });
 await boss.work<PipelineJob>(QUEUES.failed, async ([job]) => {
   if (job) await markExhausted(ctx, job.data.recordingId);
 });

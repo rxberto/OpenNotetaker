@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, AudioLines, BadgeCheck, Calculator, Coins } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -161,6 +161,55 @@ export default async function UsagePage() {
           )}
         </section>
       </div>
+      {u.source && (
+        <section className="space-y-3 ont-card rounded-2xl p-5">
+          <h2 className="text-sm font-medium">{t("source.title")}</h2>
+          <ul className="space-y-2.5 text-sm">
+            <li className="flex gap-2.5">
+              {u.source.anthropicBilledUntil ? (
+                <BadgeCheck className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <Calculator className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              )}
+              <span>
+                {u.source.anthropicBilledUntil
+                  ? t("source.claudeBilled", {
+                      date: new Date(u.source.anthropicBilledUntil).toLocaleDateString(lc, {
+                        day: "numeric",
+                        month: "short",
+                        timeZone: "UTC",
+                      }),
+                    })
+                  : u.source.anthropicConnected
+                    ? t("source.claudeWaiting")
+                    : t("source.claudeEstimate")}{" "}
+                {!u.source.anthropicConnected && (
+                  <Link href="/settings/providers" className="underline underline-offset-2">
+                    {t("source.connect")}
+                  </Link>
+                )}
+              </span>
+            </li>
+            <li className="flex gap-2.5">
+              <AudioLines className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              <span>{t("source.stt")}</span>
+            </li>
+            <li className="flex gap-2.5">
+              <Coins className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              <span>
+                {u.source.fxDay
+                  ? t("source.fxEcb", {
+                      rate: u.source.usdToEur.toLocaleString(lc, { maximumFractionDigits: 4 }),
+                      day: u.source.fxDay,
+                    })
+                  : t("source.fxFixed", {
+                      rate: u.source.usdToEur.toLocaleString(lc, { maximumFractionDigits: 4 }),
+                    })}
+              </span>
+            </li>
+          </ul>
+        </section>
+      )}
       <p className="text-xs text-muted-foreground">{t("note")}</p>
     </div>
   );

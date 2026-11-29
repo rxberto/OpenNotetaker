@@ -24,6 +24,8 @@ Guía pensada para un VPS que **ya tiene otra aplicación** (por ejemplo, un Het
 
 **Anthropic:** pon un límite de gasto mensual para la organización o el espacio de trabajo en la consola.
 
+**Gasto real de Claude (opcional):** en la Consola de Claude → Ajustes → Claves de administración, crea una clave de administración (`sk-ant-admin…`; hace falta ser administrador de la organización) y pégala en Ajustes → Proveedores → «Gasto real». OpenNotetaker solo la usa para **leer** lo que Anthropic factura por la clave de API de OpenNotetaker (la reconoce por sus 4 últimos caracteres; el gasto de otras claves de tu organización no se mezcla). Sin ella, el gasto de Claude se calcula con los tokens que Anthropic factura en cada respuesta × su tarifa oficial.
+
 ## 2. Preparar el servidor
 
 **Opción rápida: instalador** (usa las imágenes publicadas en GHCR, sin compilar nada):

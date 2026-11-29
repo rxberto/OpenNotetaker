@@ -643,7 +643,38 @@
       "verify_no_permission": "La clave es válida pero no tiene permisos suficientes.",
       "verify_unreachable": "No se pudo contactar con el proveedor.",
       "verify_error": "El proveedor devolvió un error.",
-      "error": "Algo ha fallado. Inténtalo de nuevo."
+      "error": "Algo ha fallado. Inténtalo de nuevo.",
+      "billing_admin_key_rejected": "Anthropic no acepta esa clave. Debe ser una clave de administración (sk-ant-admin…).",
+      "billing_analytics_unavailable": "Tu organización no tiene disponible la API de gasto.",
+      "billing_unreachable": "No se pudo contactar con Anthropic. Inténtalo de nuevo.",
+      "billing_rate_limited": "Anthropic pide esperar un momento.",
+      "billing_error": "No se pudo verificar la clave."
+    },
+    "billing": {
+      "title": "Gasto real (Anthropic)",
+      "description": "Conecta una clave de administración de Anthropic y la página de Gastos mostrará lo que Anthropic te factura de verdad por la clave de OpenNotetaker, no una estimación. Solo se usa para leer el gasto; no puede generar nada.",
+      "adminKey": "Clave de administración de Anthropic",
+      "replacePlaceholder": "Pega una clave nueva para reemplazarla",
+      "connect": "Conectar",
+      "connected": "Conectado",
+      "pending": "Sincronizando…",
+      "apiKey": "Clave cuyo gasto se lee",
+      "billedUntil": "Facturado hasta",
+      "lastSync": "Última sincronización",
+      "syncNow": "Sincronizar ahora",
+      "syncQueued": "Sincronizando. Tarda unos segundos.",
+      "remove": "Desconectar",
+      "removed": "Gasto real desconectado. Volvemos a la estimación.",
+      "saved": "Clave verificada y guardada. Primera sincronización en marcha.",
+      "help": "Créala en la Consola de Claude → Ajustes → Claves de administración (hace falta ser administrador de la organización). Anthropic publica el gasto con entre 4 y 24 h de retraso: hasta entonces mostramos lo que facturan sus tokens × la tarifa oficial. Mistral y ElevenLabs no ofrecen su facturación a cuentas normales; su gasto son los segundos que ellos mismos facturan × su tarifa oficial.",
+      "errors": {
+        "admin_key_rejected": "Anthropic ha rechazado la clave de administración.",
+        "analytics_unavailable": "Tu organización no tiene disponible la API de gasto.",
+        "api_key_not_found": "No encuentro la clave de OpenNotetaker en tu organización.",
+        "rate_limited": "Anthropic pide esperar. Lo reintentamos solo.",
+        "unreachable": "No se pudo contactar con Anthropic. Lo reintentamos solo.",
+        "error": "No se pudo leer el gasto. Lo reintentamos solo."
+      }
     }
   },
   "usage": {
@@ -691,8 +722,18 @@
     },
     "untitled": "Nueva grabación",
     "empty": "Todavía no hay gasto este mes.",
-    "note": "Los proveedores cobran en dólares; aquí se muestra en euros con el cambio configurado (USD_TO_EUR). Para el importe exacto, consulta la factura de cada proveedor.",
-    "emptyRecordings": "Ninguna grabación con coste este mes."
+    "note": "Los proveedores cobran en dólares; aquí se muestra en euros con el tipo de referencia del BCE. La factura de cada proveedor es el importe definitivo.",
+    "emptyRecordings": "Ninguna grabación con coste este mes.",
+    "source": {
+      "title": "De dónde sale este gasto",
+      "claudeBilled": "Claude: facturado por Anthropic hasta el {date} (dato real). Desde entonces, tokens que Anthropic factura × su tarifa oficial, hasta que publique el dato (4–24 h).",
+      "claudeWaiting": "Claude: gasto real conectado; esperando los primeros datos de Anthropic (tarda entre 4 y 24 h). Mientras, tokens facturados × tarifa oficial.",
+      "claudeEstimate": "Claude: tokens que Anthropic factura en cada respuesta × su tarifa oficial.",
+      "connect": "Conectar el gasto real",
+      "stt": "Transcripción: segundos de audio que Mistral o ElevenLabs facturan en cada respuesta × su tarifa oficial (no ofrecen su facturación a cuentas normales).",
+      "fxEcb": "Euros: 1 $ = {rate} € (tipo de referencia del BCE del {day}). Tu banco puede aplicar un cambio ligeramente distinto.",
+      "fxFixed": "Euros: 1 $ = {rate} € (tipo fijo; el del BCE se carga en la próxima sincronización)."
+    }
   },
   "chat": {
     "subheading": "Pregunta sobre todas tus reuniones, clases y llamadas, o elige cuáles. Cada respuesta enlaza a la grabación y al minuto exacto.",

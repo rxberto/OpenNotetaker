@@ -1,5 +1,5 @@
 import "server-only";
-import { schema } from "@opennotetaker/db";
+import { latestUsdToEur, realAnthropicSpend, schema } from "@opennotetaker/db";
 import { and, desc, eq, gte, lt, sql, sum } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 
@@ -16,6 +16,14 @@ export interface UsageOverview {
   monthly: { month: string; stt: number; llm: number }[];
   byProvider: { provider: string; cost: number }[];
   topRecordings: { id: string; title: string | null; cost: number; durationS: number | null }[];
+  /** Where the figures come from (instance view only; null for a user's own view). */
+  source: {
+    /** Anthropic: billed figure connected and covering part of this month. */
+    anthropicBilledUntil: string | null;
+    anthropicConnected: boolean;
+    usdToEur: number;
+    fxDay: string | null;
+  } | null;
 }
 
 const startOfMonthUtc = (d: Date, offset = 0) =>
@@ -99,7 +107,25 @@ export async function getUsageOverview(
     ],
   );
 
-  const spentThisMonth = Number(current[0]?.total ?? 0);
+  // Admin view: replace our Claude estimate with Anthropic's billed figure where it exists.
+  // Same default as the worker's USD_TO_EUR (env.ts); the ECB rate replaces it once synced.
+  const envRate = Number(process.env.USD_TO_EUR);
+  const fallbackRate = Number.isFinite(envRate) && envRate > 0 ? envRate : 0.9;
+  const [realNow, realPrev, usdToEur, fx, billing] =
+    scope === "instance"
+      ? await Promise.all([
+          realAnthropicSpend(db, thisMonth, now, fallbackRate),
+          realAnthropicSpend(db, lastMonth, thisMonth, fallbackRate),
+          latestUsdToEur(db, fallbackRate),
+          db.query.fxRates.findFirst({ orderBy: desc(schema.fxRates.day) }),
+          db.query.billingSources.findFirst({
+            where: eq(schema.billingSources.provider, "anthropic"),
+          }),
+        ])
+      : [null, null, fallbackRate, null, null];
+  const adjust = (ledger: number, real: typeof realNow) =>
+    real ? ledger - real.replacedEstimateEur + real.billedEur : ledger;
+  const spentThisMonth = adjust(Number(current[0]?.total ?? 0), realNow);
   const audioHoursThisMonth = Number(current[0]?.audioS ?? 0) / 3600;
 
   const dayMap = new Map<number, { stt: number; llm: number }>();
@@ -126,7 +152,7 @@ export async function getUsageOverview(
   return {
     monthLabelDays: daysInMonth,
     spentThisMonth,
-    spentLastMonth: Number(previous[0]?.total ?? 0),
+    spentLastMonth: adjust(Number(previous[0]?.total ?? 0), realPrev),
     projectedThisMonth:
       dayOfMonth > 0 ? (spentThisMonth / dayOfMonth) * daysInMonth : spentThisMonth,
     budget: scope === "instance" ? (settings?.monthlyBudgetEur ?? null) : null,
@@ -137,10 +163,24 @@ export async function getUsageOverview(
     monthly: months,
     // Zero-cost rows (e.g. the offline sample providers) add nothing to a spend view.
     byProvider: providers
-      .map((p) => ({ provider: p.provider, cost: Number(p.cost ?? 0) }))
-      .filter((p) => p.cost > 0),
+      .map((p) => ({
+        provider: p.provider,
+        cost:
+          p.provider === "anthropic" ? adjust(Number(p.cost ?? 0), realNow) : Number(p.cost ?? 0),
+      }))
+      .filter((p) => p.cost > 0)
+      .sort((a, b) => b.cost - a.cost),
     topRecordings: top
       .map((t) => ({ id: t.id, title: t.title, durationS: t.durationS, cost: Number(t.cost ?? 0) }))
       .filter((t) => t.cost > 0),
+    source:
+      scope === "instance"
+        ? {
+            anthropicConnected: !!billing,
+            anthropicBilledUntil: realNow?.coveredUntil?.toISOString() ?? null,
+            usdToEur,
+            fxDay: fx?.day ?? null,
+          }
+        : null,
   };
 }

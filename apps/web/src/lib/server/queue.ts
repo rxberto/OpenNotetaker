@@ -8,6 +8,7 @@ export const ADMIN_ALERT_QUEUE = "system.admin_alert";
 export const POLL_QUEUE = "sources.poll";
 export const ARCHIVE_QUEUE = "drive.archive";
 export const BACKUP_QUEUE = "system.backup";
+export const BILLING_QUEUE = "system.billing";
 
 let boss: Promise<PgBoss> | undefined;
 
@@ -62,4 +63,10 @@ export async function sendArchive(recordingIds: string[]) {
 export async function sendBackup() {
   const b = await getBoss();
   await b.send(BACKUP_QUEUE, {}, { singletonKey: "backup:manual" });
+}
+
+/** "Sync now" for the real spend (ECB rate + billed Claude spend). One pending job at most. */
+export async function sendBillingSync() {
+  const b = await getBoss();
+  await b.send(BILLING_QUEUE, {}, { singletonKey: "billing:manual" });
 }

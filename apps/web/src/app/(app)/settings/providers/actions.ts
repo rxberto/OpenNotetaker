@@ -1,14 +1,20 @@
 "use server";
 
 import { loadBaseEnv } from "@opennotetaker/config";
-import { deleteProviderKey, saveProviderKey, schema } from "@opennotetaker/db";
-import { verifyProviderKey } from "@opennotetaker/providers";
+import {
+  deleteBillingKey,
+  deleteProviderKey,
+  saveBillingKey,
+  saveProviderKey,
+  schema,
+} from "@opennotetaker/db";
+import { adminClient, billingErrorReason, verifyProviderKey } from "@opennotetaker/providers";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { AdminError, adminUserIds, requireAdmin } from "@/lib/server/admin";
-import { sendAdminAlert } from "@/lib/server/queue";
+import { sendAdminAlert, sendBillingSync } from "@/lib/server/queue";
 import { RateLimiter } from "@/lib/server/tokens";
 import { MODELS } from "./models";
 
@@ -165,4 +171,64 @@ export async function removeKey(provider: string): Promise<Result> {
 export async function reauthenticate() {
   const { signIn } = await import("@/auth");
   await signIn("google", { redirectTo: "/settings/providers" }, { prompt: "login" });
+}
+
+/**
+ * Anthropic Admin API key, used ONLY to read the real billed spend (Usage and Cost Analytics).
+ * Verified before saving; sealed like the other keys; never shown again.
+ */
+const AdminKey = z
+  .string()
+  .trim()
+  .regex(/^sk-ant-admin[\x21-\x7e]{10,280}$/);
+
+export async function saveBillingKeyAction(
+  adminKey: string,
+): Promise<Result & { reason?: string }> {
+  try {
+    const { userId } = await requireAdmin({ stepUp: true });
+    assertChangeAllowed(userId);
+    const key = AdminKey.parse(adminKey);
+    try {
+      await adminClient(key).beta.organization.retrieve();
+    } catch (err) {
+      return { ok: false, error: "verify", reason: billingErrorReason(err) };
+    }
+    await saveBillingKey(getDb(), "anthropic", key, loadBaseEnv().APP_ENCRYPTION_KEY, userId);
+    await sendBillingSync();
+    await alertAdmins(
+      "Se ha conectado una clave de administración de Anthropic (solo lectura del gasto). Si no has sido tú, revisa Ajustes ya.",
+    );
+    revalidatePath("/settings/providers");
+    return { ok: true };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function removeBillingKeyAction(): Promise<Result> {
+  try {
+    const { userId } = await requireAdmin({ stepUp: true });
+    assertChangeAllowed(userId);
+    await deleteBillingKey(getDb(), "anthropic", userId);
+    revalidatePath("/settings/providers");
+    revalidatePath("/usage");
+    return { ok: true };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+let syncLimiter: RateLimiter | undefined;
+
+export async function syncBillingNowAction(): Promise<Result> {
+  try {
+    const { userId } = await requireAdmin();
+    syncLimiter ??= new RateLimiter(5, 10 * 60_000);
+    if (!syncLimiter.allow(userId)) return { ok: false, error: "rate_limited" };
+    await sendBillingSync();
+    return { ok: true };
+  } catch (err) {
+    return fail(err);
+  }
 }

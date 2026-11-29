@@ -7,6 +7,7 @@ import {
   secretHint,
 } from "@opennotetaker/core";
 import { eq, gte, sum } from "drizzle-orm";
+import { BILLING_PROVIDERS, billingContext, realAnthropicSpend } from "./billing";
 import type { Db } from "./client";
 import { resealIntegrations } from "./integrations";
 import * as schema from "./schema";
@@ -143,6 +144,19 @@ export async function rotateMasterKey(db: Db, oldKey: string, newKey: string) {
         .where(eq(schema.appSecrets.key, secret.key));
     }
     const integrations = await resealIntegrations(tx, oldKey, newKey);
+    for (const provider of BILLING_PROVIDERS) {
+      const source = await tx.query.billingSources.findFirst({
+        where: eq(schema.billingSources.provider, provider),
+      });
+      if (!source) continue;
+      const ctx = billingContext(provider);
+      await tx
+        .update(schema.billingSources)
+        .set({
+          sealedAdminKey: sealSecret(openSecret(source.sealedAdminKey, oldKey, ctx), newKey, ctx),
+        })
+        .where(eq(schema.billingSources.provider, provider));
+    }
     for (const row of rows) {
       const ctx = credentialContext(row.provider);
       const plain = openSecret(row.sealedKey, oldKey, ctx);
@@ -159,14 +173,19 @@ export async function rotateMasterKey(db: Db, oldKey: string, newKey: string) {
   return rows.length;
 }
 
-/** EUR spent across the instance since the start of the current UTC month. */
-export async function monthSpendEur(db: Db, now = new Date()): Promise<number> {
+/**
+ * EUR spent across the instance since the start of the current UTC month. When the real
+ * Anthropic billing is connected, its billed figure replaces our estimate for the days it covers.
+ */
+export async function monthSpendEur(db: Db, now = new Date(), fallbackRate = 0.9): Promise<number> {
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const [row] = await db
     .select({ total: sum(schema.usageLedger.costEur) })
     .from(schema.usageLedger)
     .where(gte(schema.usageLedger.createdAt, monthStart));
-  return Number(row?.total ?? 0);
+  const ledger = Number(row?.total ?? 0);
+  const real = await realAnthropicSpend(db, monthStart, now, fallbackRate);
+  return real ? ledger - real.replacedEstimateEur + real.billedEur : ledger;
 }
 
 /** null when within budget (or no cap); otherwise how much was spent of which cap. */

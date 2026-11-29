@@ -16,6 +16,8 @@ export const QUEUES = {
   archive: "drive.archive",
   /** Nightly encrypted database backup (scheduled + "Back up now"). */
   backup: "system.backup",
+  /** Real spend: ECB USD→EUR rate + billed Claude spend (Admin API key); scheduled + "sync now". */
+  billing: "system.billing",
   /** Security alerts to admins (provider/key changes). */
   adminAlert: "system.admin_alert",
 } as const;
