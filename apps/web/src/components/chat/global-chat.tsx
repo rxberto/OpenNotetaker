@@ -118,7 +118,7 @@ export function GlobalChat({
   return (
     // Desktop: the header shares the top bar's row (sidebar toggle on the left). Mobile: below the
     // floating round buttons.
-    <div className="-mt-[calc(env(safe-area-inset-top)+68px)] flex h-dvh flex-col pt-[calc(env(safe-area-inset-top)+10px)] md:-mt-14 md:pt-0">
+    <div className="-mt-[calc(env(safe-area-inset-top)+68px)] flex h-[calc(100dvh+var(--ios-gap,0px))] flex-col pt-[calc(env(safe-area-inset-top)+10px)] md:-mt-14 md:pt-0">
       <header className="pointer-events-none relative z-40 flex h-11 shrink-0 items-center gap-2 px-16 md:h-14 md:px-4 [&>*]:pointer-events-auto">
         {/* The header covers the top bar's row on desktop, so it carries its own sidebar toggle. */}
         <SidebarTrigger className="-ml-1 hidden text-muted-foreground md:inline-flex" />

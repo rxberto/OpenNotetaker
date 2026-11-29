@@ -44,7 +44,7 @@ export default async function HomePage() {
       {/* Mobile: anchored to the bottom like a chat input, above the home indicator. */}
       <div
         id="upload"
-        className="scroll-mt-24 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:bg-linear-to-t max-md:from-background max-md:from-40% max-md:to-transparent max-md:px-3 max-md:pt-6 max-md:pb-[max(12px,env(safe-area-inset-bottom))] md:order-none"
+        className="scroll-mt-24 max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(0px-var(--ios-gap,0px))] max-md:z-20 max-md:bg-linear-to-t max-md:from-background max-md:from-40% max-md:to-transparent max-md:px-3 max-md:pt-6 max-md:pb-[max(12px,env(safe-area-inset-bottom))] md:order-none"
       >
         <UploadComposer maxMb={env.MAX_UPLOAD_MB} />
       </div>

@@ -20,6 +20,10 @@ export function TopBar() {
       <header className="hidden h-14 shrink-0 items-center gap-2 px-4 md:flex">
         <SidebarTrigger className="-ml-1 text-muted-foreground" />
       </header>
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(env(safe-area-inset-top)+60px)] bg-linear-to-b from-background from-45% to-transparent md:hidden"
+      />
       <div className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+10px)] md:hidden">
         <button type="button" onClick={toggleSidebar} aria-label={t("menu")} className={round}>
           <svg

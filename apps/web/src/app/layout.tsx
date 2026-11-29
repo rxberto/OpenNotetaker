@@ -3,6 +3,7 @@ import { Geist } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ServiceWorker } from "@/components/pwa/service-worker";
+import { ViewportFix } from "@/components/pwa/viewport-fix";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -32,10 +33,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = await getLocale();
   return (
     <html lang={locale} className={cn("font-sans", geist.variable)}>
-      <body className="min-h-dvh antialiased">
+      <body className="min-h-[calc(100dvh+var(--ios-gap,0px))] antialiased">
         <NextIntlClientProvider>
           <TooltipProvider>{children}</TooltipProvider>
           <ServiceWorker />
+          <ViewportFix />
         </NextIntlClientProvider>
       </body>
     </html>

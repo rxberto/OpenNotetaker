@@ -106,7 +106,7 @@ export default async function RecordingPage({
         </header>
 
         {recording.durationS ? (
-          <div className="z-20 border-b bg-background/85 backdrop-blur max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:border-t max-md:border-b-0 max-md:px-3 max-md:pt-2 max-md:pb-[max(8px,env(safe-area-inset-bottom))] md:sticky md:top-0 md:-mx-8 md:px-8 md:py-2">
+          <div className="z-20 border-b bg-background/85 backdrop-blur max-md:fixed max-md:mb-0 max-md:inset-x-0 max-md:bottom-[calc(0px-var(--ios-gap,0px))] max-md:border-t max-md:border-b-0 max-md:px-3 max-md:pt-2 max-md:pb-[max(8px,env(safe-area-inset-bottom))] md:sticky md:top-0 md:-mx-8 md:px-8 md:py-2">
             <AudioPlayer durationS={recording.durationS} seed={recording.id} />
           </div>
         ) : null}
