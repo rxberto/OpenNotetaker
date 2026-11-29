@@ -74,7 +74,7 @@ export function RecordingMenu({ id, title }: { id: string; title: string }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<Button variant="ghost" size="icon" aria-label="Más acciones" />}
+          render={<Button variant="ghost" size="icon" aria-label={t("moreActions")} />}
         >
           <MoreHorizontal />
         </DropdownMenuTrigger>

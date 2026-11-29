@@ -6,10 +6,10 @@ import type { StoredAnalysis } from "@opennotetaker/prompts";
 import { DriveError } from "@opennotetaker/providers";
 import {
   buildPdfData,
-  PDF_LABELS_ES,
   type ReportSource,
   recordingMarkdown,
   renderRecordingPdf,
+  reportLabels,
   slugify,
 } from "@opennotetaker/report";
 import { and, asc, desc, eq } from "drizzle-orm";
@@ -95,7 +95,7 @@ export async function archiveRecording(ctx: PipelineContext, recordingId: string
   const { rec, source } = loaded;
   const settings = await db.query.userSettings.findFirst({
     where: eq(schema.userSettings.userId, rec.userId),
-    columns: { archiveToDrive: true },
+    columns: { archiveToDrive: true, locale: true },
   });
   if (!settings?.archiveToDrive) return;
 
@@ -136,7 +136,8 @@ export async function archiveRecording(ctx: PipelineContext, recordingId: string
       results.push(r.action);
     }
 
-    const markdown = Buffer.from(recordingMarkdown(source, { timeZone: tz }), "utf8");
+    const locale = settings.locale;
+    const markdown = Buffer.from(recordingMarkdown(source, { timeZone: tz, locale }), "utf8");
     const mdResult = await drive.upsertFile({
       name: `${base}.md`,
       key: `rec:${rec.id}:md`,
@@ -150,13 +151,15 @@ export async function archiveRecording(ctx: PipelineContext, recordingId: string
 
     // The PDF embeds its generation date, so its hash is taken from the inputs instead:
     // a retry with the same data skips the upload.
-    const pdfData = buildPdfData(source, { timeZone: tz });
-    const pdfKey = sha256(JSON.stringify({ ...pdfData, generatedAt: "", v: ARCHIVE_VERSION }));
+    const pdfData = buildPdfData(source, { timeZone: tz, locale });
+    const pdfKey = sha256(
+      JSON.stringify({ ...pdfData, generatedAt: "", locale, v: ARCHIVE_VERSION }),
+    );
     const existingPdf = await drive.findByKey(`rec:${rec.id}:pdf`, folder);
     if (existingPdf?.appProperties?.ontSha === pdfKey) {
       results.push("unchanged");
     } else {
-      const pdf = await renderRecordingPdf(pdfData, PDF_LABELS_ES);
+      const pdf = await renderRecordingPdf(pdfData, reportLabels(locale).pdf);
       const r = await drive.upsertFile({
         name: `${base}.pdf`,
         key: `rec:${rec.id}:pdf`,

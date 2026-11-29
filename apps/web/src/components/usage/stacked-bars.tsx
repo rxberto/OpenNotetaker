@@ -2,8 +2,9 @@
 
 import { useId, useState } from "react";
 import { formatEur } from "@/lib/format";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
-const format = (v: number) => (v === 0 ? "0 €" : formatEur(v));
+const formatWith = (lc: string) => (v: number) => (v === 0 ? "0 €" : formatEur(v, lc));
 
 export interface StackedDatum {
   key: string;
@@ -50,6 +51,7 @@ export function StackedBars({
   /** Narrow cards: a smaller canvas so labels keep a readable size. */
   compact?: boolean;
 }) {
+  const format = formatWith(useIntlLocale());
   const id = useId();
   const [hover, setHover] = useState<number | null>(null);
   const W = compact ? 380 : 640;

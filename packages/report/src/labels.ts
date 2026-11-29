@@ -1,4 +1,4 @@
-/** Spanish labels of the exported report (PDF and Markdown). Shared by the web and the worker. */
+/** Labels of the exported report (PDF and Markdown). Shared by the web and the worker. */
 import type { PdfLabels } from "./pdf/recording-pdf";
 
 export const PDF_LABELS_ES: PdfLabels = {
@@ -53,3 +53,62 @@ export const MEETING_TYPE_ES: Record<string, string> = {
   note: "Nota",
   other: "Grabación",
 };
+
+export const PDF_LABELS_EN: PdfLabels = {
+  generatedWith: "Generated with OpenNotetaker",
+  tldr: "In 30 seconds",
+  keyPoints: "Key points",
+  decisions: "Decisions",
+  tasks: "Tasks",
+  deadlines: "Deadlines",
+  commitments: "Commitments",
+  openQuestions: "Open questions",
+  forYou: "For you",
+  talkTime: "Talk time",
+  topics: "Topics",
+  transcript: "Transcript",
+  noDate: "No date",
+  unassigned: "Unassigned",
+  done: "Done",
+  dynamics: "How it was said",
+  dynamicsPace: "Pace",
+  dynamicsResponse: "Responds in",
+  dynamicsInterruptions: "Interrupts / gets interrupted",
+  dynamicsMonologue: "Longest turn",
+  dynamicsQuestions: "Questions",
+  dynamicsFillers: "Filler words",
+  dynamicsNote: "Objective metrics from timing and text; they don't interpret emotions.",
+  executive: "Executive brief",
+  outcomes: "Outcomes",
+  risks: "Risks",
+  recommendation: "Recommendation",
+  badgeEssential: "The essentials",
+  badgeAgreed: "Agreed",
+  badgeNextSteps: "Next steps",
+  badgeWatch: "Watch out",
+  badgeAnalytics: "Analytics",
+  fmtDraft: "Ready-made draft",
+  fmtChecklist: "Checklist",
+  fmtKeyValues: "Key facts",
+  fmtScorecard: "Scorecard",
+  fmtQuotes: "Quotes",
+  fmtQa: "Questions",
+  fmtTimeline: "Timeline",
+  fmtBullets: "Notes",
+};
+
+export const MEETING_TYPE_EN: Record<string, string> = {
+  meeting: "Meeting",
+  call: "Call",
+  interview: "Interview",
+  class: "Class",
+  consultation: "Consultation",
+  note: "Note",
+  other: "Recording",
+};
+
+/** Report labels for a UI locale ("es" | "en"); anything else falls back to Spanish. */
+export const reportLabels = (locale: string | null | undefined) =>
+  locale === "en"
+    ? { pdf: PDF_LABELS_EN, meetingTypes: MEETING_TYPE_EN, intl: "en-US", untitled: "Recording" }
+    : { pdf: PDF_LABELS_ES, meetingTypes: MEETING_TYPE_ES, intl: "es-ES", untitled: "Grabación" };

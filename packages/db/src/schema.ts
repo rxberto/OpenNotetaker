@@ -59,6 +59,8 @@ export const userSettings = pgTable("user_settings", {
   contextProfile: text().notNull().default(""),
   glossary: text().array().notNull().default(sql`'{}'::text[]`),
   analysisLanguage: text().notNull().default("es"),
+  /** UI language: "es" | "en"; null = follow the browser. */
+  locale: text(),
   /** student | executive | sales | calls | professional | creator | personal | other */
   persona: text(),
   /** What they mainly record (classes, client meetings, phone calls…), free tags. */

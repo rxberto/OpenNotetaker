@@ -11,6 +11,10 @@ describe("push notifications", () => {
       tag: "r1",
     });
     expect(buildPayload({ id: "r1", title: null }, "failed").title).toBe("No se pudo procesar");
+    expect(buildPayload({ id: "r1", title: null, source: "plaud" }, "done", "en")).toMatchObject({
+      title: "Plaud recording ready",
+      body: "Your recording is transcribed and analyzed.",
+    });
   });
 
   it("can generate VAPID keys with the installed web-push", () => {

@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { buildIcs, type CalendarItem, googleCalendarUrl } from "@/lib/calendar";
 import { formatIsoDate } from "@/lib/format";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 import { useGoogleCalendar } from "./google-calendar-context";
 
 /**
@@ -36,6 +37,7 @@ import { useGoogleCalendar } from "./google-calendar-context";
 export function AddToCalendar({ item }: { item: Omit<CalendarItem, "url"> & { path: string } }) {
   const t = useTranslations("calendar");
   const google = useGoogleCalendar();
+  const lc = useIntlLocale();
   const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
   const added = item.uid in google.links;
@@ -140,7 +142,7 @@ export function AddToCalendar({ item }: { item: Omit<CalendarItem, "url"> & { pa
               <div>
                 <dt className="text-xs text-muted-foreground">{t("confirm.date")}</dt>
                 <dd>
-                  {formatIsoDate(item.date)} · {t("confirm.allDay")}
+                  {formatIsoDate(item.date, lc)} · {t("confirm.allDay")}
                 </dd>
               </div>
               <div>

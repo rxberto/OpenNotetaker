@@ -547,5 +547,42 @@ const wrongKey = (() => {
 })();
 assert(wrongKey.includes("different key"), "a backup can't be opened with another key");
 
+// English UI: browser language before sign-in, then a saved per-user preference.
+const loginEn = await (
+  await fetch(`${BASE}/login`, { headers: { "accept-language": "en-US,en;q=0.9" } })
+).text();
+const loginEs = await (
+  await fetch(`${BASE}/login`, { headers: { "accept-language": "es-ES,es;q=0.9" } })
+).text();
+assert(
+  loginEn.includes("Sign in to OpenNotetaker") &&
+    loginEn.includes('lang="en"') &&
+    loginEs.includes('lang="es"'),
+  "login follows the browser language (en / es)",
+);
+const setEn = await callAction("setLocaleAction", ["en"], "/settings");
+assert(setEn.ok, `language switched to English (HTTP ${setEn.status})`);
+assert(
+  sql(`select locale from user_settings where user_id = '${userId}'`) === "en",
+  "UI language saved per user",
+);
+const tasksEn = await (
+  await fetch(`${BASE}/tasks`, { headers: { cookie, "accept-language": "es" } })
+).text();
+assert(
+  tasksEn.includes("Tasks and deadlines") && tasksEn.includes('lang="en"'),
+  "saved English wins over the browser",
+);
+const pdfEn = await fetch(`${BASE}/api/recordings/${recordingId}/pdf`, { headers: { cookie } });
+assert(
+  pdfEn.ok && pdfEn.headers.get("content-type") === "application/pdf",
+  "PDF renders in English too",
+);
+await callAction("setLocaleAction", ["auto"], "/settings");
+assert(
+  sql(`select coalesce(locale, 'auto') from user_settings where user_id = '${userId}'`) === "auto",
+  "back to automatic language",
+);
+
 sql(`delete from users where id = '${userId}'`);
 console.log("e2e smoke passed");

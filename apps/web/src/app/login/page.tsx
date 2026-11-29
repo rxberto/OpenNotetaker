@@ -1,7 +1,9 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { auth, signIn } from "@/auth";
 import { BrandMark } from "@/components/brand-mark";
+import { LanguagePicker } from "@/components/language-picker";
 import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +39,7 @@ export default async function LoginPage({
   if (await auth()) redirect("/");
   const { error } = await searchParams;
   const t = await getTranslations();
+  const savedLocale = (await cookies()).get("ont_locale")?.value;
 
   return (
     <main className="flex min-h-dvh items-center justify-center px-4">
@@ -71,6 +74,11 @@ export default async function LoginPage({
         </form>
 
         <p className="text-center text-xs text-muted-foreground">{t("login.footer")}</p>
+        <LanguagePicker
+          className="justify-center"
+          label={t("login.language")}
+          value={savedLocale === "en" || savedLocale === "es" ? savedLocale : "auto"}
+        />
       </div>
     </main>
   );

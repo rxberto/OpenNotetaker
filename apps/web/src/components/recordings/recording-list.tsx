@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { plainText } from "@/lib/emphasis";
 import { formatDateTime, formatDuration } from "@/lib/format";
 import type { RecordingSummary } from "@/lib/server/recordings";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 import { StatusBadge } from "./status-badge";
 
 export function RecordingList({
@@ -14,6 +15,7 @@ export function RecordingList({
   timeZone: string;
 }) {
   const t = useTranslations();
+  const lc = useIntlLocale();
   return (
     <ul className="grid gap-3">
       {recordings.map((r) => (
@@ -27,7 +29,7 @@ export function RecordingList({
                 <p className="truncate font-medium">{r.title ?? t("recording.untitled")}</p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                   {r.meetingType && <span>{t(`meetingType.${r.meetingType}`)}</span>}
-                  <span>{formatDateTime(r.recordedAt, timeZone)}</span>
+                  <span>{formatDateTime(r.recordedAt, timeZone, lc)}</span>
                   <span className="inline-flex items-center gap-1">
                     <Clock3 className="size-3" aria-hidden />
                     {formatDuration(r.durationS)}

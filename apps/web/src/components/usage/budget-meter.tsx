@@ -1,6 +1,7 @@
 import { AlertTriangle, CircleCheck, OctagonAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { formatEur } from "@/lib/format";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 
 /** Hero figure + meter: how much of the monthly cap is used (severity by color AND icon/label). */
 export function BudgetMeter({
@@ -13,6 +14,7 @@ export function BudgetMeter({
   projected: number;
 }) {
   const t = useTranslations("usage.budget");
+  const lc = useIntlLocale();
   const share = budget && budget > 0 ? spent / budget : null;
   const level =
     share == null ? "none" : share >= 1 ? "critical" : share >= 0.8 ? "warning" : "good";
@@ -29,9 +31,11 @@ export function BudgetMeter({
     <section className="rounded-2xl border bg-card p-5 sm:p-6">
       <p className="text-sm text-muted-foreground">{t("spentThisMonth")}</p>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="text-5xl font-semibold tracking-tight">{formatEur(spent)}</span>
+        <span className="text-5xl font-semibold tracking-tight">{formatEur(spent, lc)}</span>
         {budget != null && (
-          <span className="text-muted-foreground">{t("of", { budget: formatEur(budget) })}</span>
+          <span className="text-muted-foreground">
+            {t("of", { budget: formatEur(budget, lc) })}
+          </span>
         )}
       </p>
       {share != null && (
@@ -60,7 +64,7 @@ export function BudgetMeter({
         </>
       )}
       <p className="mt-3 text-sm text-muted-foreground">
-        {share == null ? t("noBudget") : null} {t("projected", { value: formatEur(projected) })}
+        {share == null ? t("noBudget") : null} {t("projected", { value: formatEur(projected, lc) })}
       </p>
     </section>
   );

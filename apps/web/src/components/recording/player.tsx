@@ -149,7 +149,7 @@ export function AudioPlayer({ durationS, seed }: { durationS: number; seed: stri
       <div
         role="slider"
         tabIndex={0}
-        aria-label="Posición"
+        aria-label={t("position")}
         aria-valuemin={0}
         aria-valuemax={Math.round(durationS)}
         aria-valuenow={Math.round(currentTime)}

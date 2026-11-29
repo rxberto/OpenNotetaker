@@ -2,7 +2,7 @@ import { conversationDynamics } from "@opennotetaker/audio";
 import { loadWebEnv } from "@opennotetaker/config";
 import { Clock3, Euro, Users } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { AnalyticsView } from "@/components/recording/analytics-view";
 import { Infographic } from "@/components/recording/infographic";
 import { InsightsView } from "@/components/recording/insights-view";
@@ -17,6 +17,7 @@ import { TranscriptView } from "@/components/recording/transcript-view";
 import { AutoRefresh } from "@/components/recordings/auto-refresh";
 import { StatusBadge } from "@/components/recordings/status-badge";
 import { formatDateTime, formatDuration, formatEur } from "@/lib/format";
+import { getIntlLocale } from "@/lib/server/locale";
 import { ACTIVE_STATUSES, getRecordingChat, getRecordingDetail } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
 
@@ -44,10 +45,11 @@ export default async function RecordingPage({
   const t = await getTranslations();
   const { recording, analysis, analysisOutdated, segments, stats, actionItems, costEur } = detail;
   const tz = loadWebEnv().DEFAULT_TIMEZONE;
+  const lc = await getIntlLocale();
   const processing = ACTIVE_STATUSES.includes(recording.status);
   const title = recording.title ?? analysis?.title ?? t("recording.untitled");
   const speakers = Object.fromEntries(
-    buildSpeakers([...new Set(segments.map((s) => s.speaker))], analysis),
+    buildSpeakers([...new Set(segments.map((s) => s.speaker))], analysis, await getLocale()),
   );
   // Older analyses predate dynamics: compute them on the fly (pure and cheap).
   const dynamics =
@@ -56,7 +58,7 @@ export default async function RecordingPage({
       ? conversationDynamics(segments, recording.language ?? analysis?.language ?? "es")
       : null);
   const people = new Set(Object.values(speakers).map((s) => s.name)).size;
-  const dateLabel = formatDateTime(recording.recordedAt, tz);
+  const dateLabel = formatDateTime(recording.recordedAt, tz, lc);
   const typeLabel = t(`meetingType.${analysis?.meeting_type ?? "other"}`);
 
   return (
@@ -87,7 +89,8 @@ export default async function RecordingPage({
               )}
               {costEur > 0 && (
                 <span className="inline-flex items-center gap-1">
-                  <Euro className="size-3" /> {t("recording.cost", { value: formatEur(costEur) })}
+                  <Euro className="size-3" />{" "}
+                  {t("recording.cost", { value: formatEur(costEur, lc) })}
                 </span>
               )}
               {recording.status !== "done" && <StatusBadge status={recording.status} />}

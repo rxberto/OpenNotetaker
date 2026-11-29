@@ -1,5 +1,5 @@
 import type { StoredAnalysis as AnalysisV1 } from "@opennotetaker/prompts";
-import { speakerDirectory } from "@opennotetaker/report";
+import { speakerDirectory, speakerWord } from "@opennotetaker/report";
 
 const COLORS = [
   { dot: "bg-sky-500", bar: "bg-sky-500", text: "text-sky-700 dark:text-sky-300" },
@@ -22,9 +22,15 @@ export type SpeakerInfo = {
 export function buildSpeakers(
   labels: string[],
   analysis: AnalysisV1 | null,
+  locale?: string,
 ): Map<string, SpeakerInfo> {
   const out = new Map<string, SpeakerInfo>();
-  for (const [label, info] of speakerDirectory(labels, analysis, COLORS.length)) {
+  for (const [label, info] of speakerDirectory(
+    labels,
+    analysis,
+    COLORS.length,
+    speakerWord(locale),
+  )) {
     out.set(label, { label, ...info, color: COLORS[info.colorIndex] ?? COLORS[0] });
   }
   return out;

@@ -1,0 +1,786 @@
+{
+  "app": {
+    "name": "OpenNotetaker",
+    "tagline": "Your meetings, transcribed and summarized on your own server.",
+    "description": "AI meeting notes on your own server"
+  },
+  "login": {
+    "title": "Sign in to OpenNotetaker",
+    "google": "Continue with Google",
+    "notAllowed": "This account doesn't have access. Ask for your email to be added to ALLOWED_EMAILS.",
+    "error": "Couldn't sign you in. Please try again.",
+    "footer": "Self-hosted and open source. Your data stays on your server.",
+    "language": "Language"
+  },
+  "nav": {
+    "newRecording": "New recording",
+    "recordings": "Recordings",
+    "tasks": "Tasks and deadlines",
+    "chat": "Chat",
+    "search": "Search",
+    "recent": "Recent",
+    "noRecent": "No recordings yet.",
+    "settings": "Settings",
+    "signOut": "Sign out",
+    "soon": "Soon",
+    "untitled": "New recording",
+    "menu": "Menu",
+    "seeAll": "See all",
+    "usage": "Costs"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}"
+    },
+    "greetingNoName": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "subtitle": "Upload a recording and get it back transcribed, summarized and with its tasks.",
+    "composer": "Upload an audio file or drop it here…",
+    "soon": "Soon",
+    "suggestions": {
+      "upload": {
+        "title": "Upload your first recording",
+        "description": "From the web or with the iOS Shortcut"
+      },
+      "plaud": {
+        "title": "Connect your Plaud",
+        "description": "Import your recordings automatically"
+      },
+      "ask": {
+        "title": "Ask your meetings",
+        "description": "Answers that cite the exact minute"
+      },
+      "deadlines": {
+        "title": "Never miss a deadline",
+        "description": "Tasks and dates pulled from every meeting"
+      }
+    },
+    "recent": "Your recordings",
+    "seeAll": "See all"
+  },
+  "upload": {
+    "composer": "Upload an audio file or drop it here…",
+    "composerHint": "MP3, M4A, WAV, OGG, WebM… up to {maxMb} MB",
+    "choose": "Choose file",
+    "dropTitle": "Drop the audio to upload it",
+    "uploading": "Uploading {name}…",
+    "done": "Recording uploaded. Transcribing it now.",
+    "duplicate": "You've already uploaded this audio. Taking you to that recording.",
+    "errors": {
+      "too_large": "The file exceeds the maximum size.",
+      "unsupported": "That file doesn't look like a supported audio format.",
+      "no_file": "No file was received.",
+      "generic": "Couldn't upload the file. Please try again."
+    },
+    "notifyMe": "Notify me",
+    "notifyPrompt": "Want me to let you know when it's ready?"
+  },
+  "status": {
+    "discovered": "Queued",
+    "downloading": "Downloading",
+    "stored": "Queued",
+    "transcribing": "Transcribing",
+    "transcribed": "Analyzing",
+    "analyzing": "Analyzing",
+    "done": "Ready",
+    "failed": "Error",
+    "quota_blocked": "Out of quota"
+  },
+  "meetingType": {
+    "meeting": "Meeting",
+    "call": "Call",
+    "interview": "Interview",
+    "class": "Class",
+    "consultation": "Consultation",
+    "note": "Note",
+    "other": "Recording"
+  },
+  "recording": {
+    "untitled": "New recording",
+    "speakers": "{count, plural, one {# speaker} other {# speakers}}",
+    "openTasks": "{count, plural, one {# open task} other {# open tasks}}",
+    "cost": "Cost: {value}",
+    "rename": "Rename",
+    "delete": "Delete",
+    "deleteTitle": "Delete this recording?",
+    "deleteDescription": "The audio, transcript, analysis and tasks will be deleted. This can't be undone.",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "copied": "Copied",
+    "copySummary": "Copy summary",
+    "processing": {
+      "title": "Processing your recording",
+      "description": "You can close this page: it'll be ready for you here. An hour of audio takes a few minutes.",
+      "steps": {
+        "uploaded": "Uploaded",
+        "transcribing": "Transcription",
+        "analyzing": "Analysis",
+        "done": "Ready"
+      }
+    },
+    "failed": {
+      "title": "Couldn't process the recording",
+      "quota": "The AI provider's quota has run out. It'll retry automatically once it resets, or you can retry now if you've added credit."
+    },
+    "tabs": {
+      "summary": "Summary",
+      "transcript": "Transcript",
+      "tasks": "Tasks",
+      "infographic": "Infographic",
+      "analytics": "Analytics",
+      "insights": "For you",
+      "chat": "Ask"
+    },
+    "summary": {
+      "tldr": "In 30 seconds",
+      "keyPoints": "Key points",
+      "decisions": "Decisions",
+      "openQuestions": "Open questions",
+      "amounts": "Amounts",
+      "people": "People mentioned",
+      "none": "Nothing to highlight."
+    },
+    "transcript": {
+      "search": "Search the transcript…",
+      "noResults": "No matches.",
+      "empty": "No transcript yet."
+    },
+    "tasks": {
+      "actionItems": "Tasks",
+      "deadlines": "Deadlines",
+      "commitments": "Commitments",
+      "noDate": "No date",
+      "unassigned": "Unassigned",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "inDays": "In {days} days",
+      "overdue": "Overdue",
+      "importance": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "to": "to {name}",
+      "empty": "No tasks detected."
+    },
+    "analytics": {
+      "talkTime": "Talk time",
+      "turns": "{count, plural, one {# turn} other {# turns}}",
+      "topics": "Topics across the meeting",
+      "sentiment": "Conversation tone",
+      "sentimentValue": {
+        "positive": "Positive",
+        "neutral": "Neutral",
+        "negative": "Negative",
+        "mixed": "Mixed"
+      },
+      "duration": "Duration",
+      "speakersCount": "Speakers",
+      "totalTurns": "Speaking turns"
+    },
+    "infographic": {
+      "highlights": "Highlights",
+      "nextSteps": "Next steps",
+      "talkTime": "Who spoke",
+      "generatedWith": "Generated with OpenNotetaker"
+    },
+    "player": {
+      "play": "Play",
+      "pause": "Pause",
+      "back": "Back 15 s",
+      "forward": "Forward 15 s",
+      "speed": "Speed",
+      "position": "Position"
+    },
+    "insights": {
+      "copy": "Copy",
+      "emptyTitle": "Nothing extra for this recording",
+      "emptyDescription": "There wasn't enough material for tailored blocks (for example, a very short note).",
+      "outdatedTitle": "Tailored blocks available",
+      "outdatedDescription": "This analysis was made with an older version. Update it to get blocks designed for this conversation: email drafts, evaluations, review questions… It costs one more model call (a few cents).",
+      "reanalyze": "Update analysis",
+      "queued": "Queued…"
+    },
+    "downloadPdf": "Download PDF",
+    "dynamics": {
+      "title": "How the conversation went",
+      "summary": "{overlaps, plural, =0 {No overlaps} one {# overlap} other {# overlaps}} · {silences, plural, =0 {no long silences} one {# long silence} other {# long silences}}",
+      "pace": "Pace",
+      "wpm": "{wpm} words/min",
+      "paceLabel": {
+        "slow": "slow",
+        "normal": "normal",
+        "fast": "fast"
+      },
+      "response": "Response time",
+      "seconds": "{s} s",
+      "interruptions": "Interrupts / is interrupted",
+      "interruptionsValue": "{made} / {received}",
+      "monologue": "Longest turn",
+      "questions": "Questions",
+      "fillers": "Filler words",
+      "disclaimer": "Objective metrics calculated from timing and text. They don't interpret emotions or moods."
+    },
+    "executive": {
+      "title": "Executive report",
+      "outcomes": "Outcomes",
+      "risks": "Risks",
+      "recommendation": "Recommendation"
+    },
+    "chat": {
+      "title": "Ask this recording",
+      "askAbout": "Ask about this",
+      "empty": "Ask anything: answers come only from this recording and cite the exact minute. You can also select any text in the summary or transcript and tap “Ask about this”.",
+      "suggestions": [
+        "Which tasks are mine?",
+        "Write me a follow-up email",
+        "What questions were left open?",
+        "Sum it up in 3 sentences"
+      ],
+      "placeholder": "Ask this recording…",
+      "placeholderQuote": "What do you want to know about this excerpt?",
+      "removeQuote": "Remove quote",
+      "send": "Send",
+      "clear": "New conversation",
+      "disclaimer": "Answers are based only on this recording. Double-check important details in the audio.",
+      "errors": {
+        "budget": "The monthly spending cap has been reached.",
+        "not_configured": "The analysis AI isn't set up yet. Go to Settings → AI providers.",
+        "rate_limited": "Too many questions in a row. Wait a moment.",
+        "error": "Couldn't send the question. Please try again."
+      }
+    },
+    "askInChat": "Ask in chat",
+    "moreActions": "More actions"
+  },
+  "settings": {
+    "title": "Settings",
+    "tokens": {
+      "title": "Ingest tokens",
+      "description": "For uploading audio from the iOS Shortcut or other scripts via POST /api/ingest.",
+      "label": "Name",
+      "placeholder": "iOS Shortcut",
+      "create": "Create token",
+      "createdTitle": "Copy your token now",
+      "createdDescription": "You won't see it again. Use it in the header Authorization: Bearer <token>.",
+      "copy": "Copy",
+      "revoke": "Revoke",
+      "revoked": "Revoked",
+      "never": "Never used",
+      "lastUsed": "Last used: {date}",
+      "empty": "You don't have any tokens yet."
+    },
+    "howTo": {
+      "title": "How to use it",
+      "curl": "From the terminal:"
+    },
+    "profileTitle": "About you",
+    "profileDescription": "OpenNotetaker uses this to tailor every analysis to you.",
+    "notifications": {
+      "title": "Notifications",
+      "description": "Get notified on this device when a recording is ready or fails.",
+      "installHint": "On iPhone, notifications only work with the app installed: open this site in Safari → Share → Add to Home Screen, and turn them on from there.",
+      "unsupported": "This browser doesn't support push notifications.",
+      "enableDevice": "Turn on for this device",
+      "disableDevice": "Turn off for this device",
+      "enabled": "Notifications turned on.",
+      "denied": "You've blocked notifications. Allow them in your browser settings.",
+      "error": "Couldn't turn on notifications.",
+      "notifyOnDone": "Notify me when each recording is done"
+    },
+    "providersLink": {
+      "title": "AI providers",
+      "description": "Claude, Mistral, ElevenLabs and your API keys, encrypted."
+    },
+    "plaud": {
+      "title": "Plaud",
+      "description": "Connect your Plaud account and your recordings will arrive on their own: they get processed and you're notified when they're ready.",
+      "flow": {
+        "recorder": "You record with Plaud",
+        "app": "Plaud app",
+        "cloud": "Plaud cloud",
+        "server": "Your server",
+        "push": "🔔 Notification"
+      },
+      "connect": "Connect Plaud",
+      "reconnect": "Reconnect Plaud",
+      "reauthText": "Your Plaud session has expired. Sign in again to keep importing; nothing is lost.",
+      "since": {
+        "label": "What should we import when connecting?",
+        "new": "New ones only",
+        "newHint": "Recommended: no extra cost",
+        "7": "Last 7 days",
+        "7Hint": "Plus everything new",
+        "30": "Last 30 days",
+        "30Hint": "Plus everything new"
+      },
+      "status": {
+        "active": "Connected",
+        "reauth": "Reconnect",
+        "error": "Retrying"
+      },
+      "lastSync": "Last checked: {when}",
+      "neverSynced": "Checking for the first time…",
+      "errorHint": "Plaud didn't respond; retrying automatically",
+      "syncNow": "Sync now",
+      "disconnect": "Disconnect",
+      "confirmDisconnect": "Are you sure?",
+      "cancel": "Cancel",
+      "privacy": "You sign in to Plaud, not here: OpenNotetaker never sees your password. Access is stored encrypted on your server and nothing is ever deleted from your Plaud cloud.",
+      "toast": {
+        "connected": "Plaud connected. Your new recordings will arrive on their own.",
+        "denied": "You canceled access to Plaud.",
+        "error": "Couldn't connect to Plaud. Please try again.",
+        "syncing": "Looking for new recordings…",
+        "slowDown": "Wait a moment before syncing again.",
+        "disconnected": "Plaud disconnected."
+      }
+    },
+    "drive": {
+      "title": "Google Drive",
+      "description": "Save a copy of every recording to your Drive: audio, Markdown notes and the PDF.",
+      "connect": "Connect Google Drive",
+      "reconnect": "Reconnect Google Drive",
+      "reauthText": "Drive permission has expired or was revoked. Reconnect it to keep archiving; nothing is lost.",
+      "status": {
+        "active": "Connected",
+        "reauth": "Reconnect",
+        "error": "Has errors"
+      },
+      "scopeNote": "We only ask for the “drive.file” permission: OpenNotetaker only sees the files it creates itself, never the rest of your Drive.",
+      "disconnect": "Disconnect",
+      "confirmDisconnect": "Disconnect Drive? Anything already archived stays in your Drive.",
+      "cancel": "Cancel",
+      "lastArchive": "Last archived: {when}",
+      "neverArchived": "Nothing archived yet.",
+      "toast": {
+        "connected": "Google Drive connected.",
+        "denied": "You canceled the Google permission.",
+        "scope": "I can't archive without Drive permission. Reconnect and check the Drive box.",
+        "error": "Couldn't connect to Google. Please try again.",
+        "disconnected": "Google Drive disconnected."
+      },
+      "archive": {
+        "label": "Archive every finished recording",
+        "hint": "When a recording is ready, it's copied to your Drive. Nothing is ever deleted from your Drive.",
+        "folder": "My Drive › OpenNotetaker › YYYY-MM-DD – Title",
+        "files": "original audio · .md notes (summary, tasks, deadlines and transcript) · PDF report",
+        "backlog": "{count, plural, one {Also archive the previous recording} other {Also archive the previous #}}",
+        "archived": "{count, plural, =0 {Nothing archived yet} one {# recording in Drive} other {# recordings in Drive}}",
+        "toast": {
+          "on": "Archiving on: upcoming recordings will go to your Drive.",
+          "off": "Archiving off. Anything already in Drive stays there.",
+          "queued": "{count, plural, one {Archiving # recording…} other {Archiving # recordings…}}",
+          "slowDown": "Wait a moment before trying again."
+        }
+      }
+    },
+    "calendar": {
+      "title": "Calendar",
+      "description": "Subscribe once and your deadlines and dated tasks will show up on their own in your phone, Google or Outlook calendar, and keep updating.",
+      "create": "Create subscription link",
+      "rotate": "Generate a new link",
+      "disable": "Turn off",
+      "disabled": "Subscription turned off: the link no longer works.",
+      "active": "The subscription is active. For security, the link is only shown when it's created; generate a new one if you need it (the old one will stop working).",
+      "once": "This is your private link. Copy it now: it won't be shown again.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "openApple": "Open in Calendar (iPhone/Mac)",
+      "openGoogle": "Add to Google Calendar",
+      "howIphone": "iPhone: Settings → Calendar → Accounts → Add Account → Other → Add Subscribed Calendar.",
+      "howGoogle": "Google Calendar (web): Other calendars → + → From URL.",
+      "howOutlook": "Outlook: Add calendar → Subscribe from web.",
+      "privacy": "Read-only: includes the title and date of each deadline and a link to the recording, never the transcript. Your calendar app will download that data; anyone with the link could see it, so you can change or turn it off whenever you want."
+    },
+    "backups": {
+      "title": "Backups",
+      "description": "An encrypted copy of the database is made every night. 14 daily and 8 weekly copies are kept.",
+      "adminOnly": "Admins only",
+      "encrypted": "Encrypted with AES-256-GCM before leaving the server. It can't be read without your key (APP_ENCRYPTION_KEY).",
+      "driveLabel": "Also upload to my Google Drive",
+      "driveHint": "Folder OpenNotetaker › Backups. Copies rotated out go to the Drive trash (recoverable for 30 days).",
+      "driveNeeded": "Connect Google Drive above to turn this on.",
+      "now": "Back up now",
+      "none": "No backups yet. The first one runs tonight.",
+      "local": "On the server",
+      "drive": "Server + Drive",
+      "failed": "Failed",
+      "toast": {
+        "queued": "Backup in progress. It takes less than a minute.",
+        "slowDown": "A recent backup is already running.",
+        "on": "Backups will also go to your Drive.",
+        "off": "Backups will stay on the server only."
+      }
+    },
+    "gcal": {
+      "title": "Google Calendar",
+      "description": "Add your tasks and deadlines to Google Calendar in one tap. You confirm each one: nothing is ever added on its own.",
+      "connect": "Connect Google Calendar",
+      "reconnect": "Reconnect Google",
+      "reauthText": "Google permission has expired or was revoked. Reconnect it.",
+      "status": {
+        "active": "Connected",
+        "reauth": "Reconnect",
+        "error": "Has errors"
+      },
+      "how": "On any task or deadline with a date: calendar menu → “Add to Google Calendar…” → confirm.",
+      "added": "{count, plural, =0 {You haven't added anything yet} one {# event added} other {# events added}}",
+      "scopeNote": "We only ask to create a dedicated calendar (“OpenNotetaker”) and manage its events: OpenNotetaker never sees or touches your other calendars.",
+      "disconnect": "Disconnect",
+      "confirmDisconnect": "Disconnect Calendar? Events already created stay in your calendar.",
+      "cancel": "Cancel",
+      "toast": {
+        "connected": "Google Calendar connected.",
+        "denied": "You canceled the Google permission.",
+        "scope": "I can't add events without Calendar permission. Reconnect and check the box.",
+        "error": "Couldn't connect to Google. Please try again.",
+        "disconnected": "Google Calendar disconnected."
+      }
+    },
+    "language": {
+      "title": "Language",
+      "description": "Language of the interface, PDF reports, Drive notes and notifications. “Auto” follows your browser. The analysis language is set in your profile."
+    }
+  },
+  "profile": {
+    "welcomeTitle": "Tell me a bit about yourself",
+    "welcomeSubtitle": "That way every summary, task and “For you” block adapts to what you need. It takes 20 seconds and you can change it anytime.",
+    "personaTitle": "What will you mostly use it for?",
+    "personas": {
+      "student": {
+        "label": "Student",
+        "description": "Classes, notes and exams"
+      },
+      "executive": {
+        "label": "Executive",
+        "description": "Meetings, decisions and team"
+      },
+      "sales": {
+        "label": "Sales",
+        "description": "Clients, demos and follow-ups"
+      },
+      "calls": {
+        "label": "Lots of calls",
+        "description": "Calls and daily errands"
+      },
+      "professional": {
+        "label": "Professional",
+        "description": "Client or patient consultations"
+      },
+      "creator": {
+        "label": "Content",
+        "description": "Interviews, podcasts, articles"
+      },
+      "personal": {
+        "label": "Personal",
+        "description": "Voice notes and ideas"
+      },
+      "other": {
+        "label": "Other",
+        "description": "A bit of everything"
+      }
+    },
+    "useCasesTitle": "What do you usually record?",
+    "useCaseSuggestions": {
+      "student": ["lectures", "tutoring", "conferences", "study groups", "labs"],
+      "executive": ["team meetings", "committees", "1:1s", "client meetings", "job interviews"],
+      "sales": ["client calls", "demos", "negotiations", "discovery meetings", "follow-ups"],
+      "calls": ["phone calls", "supplier calls", "customer support", "errands", "appointments"],
+      "professional": ["consultations", "client meetings", "visits", "depositions", "sessions"],
+      "creator": ["interviews", "podcasts", "press conferences", "brainstorms", "scripts"],
+      "personal": ["voice notes", "ideas", "journal", "shopping lists", "reminders"],
+      "other": ["meetings", "calls", "classes", "voice notes"]
+    },
+    "contextTitle": "About you",
+    "contextHelp": "Who you are, your clients or courses, names that come up often… It's only used to better understand your recordings.",
+    "contextPlaceholders": {
+      "student": "I'm a 3rd-year law student at NYU. Courses: Contracts, Torts and Civil Procedure. Professors: Dr. Garcia, Mr. Lopez.",
+      "executive": "I'm the COO of an 80-person logistics company. My team: Anna (finance), Luke (operations), Martha (HR).",
+      "sales": "I sell invoicing software to small businesses. Key accounts: Acme, Northside Distribution. My manager is Laura.",
+      "calls": "I run a real estate agency. I call owners, buyers and title companies. I care about addresses, prices and appointments.",
+      "professional": "I'm an employment lawyer. I handle wrongful termination and wage claims. Courts in New York.",
+      "creator": "I host a tech podcast and write a blog. I'm looking for quotes and headlines.",
+      "personal": "I record ideas while I walk and everyday reminders.",
+      "other": "I'm Robert, I work at… People and names that come up often: …"
+    },
+    "glossaryTitle": "Glossary",
+    "glossaryHelp": "Proper names, acronyms or terms that must be spelled correctly. Separated by commas.",
+    "glossaryPlaceholder": "Acme, ERP, Jus Cogens, Dr. Garcia",
+    "languageTitle": "Analysis language",
+    "languageHelp": "Which language you want your summaries in.",
+    "languages": {
+      "es": "Español",
+      "en": "English",
+      "ca": "Català",
+      "eu": "Euskara",
+      "gl": "Galego",
+      "pt": "Português",
+      "fr": "Français",
+      "it": "Italiano",
+      "de": "Deutsch"
+    },
+    "finish": "Get started",
+    "save": "Save",
+    "saved": "Profile saved. It'll apply to your next recordings.",
+    "skip": "Skip for now"
+  },
+  "providers": {
+    "title": "AI providers",
+    "subtitle": "Choose which AI analyzes your recordings and which one transcribes them, and add your API keys.",
+    "adminOnly": "Only admins can view and change providers and keys.",
+    "securityNote": "Your keys are encrypted with AES-256-GCM (one data key per provider, protected by the server's master key, which is never stored in the database). They're never shown again: you'll only see their last 4 characters. Every change is logged.",
+    "reauthNeeded": "For security, you need to have signed in within the last 10 minutes to change providers or keys.",
+    "reauth": "Confirm with Google",
+    "llmTitle": "AI for analysis and chat",
+    "llmDescription": "Generates the summaries, tasks, “For you” blocks and executive report.",
+    "claudeDescription": "Recommended. Excellent with long transcripts and structured output.",
+    "openaiDescription": "Coming soon.",
+    "soon": "Soon",
+    "sttTitle": "Speech (transcription)",
+    "sttDescription": "Turns audio into text, separating each speaker.",
+    "stt": {
+      "mistral": {
+        "title": "Mistral Voxtral",
+        "description": "European. About $0.24/h. Splits audio longer than 20 min."
+      },
+      "elevenlabs": {
+        "title": "ElevenLabs Scribe",
+        "description": "Word-level timestamps, up to 15 h without splitting. $0.20/h; the free plan includes hours."
+      }
+    },
+    "model": "Model",
+    "models": {
+      "claude-sonnet-5-5": "Claude Sonnet 5.5 · recommended (quality/price balance)",
+      "claude-opus-5-5": "Claude Opus 5.5 · highest quality",
+      "claude-haiku-5-5": "Claude Haiku 5.5 · cheapest and fastest",
+      "voxtral-small-transcribe-3": "Voxtral Small Transcribe 3 · recommended",
+      "voxtral-mini-transcribe-3": "Voxtral Mini Transcribe 3 · cheaper",
+      "scribe_v3": "Scribe v3 · recommended",
+      "scribe_v2": "Scribe v2"
+    },
+    "apiKey": "API key",
+    "noKey": "No key",
+    "envManaged": "Managed by the server (.env)",
+    "verified": "verified",
+    "notVerified": "not verified",
+    "replacePlaceholder": "Paste a new key to replace it",
+    "placeholders": {
+      "anthropic": "sk-ant-…",
+      "mistral": "Mistral key",
+      "elevenlabs": "ElevenLabs key"
+    },
+    "saveKey": "Save key",
+    "savedVerified": "Key saved and verified.",
+    "savedNotVerified": "Key saved, but the provider didn't accept it. Check it.",
+    "test": "Test connection",
+    "testOk": "Connection OK.",
+    "remove": "Remove",
+    "budgetTitle": "Monthly spending cap",
+    "budgetDescription": "If it's reached, recordings wait until next month instead of spending more. Empty = no cap.",
+    "noBudget": "No cap",
+    "month": "month",
+    "save": "Save changes",
+    "saved": "Settings saved. They take effect in under a minute.",
+    "auditTitle": "Change log",
+    "auditEmpty": "No changes yet.",
+    "audit": {
+      "provider_key.saved": "Key saved",
+      "provider_key.deleted": "Key removed",
+      "ai_settings.updated": "Providers updated",
+      "master_key.rotated": "Master key rotated"
+    },
+    "errors": {
+      "unauthorized": "Your session has expired.",
+      "forbidden": "Only admins can do this.",
+      "reauth": "Confirm your identity with Google to continue.",
+      "invalid": "Check your input: the key or model isn't valid.",
+      "rate_limited": "Too many attempts. Wait a minute.",
+      "missing": "There's no key for this provider.",
+      "verify_invalid_key": "The provider rejected the key (it isn't valid).",
+      "verify_no_permission": "The key is valid but doesn't have enough permissions.",
+      "verify_unreachable": "Couldn't reach the provider.",
+      "verify_error": "The provider returned an error.",
+      "error": "Something went wrong. Please try again."
+    }
+  },
+  "usage": {
+    "title": "Costs",
+    "subtitleInstance": "What OpenNotetaker costs across your AI providers (the whole instance).",
+    "subtitleUser": "What your recordings have cost across AI providers.",
+    "changeBudget": "Change cap",
+    "budget": {
+      "spentThisMonth": "Spent this month",
+      "of": "of {budget} cap",
+      "meterLabel": "This month's spend vs. cap",
+      "level": {
+        "good": "{pct}% of cap · all good",
+        "warning": "{pct}% of cap · close to the limit",
+        "critical": "Cap reached ({pct}%): new recordings will wait until next month",
+        "none": ""
+      },
+      "noBudget": "No monthly cap.",
+      "projected": "At the current pace, you'll end the month at {value}."
+    },
+    "tiles": {
+      "lastMonth": "Last month",
+      "vsLastMonth": "{pct}% this month vs. last",
+      "perHour": "Cost per hour of audio",
+      "audio": "Audio processed this month",
+      "recordings": "Recordings this month"
+    },
+    "series": {
+      "stt": "Speech",
+      "llm": "Analysis"
+    },
+    "charts": {
+      "daily": "Daily spend in {month}",
+      "monthly": "Last 6 months",
+      "byProvider": "By provider (this month)",
+      "topRecordings": "Most expensive recordings (this month)",
+      "table": "View as table"
+    },
+    "providers": {
+      "anthropic": "Claude (Anthropic)",
+      "mistral": "Mistral Voxtral",
+      "elevenlabs": "ElevenLabs Scribe",
+      "openai": "OpenAI",
+      "fixtures": "Sample (no cost)"
+    },
+    "untitled": "New recording",
+    "empty": "No spend this month yet.",
+    "note": "Providers bill in dollars; amounts here are shown in euros using the configured rate (USD_TO_EUR). For the exact amount, check each provider's invoice.",
+    "emptyRecordings": "No recordings with costs this month."
+  },
+  "chat": {
+    "subheading": "Ask about all your meetings, classes and calls, or pick which ones. Every answer links to the recording and the exact minute.",
+    "title": "Chat",
+    "empty": "Ask anything about everything you've recorded: what was decided, what's pending, what someone said…",
+    "placeholder": "Ask anything…",
+    "placeholderQuote": "What do you want to know about this excerpt?",
+    "removeQuote": "Remove quote",
+    "send": "Send",
+    "clear": "New conversation",
+    "untitled": "Conversation",
+    "disclaimer": "Answers are based only on your recordings. Double-check important details in the audio.",
+    "errors": {
+      "budget": "The monthly spending cap has been reached.",
+      "not_configured": "The analysis AI isn't set up yet. Go to Settings → AI providers.",
+      "rate_limited": "Too many questions in a row. Wait a moment.",
+      "error": "Couldn't send the question. Please try again."
+    },
+    "hero": "How can I help you today?",
+    "thinking": "Searching your recordings…",
+    "copy": "Copy",
+    "spend": "This month: {spent}",
+    "spendOf": "This month: {spent} of {cap}",
+    "cards": [
+      {
+        "title": "What's on my plate this week?",
+        "hint": "Tasks and deadlines from all your meetings"
+      },
+      {
+        "title": "What did I promise each person?",
+        "hint": "Commitments, to whom and by when"
+      },
+      {
+        "title": "What questions were left open?",
+        "hint": "Unanswered questions and pending topics"
+      },
+      {
+        "title": "Summarize my latest meetings",
+        "hint": "The important bits, in a few lines"
+      }
+    ],
+    "scope": {
+      "all": "All recordings",
+      "allHint": "Search everything you've recorded",
+      "one": "1 recording",
+      "many": "{count} recordings",
+      "pick": "Or pick meetings and conversations",
+      "search": "Search recordings…",
+      "noResults": "No recordings match."
+    },
+    "historyPanel": {
+      "open": "History",
+      "title": "History",
+      "search": "Search history",
+      "empty": "No conversations yet",
+      "emptyHint": "Your conversations will show up here.",
+      "noResults": "No conversations match",
+      "new": "New conversation"
+    },
+    "suggestions": [
+      "What's on my plate this week?",
+      "What did I promise each person?",
+      "What questions were left open?",
+      "Summarize my latest meetings"
+    ]
+  },
+  "tasks": {
+    "title": "Tasks and deadlines",
+    "subtitle": "{open, plural, =0 {Nothing pending. 🎉} one {# pending task across all your recordings.} other {# pending tasks across all your recordings.}}",
+    "empty": "No tasks yet. They'll show up here as soon as you process a recording with commitments or deadlines.",
+    "everyone": "Everyone",
+    "filterOwner": "Filter by owner",
+    "untitled": "Recording",
+    "groups": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "week": "Next 7 days",
+      "later": "Later",
+      "noDate": "No date",
+      "done": "Done"
+    }
+  },
+  "player": {
+    "nowPlaying": "Now playing",
+    "play": "Play",
+    "pause": "Pause",
+    "back": "Back 15 s",
+    "forward": "Forward 15 s",
+    "close": "Close player"
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search your recordings: people, topics, figures…",
+    "hint": "Search across all your transcripts and summaries. Tap a sentence to hear it at that minute.",
+    "noResults": "Nothing matches “{q}”. Try different words.",
+    "count": "{count, plural, one {# recording} other {# recordings}}"
+  },
+  "calendar": {
+    "add": "Add to calendar",
+    "inCalendar": "In your Google Calendar",
+    "google": "Google Calendar (open and save)",
+    "googleAdd": "Add to Google Calendar…",
+    "googleUpdate": "Update in Google Calendar…",
+    "open": "Open in Google Calendar",
+    "ics": "Apple Calendar / Outlook (.ics)",
+    "added": "Added to your Google Calendar.",
+    "updated": "Event updated in your Google Calendar.",
+    "confirm": {
+      "title": "Add to Google Calendar?",
+      "titleUpdate": "Update in Google Calendar?",
+      "description": "This all-day event will be created in your “OpenNotetaker” calendar. You can delete it anytime from Google Calendar.",
+      "event": "Event",
+      "date": "Date",
+      "allDay": "all day",
+      "calendar": "Calendar",
+      "cancel": "Cancel",
+      "add": "Add",
+      "update": "Update"
+    },
+    "errors": {
+      "not_connected": "Connect Google Calendar in Settings first.",
+      "reauth": "Google permission has expired. Reconnect it in Settings.",
+      "not_found": "This task no longer has a date or doesn't exist.",
+      "slow_down": "Too many requests in a row. Wait a moment.",
+      "failed": "Google Calendar didn't respond. Please try again."
+    }
+  }
+}

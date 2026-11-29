@@ -71,6 +71,13 @@
       "when": 1795938048551,
       "tag": "0009_google_calendar",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795939267120,
+      "tag": "0010_ui_locale",
+      "breakpoints": true
     }
   ]
 }

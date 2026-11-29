@@ -1,11 +1,6 @@
 import { loadWebEnv } from "@opennotetaker/config";
-import {
-  buildPdfData,
-  PDF_LABELS_ES,
-  pdfFileName,
-  renderRecordingPdf,
-} from "@opennotetaker/report";
-import { getTranslations } from "next-intl/server";
+import { buildPdfData, pdfFileName, renderRecordingPdf, reportLabels } from "@opennotetaker/report";
+import { getLocale, getTranslations } from "next-intl/server";
 import { getRecordingDetail } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
 
@@ -22,6 +17,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!detail) return new Response(null, { status: 404 });
 
   const t = await getTranslations();
+  const locale = await getLocale();
   const { recording, analysis, segments, stats, actionItems } = detail;
   const title = recording.title ?? analysis?.title ?? t("recording.untitled");
   const pdf = await renderRecordingPdf(
@@ -44,9 +40,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       {
         timeZone: loadWebEnv().DEFAULT_TIMEZONE,
         typeLabel: t(`meetingType.${analysis?.meeting_type ?? "other"}`),
+        locale,
       },
     ),
-    PDF_LABELS_ES,
+    reportLabels(locale).pdf,
   );
 
   const filename = pdfFileName(title, recording.recordedAt);

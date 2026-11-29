@@ -93,7 +93,8 @@ await boss.work<PipelineJob>(QUEUES.failed, async ([job]) => {
 await boss.work<{ userIds: string[]; title: string; body: string }>(
   QUEUES.adminAlert,
   async ([job]) => {
-    if (job) await notifyUsers(ctx, job.data.userIds, job.data.title, job.data.body);
+    if (job)
+      await notifyUsers(ctx, job.data.userIds, { title: job.data.title, body: job.data.body });
   },
 );
 await boss.work<{ at: string }>(QUEUES.ping, async ([job]) => {

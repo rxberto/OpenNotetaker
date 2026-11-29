@@ -1,4 +1,10 @@
-/** Display helpers. Dates are stored in UTC and shown in the user's time zone. */
+/**
+ * Display helpers. Dates are stored in UTC and shown in the user's time zone and language.
+ * `locale` is a BCP 47 tag ("es-ES", "en-US"); see `intlLocale` for the app's UI locales.
+ */
+export type UiLocale = "es" | "en";
+export const UI_LOCALES: readonly UiLocale[] = ["es", "en"];
+export const intlLocale = (l: string | null | undefined) => (l === "en" ? "en-US" : "es-ES");
 
 export function formatDuration(seconds: number | null | undefined): string {
   if (!seconds || seconds < 1) return "—";
@@ -18,8 +24,8 @@ export function formatClock(seconds: number): string {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-export function formatDateTime(date: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("es-ES", {
+export function formatDateTime(date: Date, timeZone: string, locale = "es-ES"): string {
+  return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -29,17 +35,15 @@ export function formatDateTime(date: Date, timeZone: string): string {
   }).format(date);
 }
 
-export function formatDay(date: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone }).format(
-    date,
-  );
+export function formatDay(date: Date, timeZone: string, locale = "es-ES"): string {
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone }).format(date);
 }
 
 /** ISO date (YYYY-MM-DD) → "vie, 5 dic" without time-zone drift. */
-export function formatIsoDate(iso: string): string {
+export function formatIsoDate(iso: string, locale = "es-ES"): string {
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return iso;
-  return new Intl.DateTimeFormat("es-ES", {
+  return new Intl.DateTimeFormat(locale, {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -47,8 +51,8 @@ export function formatIsoDate(iso: string): string {
   }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
-export function formatEur(value: number): string {
-  return new Intl.NumberFormat("es-ES", {
+export function formatEur(value: number, locale = "es-ES"): string {
+  return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "EUR",
     minimumFractionDigits: value < 0.1 ? 3 : 2,
@@ -63,7 +67,7 @@ export function daysUntil(iso: string, now: Date, timeZone: string): number {
 }
 
 /** 1536 → "1,5 KB" */
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number, locale = "es-ES"): string {
   const units = ["B", "KB", "MB", "GB"];
   let v = bytes;
   let i = 0;
@@ -71,5 +75,5 @@ export function formatBytes(bytes: number): string {
     v /= 1024;
     i++;
   }
-  return `${new Intl.NumberFormat("es-ES", { maximumFractionDigits: i === 0 ? 0 : 1 }).format(v)} ${units[i]}`;
+  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: i === 0 ? 0 : 1 }).format(v)} ${units[i]}`;
 }

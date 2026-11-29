@@ -42,12 +42,7 @@ async function markReauth(ctx: PipelineContext, row: IntegrationRow) {
     .set({ status: "reauth", updatedAt: new Date() })
     .where(eq(schema.integrations.id, row.id));
   row.status = "reauth";
-  await notifyUsers(
-    ctx,
-    [row.userId],
-    "Reconecta Google Drive",
-    "El permiso de Drive ha caducado. Entra en Ajustes y pulsa «Reconectar» para seguir archivando.",
-  ).catch(() => {});
+  await notifyUsers(ctx, [row.userId], "driveReauth").catch(() => {});
 }
 
 /**

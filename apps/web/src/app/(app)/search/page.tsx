@@ -5,6 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { formatClock, formatDay } from "@/lib/format";
+import { getIntlLocale } from "@/lib/server/locale";
 import { searchRecordings } from "@/lib/server/search";
 import { currentUserId } from "@/lib/server/session";
 
@@ -39,6 +40,7 @@ export default async function SearchPage({
   const q = ((await searchParams).q ?? "").trim().slice(0, 200);
   const results = q ? await searchRecordings(userId, q) : [];
   const tz = loadWebEnv().DEFAULT_TIMEZONE;
+  const lc = await getIntlLocale();
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-2 pb-16 sm:pt-12">
@@ -84,7 +86,7 @@ export default async function SearchPage({
                       <Highlighted text={r.title} query={q} />
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      {formatDay(r.recordedAt, tz)}
+                      {formatDay(r.recordedAt, tz, lc)}
                     </span>
                     {r.hits.length === 0 && r.tldr && (
                       <span className="mt-1 line-clamp-2 block text-sm text-muted-foreground">

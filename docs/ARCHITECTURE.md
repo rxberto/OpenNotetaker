@@ -212,6 +212,12 @@ interface RecordingSource {
 - Los admins ven toda la instancia (el tope es global); el resto, solo su gasto.
 - Al llegar al tope, el pipeline marca los pasos como `quota` y el chat responde 402.
 
+## Idiomas
+
+- Interfaz en **español e inglés** (`apps/web/messages/{es,en}.json`, next-intl). El idioma se resuelve por petición en `src/i18n/request.ts`: preferencia guardada (`user_settings.locale`), luego la cookie `ont_locale` (el selector del login), luego `Accept-Language`, y por último español. «Auto» borra la preferencia.
+- Un test exige que `en.json` tenga exactamente las mismas claves y argumentos ICU que `es.json`.
+- Las fechas, los importes y los tiempos relativos se formatean en el idioma de la interfaz (`intlLocale`: es-ES / en-US). El PDF, el `.md` del archivo en Drive y los avisos push usan el idioma de cada usuario (`reportLabels`, `SYSTEM_MESSAGES`). El idioma de los **análisis** es un ajuste aparte del perfil.
+
 ## Seguridad
 
 - Auth.js (v5) con Google; solo entran los emails de `ALLOWED_EMAILS` con email verificado. Sesiones JWT, sin tablas del adaptador de Auth.js: el primer login crea la fila en `users` y `user_settings`. Los tokens de Drive y Plaud van sellados en `integrations`, nunca en texto plano.

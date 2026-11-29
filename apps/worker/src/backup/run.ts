@@ -213,12 +213,7 @@ export async function runBackup(ctx: PipelineContext, adminIds: () => Promise<st
       .insert(schema.backupRuns)
       .values({ name, status: "failed", bytes, drive, error: message, startedAt })
       .catch(() => {});
-    await notifyUsers(
-      ctx,
-      await adminIds(),
-      "La copia de seguridad ha fallado",
-      "La copia nocturna de la base de datos no se pudo hacer. Revisa los logs del worker.",
-    ).catch(() => {});
+    await notifyUsers(ctx, await adminIds(), "backupFailed").catch(() => {});
     throw err;
   }
 }

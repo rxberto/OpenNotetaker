@@ -72,7 +72,7 @@ AI voice recorders are great hardware, but the software behind them usually mean
 
 ## 📸 Screenshots
 
-**Real screenshots** of the current build: the sample meeting shown here is what you get with `AI_PROVIDERS=fixtures` (no API keys needed). Light and dark mode follow your system. The UI is in Spanish for now; English arrives in Phase 5.
+**Real screenshots** of the current build: the sample meeting shown here is what you get with `AI_PROVIDERS=fixtures` (no API keys needed). Light and dark mode follow your system. The UI is available in **English and Spanish** (it follows your browser, or pick it in Settings); the sample meeting in these screenshots is in Spanish.
 
 <img src="docs/assets/screenshots/recording-summary.png" alt="Recording view: player, TL;DR, key points, decisions, key figures">
 <sub>Recording view: player with clickable timestamps everywhere, TL;DR, key points, decisions and key figures</sub>
@@ -323,7 +323,7 @@ Not yet. Transcription and analysis use cloud APIs by default because they are c
 <details>
 <summary><b>Which languages does it support?</b></summary>
 
-Transcription and analysis work in many languages (Voxtral and Claude are multilingual). The UI is in Spanish today, and English is coming in Phase 5. Translations are welcome.
+Transcription and analysis work in many languages (Voxtral and Claude are multilingual). The UI is in English and Spanish (it follows your browser, or pick it in Settings). Translations to other languages are welcome: add a file to `apps/web/messages/`.
 </details>
 
 <details>

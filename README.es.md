@@ -323,7 +323,7 @@ Todavía no. Por defecto, la transcripción y el análisis usan APIs en la nube 
 <details>
 <summary><b>¿Qué idiomas soporta?</b></summary>
 
-La transcripción y el análisis funcionan en muchos idiomas (Voxtral y Claude son multilingües). La interfaz está hoy en español y el inglés llega en la fase 5. Las traducciones son bienvenidas.
+La transcripción y el análisis funcionan en muchos idiomas (Voxtral y Claude son multilingües). La interfaz está en español e inglés (sigue al navegador o se elige en Ajustes). Las traducciones a otros idiomas son bienvenidas: basta con un archivo nuevo en `apps/web/messages/`.
 </details>
 
 <details>

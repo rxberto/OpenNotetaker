@@ -8,12 +8,13 @@ import { getDb } from "@/lib/db";
 import { formatDay, formatEur } from "@/lib/format";
 import { dayPart, firstName } from "@/lib/greeting";
 import { isAdmin } from "@/lib/server/admin";
+import { getIntlLocale } from "@/lib/server/locale";
 import { listGlobalChats, listRecordings } from "@/lib/server/recordings";
 import { GlobalChat } from "./global-chat";
 
 /** "hace 6 h", "ayer"… computed on the server (no hydration mismatch). */
-function relative(date: Date, now: Date): string {
-  const rtf = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
+function relative(date: Date, now: Date, locale: string): string {
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
   const s = Math.round((date.getTime() - now.getTime()) / 1000);
   const abs = Math.abs(s);
   if (abs < 60) return rtf.format(0, "minute");
@@ -38,6 +39,7 @@ export async function ChatPage({
 }) {
   const env = loadWebEnv();
   const tz = env.DEFAULT_TIMEZONE;
+  const lc = await getIntlLocale();
   const now = new Date();
   const [history, recordings, admin, session, t, home] = await Promise.all([
     listGlobalChats(userId, 100),
@@ -58,8 +60,8 @@ export async function ChatPage({
     const cap = settings?.monthlyBudgetEur;
     spend =
       cap != null
-        ? t("spendOf", { spent: formatEur(spent), cap: formatEur(cap) })
-        : t("spend", { spent: formatEur(spent) });
+        ? t("spendOf", { spent: formatEur(spent, lc), cap: formatEur(cap, lc) })
+        : t("spend", { spent: formatEur(spent, lc) });
   }
   const name = firstName(session?.user?.name);
   const part = dayPart(now, tz);
@@ -76,12 +78,12 @@ export async function ChatPage({
         .map((r) => ({
           id: r.id,
           title: r.title ?? t("untitled"),
-          date: formatDay(r.recordedAt, tz),
+          date: formatDay(r.recordedAt, tz, lc),
         }))}
       history={history.map((c) => ({
         id: c.id,
         title: c.title ?? t("untitled"),
-        when: relative(c.createdAt, now),
+        when: relative(c.createdAt, now, lc),
       }))}
       spend={spend}
       greeting={name ? home(`greeting.${part}`, { name }) : t("hero")}

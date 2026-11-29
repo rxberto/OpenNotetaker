@@ -54,3 +54,19 @@ describe("report builders", () => {
     expect(md).toMatch(/\*\*\[\d\d:\d\d\] [^*]+:\*\* /);
   });
 });
+
+describe("report in English", () => {
+  it("uses English labels, dates and speaker names", () => {
+    const md = recordingMarkdown(
+      { ...source, analysis: { ...sampleAnalysis, speaker_map: [] } },
+      { timeZone: "Europe/Madrid", locale: "en" },
+    );
+    expect(md).toContain('type: "Meeting"');
+    expect(md).toContain("## Tasks");
+    expect(md).toContain("## Transcript");
+    expect(md).toMatch(/Speaker \d/);
+    expect(md).toContain("Nov 29, 2026");
+    const data = buildPdfData(source, { timeZone: "Europe/Madrid", locale: "en" });
+    expect(data.typeLabel).toBe("Meeting");
+  });
+});

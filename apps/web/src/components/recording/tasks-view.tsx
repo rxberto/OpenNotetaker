@@ -8,6 +8,7 @@ import { setActionItemDone } from "@/app/(app)/actions";
 import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { daysUntil, formatIsoDate } from "@/lib/format";
+import { useIntlLocale } from "@/lib/use-intl-locale";
 import { cn } from "@/lib/utils";
 import { Timestamp } from "./player";
 
@@ -29,6 +30,7 @@ export function DueBadge({
   timeZone: string;
 }) {
   const t = useTranslations("recording.tasks");
+  const lc = useIntlLocale();
   if (!iso) {
     return (
       <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
@@ -44,10 +46,10 @@ export function DueBadge({
         ? t("today")
         : days === 1
           ? t("tomorrow")
-          : formatIsoDate(iso);
+          : formatIsoDate(iso, lc);
   return (
     <span
-      title={days > 1 ? t("inDays", { days }) : formatIsoDate(iso)}
+      title={days > 1 ? t("inDays", { days }) : formatIsoDate(iso, lc)}
       className={cn(
         "rounded-full px-2 py-0.5 text-xs whitespace-nowrap",
         days < 0 && "bg-red-500/15 text-red-700 dark:text-red-300",

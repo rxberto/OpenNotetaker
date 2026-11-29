@@ -1,14 +1,16 @@
 {
   "app": {
     "name": "OpenNotetaker",
-    "tagline": "Tus reuniones, transcritas y resumidas en tu propio servidor."
+    "tagline": "Tus reuniones, transcritas y resumidas en tu propio servidor.",
+    "description": "Notas de reuniones con IA en tu propio servidor"
   },
   "login": {
     "title": "Entra en OpenNotetaker",
     "google": "Continuar con Google",
     "notAllowed": "Esta cuenta no tiene acceso. Pide que añadan tu email a ALLOWED_EMAILS.",
     "error": "No se pudo iniciar sesión. Inténtalo de nuevo.",
-    "footer": "Self-hosted y open source. Tus datos se guardan en tu servidor."
+    "footer": "Self-hosted y open source. Tus datos se guardan en tu servidor.",
+    "language": "Idioma"
   },
   "nav": {
     "newRecording": "Nueva grabación",
@@ -192,7 +194,8 @@
       "pause": "Pausar",
       "back": "Retroceder 15 s",
       "forward": "Avanzar 15 s",
-      "speed": "Velocidad"
+      "speed": "Velocidad",
+      "position": "Posición"
     },
     "insights": {
       "copy": "Copiar",
@@ -252,7 +255,8 @@
         "error": "No se pudo enviar la pregunta. Inténtalo de nuevo."
       }
     },
-    "askInChat": "Preguntar en el chat"
+    "askInChat": "Preguntar en el chat",
+    "moreActions": "Más acciones"
   },
   "settings": {
     "title": "Ajustes",
@@ -438,6 +442,10 @@
         "error": "No se pudo conectar con Google. Inténtalo de nuevo.",
         "disconnected": "Google Calendar desconectado."
       }
+    },
+    "language": {
+      "title": "Idioma",
+      "description": "Idioma de la interfaz, del PDF, de las notas en Drive y de los avisos. «Auto» sigue al navegador. El idioma de los análisis se elige en tu perfil."
     }
   },
   "profile": {

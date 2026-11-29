@@ -7,8 +7,8 @@ import {
 import type { StoredAnalysis } from "@opennotetaker/prompts";
 import { plainText } from "./emphasis";
 import { formatClock, formatDateTime, formatDay, formatDuration, formatIsoDate } from "./format";
-import { MEETING_TYPE_ES, PDF_LABELS_ES } from "./labels";
-import type { PdfData, PdfLabels } from "./pdf/recording-pdf";
+import { reportLabels } from "./labels";
+import type { PdfData } from "./pdf/recording-pdf";
 
 /** Everything a report needs, as read from the database (web route and worker alike). */
 export interface ReportSource {
@@ -30,6 +30,7 @@ export function speakerDirectory(
   labels: string[],
   analysis: StoredAnalysis | null,
   colors = 6,
+  speakerWord = "Hablante",
 ): Map<string, { name: string; role: string | null; colorIndex: number }> {
   const byLabel = new Map(analysis?.speaker_map.map((s) => [s.label, s]) ?? []);
   const nameIndex = new Map<string, number>();
@@ -37,7 +38,7 @@ export function speakerDirectory(
   for (const label of labels) {
     if (out.has(label)) continue;
     const mapped = byLabel.get(label);
-    const name = mapped?.suggested_name ?? label.replace(/^S/, "Hablante ");
+    const name = mapped?.suggested_name ?? label.replace(/^S/, `${speakerWord} `);
     if (!nameIndex.has(name)) nameIndex.set(name, nameIndex.size);
     out.set(label, {
       name,
@@ -48,22 +49,31 @@ export function speakerDirectory(
   return out;
 }
 
+/** Speaker word for unnamed speakers ("Hablante 2" / "Speaker 2"). */
+export const speakerWord = (locale?: string | null) => (locale === "en" ? "Speaker" : "Hablante");
+
 export function buildPdfData(
   src: ReportSource,
-  opts: { timeZone: string; now?: Date; typeLabel?: string },
+  opts: { timeZone: string; now?: Date; typeLabel?: string; locale?: string | null },
 ): PdfData {
+  const R = reportLabels(opts.locale);
   const speakers = Object.fromEntries(
-    [...speakerDirectory([...new Set(src.segments.map((s) => s.speaker))], src.analysis)].map(
-      ([label, info]) => [label, { name: info.name, colorIndex: info.colorIndex }],
-    ),
+    [
+      ...speakerDirectory(
+        [...new Set(src.segments.map((s) => s.speaker))],
+        src.analysis,
+        6,
+        speakerWord(opts.locale),
+      ),
+    ].map(([label, info]) => [label, { name: info.name, colorIndex: info.colorIndex }]),
   );
   return {
     title: src.title,
     typeLabel:
-      opts.typeLabel ?? MEETING_TYPE_ES[src.analysis?.meeting_type ?? "other"] ?? "Grabación",
-    dateLabel: formatDateTime(src.recordedAt, opts.timeZone),
+      opts.typeLabel ?? R.meetingTypes[src.analysis?.meeting_type ?? "other"] ?? R.untitled,
+    dateLabel: formatDateTime(src.recordedAt, opts.timeZone, R.intl),
     durationLabel: formatDuration(src.durationS),
-    generatedAt: formatDay(opts.now ?? new Date(), opts.timeZone),
+    generatedAt: formatDay(opts.now ?? new Date(), opts.timeZone, R.intl),
     analysis: src.analysis,
     stats: src.stats,
     dynamics:
@@ -97,11 +107,17 @@ const md = (s: string) => plainText(s).replace(/</g, "&lt;").replace(/>/g, "&gt;
  */
 export function recordingMarkdown(
   src: ReportSource,
-  opts: { timeZone: string; labels?: PdfLabels },
+  opts: { timeZone: string; locale?: string | null },
 ): string {
-  const L = opts.labels ?? PDF_LABELS_ES;
+  const R = reportLabels(opts.locale);
+  const L = R.pdf;
   const a = src.analysis;
-  const speakers = speakerDirectory([...new Set(src.segments.map((s) => s.speaker))], src.analysis);
+  const speakers = speakerDirectory(
+    [...new Set(src.segments.map((s) => s.speaker))],
+    src.analysis,
+    6,
+    speakerWord(opts.locale),
+  );
   const out: string[] = [];
   const yaml = (v: string) => JSON.stringify(v);
   out.push(
@@ -109,13 +125,13 @@ export function recordingMarkdown(
     `title: ${yaml(src.title)}`,
     `date: ${src.recordedAt.toISOString()}`,
     `duration: ${yaml(formatDuration(src.durationS))}`,
-    `type: ${yaml(MEETING_TYPE_ES[a?.meeting_type ?? "other"] ?? "Grabación")}`,
+    `type: ${yaml(R.meetingTypes[a?.meeting_type ?? "other"] ?? R.untitled)}`,
     "source: OpenNotetaker",
     "---",
     "",
     `# ${md(src.title)}`,
     "",
-    `_${formatDateTime(src.recordedAt, opts.timeZone)} · ${formatDuration(src.durationS)}_`,
+    `_${formatDateTime(src.recordedAt, opts.timeZone, R.intl)} · ${formatDuration(src.durationS)}_`,
     "",
   );
   const section = (title: string, lines: string[]) => {
@@ -132,7 +148,7 @@ export function recordingMarkdown(
   section(
     L.tasks,
     src.tasks.map((t) => {
-      const meta = [t.owner, t.dueDate ? formatIsoDate(t.dueDate) : null].filter(Boolean);
+      const meta = [t.owner, t.dueDate ? formatIsoDate(t.dueDate, R.intl) : null].filter(Boolean);
       return `- [${t.done ? "x" : " "}] ${md(t.text)}${meta.length ? ` — ${md(meta.join(" · "))}` : ""}`;
     }),
   );
@@ -140,7 +156,7 @@ export function recordingMarkdown(
     section(
       L.deadlines,
       a.deadlines.map(
-        (d) => `- **${md(d.date ? formatIsoDate(d.date) : d.date_text)}** — ${md(d.text)}`,
+        (d) => `- **${md(d.date ? formatIsoDate(d.date, R.intl) : d.date_text)}** — ${md(d.text)}`,
       ),
     );
     section(

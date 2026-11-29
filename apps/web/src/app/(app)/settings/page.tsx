@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { LanguagePicker } from "@/components/language-picker";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { BackupSettings } from "@/components/settings/backup-settings";
 import { CalendarFeed } from "@/components/settings/calendar-feed";
@@ -18,6 +19,7 @@ import { getBackupToDrive, listBackupRuns } from "@/lib/server/backups";
 import { hasCalendarFeed } from "@/lib/server/calendar";
 import { getDriveStatus, googleServices } from "@/lib/server/google";
 import { listCalendarLinks } from "@/lib/server/google-calendar";
+import { getIntlLocale } from "@/lib/server/locale";
 import { getPlaudStatus } from "@/lib/server/plaud";
 import { getUserSettings, listIngestTokens } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
@@ -45,6 +47,7 @@ export default async function SettingsPage() {
     : [[], false];
   const h = await headers();
   const tz = loadWebEnv().DEFAULT_TIMEZONE;
+  const lc = await getIntlLocale();
   const origin =
     process.env.AUTH_URL ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
 
@@ -67,6 +70,16 @@ export default async function SettingsPage() {
           }}
         />
       </section>
+      <section className="flex flex-wrap items-center gap-4 rounded-2xl border bg-card p-5">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-medium">{t("language.title")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t("language.description")}</p>
+        </div>
+        <LanguagePicker
+          label={t("language.title")}
+          value={settings?.locale === "en" || settings?.locale === "es" ? settings.locale : "auto"}
+        />
+      </section>
       {admin && (
         <Link
           href="/settings/providers"
@@ -87,7 +100,7 @@ export default async function SettingsPage() {
           plaud
             ? {
                 status: plaud.status as "active" | "reauth" | "error",
-                lastSync: plaud.lastSyncAt ? formatDateTime(plaud.lastSyncAt, tz) : null,
+                lastSync: plaud.lastSyncAt ? formatDateTime(plaud.lastSyncAt, tz, lc) : null,
               }
             : null
         }
@@ -99,7 +112,7 @@ export default async function SettingsPage() {
             ? {
                 status: drive.status,
                 summary: drive.lastSyncAt
-                  ? t("drive.lastArchive", { when: formatDateTime(drive.lastSyncAt, tz) })
+                  ? t("drive.lastArchive", { when: formatDateTime(drive.lastSyncAt, tz, lc) })
                   : t("drive.neverArchived"),
               }
             : null
@@ -137,9 +150,9 @@ export default async function SettingsPage() {
             id: r.id,
             name: r.name,
             status: r.status,
-            size: r.bytes ? formatBytes(r.bytes) : null,
+            size: r.bytes ? formatBytes(r.bytes, lc) : null,
             drive: r.drive,
-            when: formatDateTime(r.finishedAt, tz),
+            when: formatDateTime(r.finishedAt, tz, lc),
           }))}
         />
       )}
@@ -151,7 +164,7 @@ export default async function SettingsPage() {
           id: tk.id,
           label: tk.label,
           // Formatted on the server in the user's time zone (no hydration mismatch).
-          lastUsedAt: tk.lastUsedAt ? formatDateTime(tk.lastUsedAt, tz) : null,
+          lastUsedAt: tk.lastUsedAt ? formatDateTime(tk.lastUsedAt, tz, lc) : null,
           revokedAt: tk.revokedAt?.toISOString() ?? null,
         }))}
       />

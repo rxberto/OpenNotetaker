@@ -7,6 +7,7 @@ import { StackedBars } from "@/components/usage/stacked-bars";
 import { StatTile } from "@/components/usage/stat-tile";
 import { formatDuration, formatEur } from "@/lib/format";
 import { isAdmin } from "@/lib/server/admin";
+import { getIntlLocale } from "@/lib/server/locale";
 import { currentUserId } from "@/lib/server/session";
 import { getUsageOverview } from "@/lib/server/usage";
 
@@ -19,6 +20,7 @@ export default async function UsagePage() {
   if (!userId) redirect("/login");
   const admin = await isAdmin(userId);
   const t = await getTranslations("usage");
+  const lc = await getIntlLocale();
   const u = await getUsageOverview(userId, admin ? "instance" : "user");
   const now = new Date();
   const monthName = MONTHS[now.getUTCMonth()] ?? "";
@@ -54,7 +56,7 @@ export default async function UsagePage() {
         <div className="grid grid-cols-2 gap-3">
           <StatTile
             label={t("tiles.lastMonth")}
-            value={formatEur(u.spentLastMonth)}
+            value={formatEur(u.spentLastMonth, lc)}
             delta={
               delta == null
                 ? null
@@ -68,7 +70,7 @@ export default async function UsagePage() {
           />
           <StatTile
             label={t("tiles.perHour")}
-            value={u.costPerAudioHour == null ? "—" : formatEur(u.costPerAudioHour)}
+            value={u.costPerAudioHour == null ? "—" : formatEur(u.costPerAudioHour, lc)}
           />
           <StatTile label={t("tiles.audio")} value={formatDuration(u.audioHoursThisMonth * 3600)} />
           <StatTile label={t("tiles.recordings")} value={String(u.recordingsThisMonth)} />
@@ -117,7 +119,7 @@ export default async function UsagePage() {
                     <span>
                       {t.has(`providers.${p.provider}`) ? t(`providers.${p.provider}`) : p.provider}
                     </span>
-                    <span className="tabular-nums">{formatEur(p.cost)}</span>
+                    <span className="tabular-nums">{formatEur(p.cost, lc)}</span>
                   </div>
                   <div
                     className="mt-1.5 h-2 rounded-full"
@@ -151,7 +153,7 @@ export default async function UsagePage() {
                         {formatDuration(r.durationS)}
                       </span>
                     </td>
-                    <td className="py-2 text-right tabular-nums">{formatEur(r.cost)}</td>
+                    <td className="py-2 text-right tabular-nums">{formatEur(r.cost, lc)}</td>
                   </tr>
                 ))}
               </tbody>

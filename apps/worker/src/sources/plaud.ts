@@ -114,12 +114,7 @@ export async function pollPlaudAccount(ctx: PipelineContext, row: IntegrationRow
     if (reauth) {
       if (row.status !== "reauth") {
         await setIntegration(ctx, row, "reauth");
-        await notifyUsers(
-          ctx,
-          [row.userId],
-          "Reconecta tu Plaud",
-          "La sesión con Plaud ha caducado. Entra en Ajustes y pulsa «Reconectar» para seguir importando.",
-        ).catch(() => {});
+        await notifyUsers(ctx, [row.userId], "plaudReauth").catch(() => {});
       }
       return;
     }
