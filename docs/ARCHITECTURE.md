@@ -22,7 +22,7 @@
 - **web:** UI, autenticación, API REST interna, endpoint de ingesta, chat en streaming y Web Push.
 - **worker:** consume la cola de pg-boss, ejecuta los pasos del pipeline y el poller de fuentes (Plaud). Al arrancar aplica las migraciones de Drizzle (`packages/db/drizzle`), así que basta con `docker compose up -d`.
 - **postgres:** datos de la aplicación y cola de trabajos.
-- **backup** (fase 4): contenedor con cron que ejecuta `pg_dump` y lo sube a Drive.
+- **copias de seguridad:** dentro del worker (cola `system.backup`, programada con `BACKUP_CRON`), no en un contenedor aparte. Ver «Copias de seguridad».
 - **proxy:** el que ya tenga el VPS (Nginx, Caddy o Traefik) o el Caddy incluido como perfil opcional (fase 5).
 
 ## Pipeline
@@ -170,6 +170,15 @@ interface RecordingSource {
 - **Cliente** (`packages/providers/src/storage/google`): Drive v3 sobre `fetch`, sin SDK. Cada carpeta y archivo lleva `appProperties.ontKey`, y se busca por esa clave, nunca por nombre: reintentar actualiza el mismo archivo y, si el hash (`ontSha`) no cambia, ni siquiera se sube. Subidas reanudables por trozos de 8 MiB (memoria acotada), con la URL de sesión fijada a `www.googleapis.com`. `DriveStorageProvider` implementa `StorageProvider` (rutas → carpetas; `delete` = papelera). `FakeDrive` simula la API para los tests y el modo fixtures (persistido en `STORAGE_DIR/fixture-drive`).
 - **Archivo** (`apps/worker/src/drive/archive.ts`, cola `drive.archive`): tras cada análisis se encola; el job comprueba `user_settings.archive_to_drive` (desactivado por defecto) y sube `OpenNotetaker/AAAA-MM-DD – Título/` con `audio.<ext>`, `<título>.md` y `<título>.pdf`. La fecha va en la zona del usuario y, si cambia el título, se renombra la carpeta. Sus fallos nunca cambian el estado de la grabación (sin dead letter; 5 reintentos solo si son de red, 429 o 5xx). Se guarda `recordings.archived_at`. «Archivar también las anteriores» encola las terminadas sin archivar. Nunca se borra nada.
 - **Informe compartido** (`packages/report`): datos del PDF, el `.md` (front matter + resumen, tareas, plazos, decisiones, compromisos, preguntas y transcripción, sin HTML) y el render con `@react-pdf/renderer`. Lo usan la ruta `/api/recordings/:id/pdf` y el worker.
+
+## Copias de seguridad
+
+- `apps/worker/src/backup`: `pg_dump --format=custom` (credenciales por variables `PG*`, nunca en los argumentos) → `encryptBackupStream` (`packages/core/src/backup-crypto.ts`) → archivo temporal → `rename` a `/backups/opennotetaker-AAAA-MM-DD.dump.enc` (0600, volumen solo del worker).
+- **Formato:** `ONTBK1` | id de clave (8 B, HMAC) | sal (16) | IV (12) | cifrado… | tag GCM (16). La clave sale de HKDF-SHA256(`BACKUP_ENCRYPTION_KEY` o `APP_ENCRYPTION_KEY`, sal, "opennotetaker:backup:v1").
+- **Rotación** (`rotation.ts`, función pura con tests): 14 más recientes + la más reciente de cada una de las 8 últimas semanas ISO. Solo toca archivos con nuestro patrón de nombre.
+- **Drive:** si un administrador activa `user_settings.backup_to_drive` (el worker comprueba otra vez que sea admin), se sube con `DriveStorageProvider` a `OpenNotetaker/Copias de seguridad/` y lo caducado va a la papelera.
+- Cada ejecución queda en `backup_runs` (nombre, bytes, estado, si fue a Drive). Si falla, push a los administradores.
+- **CLI** (`src/backup/cli.ts`): `backup`, `decrypt`, `restore [--target] --yes`. La restauración solo usa el texto descifrado si el tag verifica y ejecuta `pg_restore --single-transaction`.
 
 ## Infografía
 

@@ -44,6 +44,8 @@ for (let i = 0; i < 90; i++) {
   await new Promise((r) => setTimeout(r, 1000));
 }
 
+// Start clean even if a previous run stopped halfway (its integrations would change the UI).
+sql("delete from users where email = 'e2e@example.com'");
 const userId = sql(
   "insert into users(email, name) values ('e2e@example.com', 'E2E') on conflict (email) do update set name = excluded.name returning id",
 ).split("\n")[0];
@@ -334,15 +336,16 @@ for (let i = 0; i < 60 && !archivedAt; i++) {
   );
 }
 assert(!!archivedAt, "finished recording archived to Drive automatically");
-const driveFiles = JSON.parse(
+const allDrive = JSON.parse(
   compose("exec", "-T", "worker", "cat", "/data/fixture-drive/index.json"),
 ).filter((f) => !f.trashed);
-const byId = new Map(driveFiles.map((f) => [f.id, f]));
+const byId = new Map(allDrive.map((f) => [f.id, f]));
 const pathOf = (f) =>
   f.parents[0] && byId.get(f.parents[0]) ? `${pathOf(byId.get(f.parents[0]))}/${f.name}` : f.name;
+const driveFiles = allDrive.filter((f) => f.appProperties.ontKey?.startsWith(`rec:${plaudId}`));
 const paths = driveFiles.map(pathOf).sort();
 assert(
-  paths.length === 5 &&
+  paths.length === 4 &&
     /^OpenNotetaker\/\d{4}-\d{2}-\d{2} – .+\/audio\.mp3$/.test(
       paths.find((p) => p.endsWith(".mp3")) ?? "",
     ) &&
@@ -356,6 +359,119 @@ assert(
   mdText.includes("## Tareas") && mdText.includes("## Transcripción"),
   "archived notes include tasks and the transcript",
 );
+
+// Nightly backup: encrypted pg_dump → local volume (+ the admin's simulated Drive) → restore it
+// into a scratch database and compare.
+sql(`update user_settings set backup_to_drive = true where user_id = '${userId}'`);
+const backup = JSON.parse(
+  compose(
+    "exec",
+    "-T",
+    "-e",
+    "ADMIN_EMAILS=e2e@example.com",
+    "worker",
+    "node",
+    "--import",
+    "tsx",
+    "src/backup/cli.ts",
+    "backup",
+  )
+    .trim()
+    .split("\n")
+    .at(-1),
+);
+assert(
+  /^opennotetaker-\d{4}-\d{2}-\d{2}\.dump\.enc$/.test(backup.name) && backup.bytes > 1000,
+  `backup written (${backup.bytes} bytes)`,
+);
+const head = execFileSync(
+  "docker",
+  ["compose", "exec", "-T", "worker", "head", "-c", "6", `/backups/${backup.name}`],
+  { cwd: root },
+).toString();
+const leaks = compose(
+  "exec",
+  "-T",
+  "worker",
+  "sh",
+  "-c",
+  `grep -c -a -e PGDMP -e e2e@example.com /backups/${backup.name} || true`,
+).trim();
+assert(
+  head === "ONTBK1" && leaks === "0",
+  "backup is encrypted (no dump header or emails in clear)",
+);
+assert(backup.drive === true, "backup uploaded to the admin's Drive");
+const drivePaths = JSON.parse(
+  compose("exec", "-T", "worker", "cat", "/data/fixture-drive/index.json"),
+)
+  .filter((f) => !f.trashed)
+  .map((f) => f.name);
+assert(
+  drivePaths.includes("Copias de seguridad") && drivePaths.includes(backup.name),
+  "Drive has OpenNotetaker/Copias de seguridad/<backup>",
+);
+assert(
+  sql(
+    `select status || '|' || drive from backup_runs where name = '${backup.name}' order by finished_at desc limit 1`,
+  ) === "ok|true",
+  "backup run recorded",
+);
+sql("drop database if exists ont_restore_check");
+sql("create database ont_restore_check");
+compose(
+  "exec",
+  "-T",
+  "worker",
+  "node",
+  "--import",
+  "tsx",
+  "src/backup/cli.ts",
+  "restore",
+  `/backups/${backup.name}`,
+  "--target-db",
+  "ont_restore_check",
+);
+const restored = compose(
+  "exec",
+  "-T",
+  "db",
+  "psql",
+  "-U",
+  "ont",
+  "-d",
+  "ont_restore_check",
+  "-tAc",
+  `select count(*) from recordings where user_id = '${userId}'`,
+).trim();
+const original = sql(`select count(*) from recordings where user_id = '${userId}'`);
+assert(
+  restored === original && Number(original) >= 2,
+  `backup restores into a fresh database (${restored} recordings)`,
+);
+sql("drop database ont_restore_check");
+const wrongKey = (() => {
+  try {
+    compose(
+      "exec",
+      "-T",
+      "-e",
+      "BACKUP_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "worker",
+      "node",
+      "--import",
+      "tsx",
+      "src/backup/cli.ts",
+      "decrypt",
+      `/backups/${backup.name}`,
+      "/tmp/opennotetaker/x.dump",
+    );
+    return "decrypted";
+  } catch (err) {
+    return String(err.stderr ?? err.message);
+  }
+})();
+assert(wrongKey.includes("different key"), "a backup can't be opened with another key");
 
 sql(`delete from users where id = '${userId}'`);
 console.log("e2e smoke passed");

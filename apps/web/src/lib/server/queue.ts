@@ -7,6 +7,7 @@ export const QUEUES = { transcribe: "pipeline.transcribe", analyze: "pipeline.an
 export const ADMIN_ALERT_QUEUE = "system.admin_alert";
 export const POLL_QUEUE = "sources.poll";
 export const ARCHIVE_QUEUE = "drive.archive";
+export const BACKUP_QUEUE = "system.backup";
 
 let boss: Promise<PgBoss> | undefined;
 
@@ -55,4 +56,10 @@ export async function sendArchive(recordingIds: string[]) {
   for (const recordingId of recordingIds) {
     await b.send(ARCHIVE_QUEUE, { recordingId }, { singletonKey: `${recordingId}:archive` });
   }
+}
+
+/** "Back up now" (admins). One pending backup at most. */
+export async function sendBackup() {
+  const b = await getBoss();
+  await b.send(BACKUP_QUEUE, {}, { singletonKey: "backup:manual" });
 }

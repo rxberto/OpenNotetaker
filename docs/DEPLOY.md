@@ -155,15 +155,53 @@ Abre la web en Safari → Compartir → Añadir a pantalla de inicio. Abre la ap
 
 ## 10. Copias de seguridad y restauración
 
-> Llega en la fase 4. Mientras tanto, haz copias a mano: `docker compose exec -T db pg_dump -Fc -U ont opennotetaker > opennotetaker-$(date +%F).dump`
+**Qué se hace solo:** cada noche (`BACKUP_CRON`, por defecto `30 3 * * *` en `DEFAULT_TIMEZONE`) el worker:
 
-- El contenedor `backup` ejecuta `pg_dump -Fc` cada día a las 03:30 y lo sube a `OpenNotetaker/Backups/` en Drive (se guardan 14 diarias y 8 semanales).
-- Restaurar:
+1. ejecuta `pg_dump --format=custom`;
+2. lo **cifra en streaming** antes de escribirlo en disco (AES-256-GCM);
+3. guarda `opennotetaker-AAAA-MM-DD.dump.enc` en el volumen `backups`, que solo monta el worker;
+4. aplica la rotación: **14 diarias + 8 semanales** (la más reciente de cada una de las últimas 8 semanas).
+
+Si en **Ajustes → Copias de seguridad** (solo administradores) activas «Subir también a mi Google Drive», cada copia se sube además a `OpenNotetaker/Copias de seguridad/`. Las que salen de la rotación se mueven a la **papelera** de Drive (recuperables 30 días), nunca se borran definitivamente. Si una copia falla, los administradores reciben un push. `BACKUP_CRON=off` las desactiva.
+
+**Clave de cifrado:** por defecto se deriva de `APP_ENCRYPTION_KEY` con HKDF-SHA256, con una sal aleatoria por archivo y una etiqueta propia («opennotetaker:backup:v1»).
+
+- **Por qué:** una copia no sirve sin `APP_ENCRYPTION_KEY` (todas las API keys y tokens de dentro van sellados con ella). Así hay un único secreto que custodiar, y aun así la clave de las copias nunca es la que sella los secretos.
+- **`BACKUP_ENCRYPTION_KEY` (opcional):** úsala si rotas la clave maestra a menudo o si quieres entregar las copias a alguien que no deba tener la clave de la app.
+- **Guarda la clave fuera del servidor** (en un gestor de contraseñas). Sin ella, las copias son ilegibles. Si rotas la clave maestra, conserva la anterior para abrir las copias antiguas.
+
+**Copia manual:** botón «Hacer copia ahora» en Ajustes, o:
+
 ```bash
-docker compose exec -T db pg_restore -U ont -d opennotetaker --clean < opennotetaker-AAAA-MM-DD.dump
+docker compose exec worker node --import tsx src/backup/cli.ts backup
 ```
 
+**Restaurar** (sustituye los datos actuales):
+
+```bash
+# 1. Para la web y el worker (la base de datos sigue en marcha)
+docker compose stop web worker
+# 2. Si la copia viene de Drive, descárgala y ponla en la carpeta actual. Luego:
+docker compose run --rm -v "$PWD:/restore:ro" worker \
+  node --import tsx src/backup/cli.ts restore /restore/opennotetaker-AAAA-MM-DD.dump.enc --yes
+#    (o, si está en el volumen del servidor: ... restore /backups/opennotetaker-AAAA-MM-DD.dump.enc --yes)
+# 3. Arranca de nuevo
+docker compose up -d
+```
+La restauración descifra a un archivo temporal y solo lo usa si la etiqueta de autenticación cuadra: una copia corrupta, manipulada o con otra clave se rechaza antes de tocar la base de datos. Después ejecuta `pg_restore --clean --if-exists --single-transaction`, así que o se restaura todo o nada.
+
+**Probar una copia sin tocar producción:**
+
+```bash
+docker compose exec db createdb -U ont prueba_restore
+docker compose exec worker node --import tsx src/backup/cli.ts restore \
+  /backups/opennotetaker-AAAA-MM-DD.dump.enc --target-db prueba_restore
+docker compose exec db dropdb -U ont prueba_restore
+```
+El e2e de CI hace exactamente esto en cada push. **Descifrar sin restaurar:** `... src/backup/cli.ts decrypt <archivo.enc> <salida.dump>`.
+
 - Prueba una restauración al menos una vez después del primer despliegue.
+- Copia también, de vez en cuando, el volumen `audio` (los audios no van en el dump) o activa el archivo en Drive.
 
 ## 11. Actualizar
 

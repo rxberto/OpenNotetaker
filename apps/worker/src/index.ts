@@ -3,6 +3,8 @@ import { createLogger } from "@opennotetaker/core/logger";
 import { createDb } from "@opennotetaker/db";
 import { runMigrations } from "@opennotetaker/db/migrate";
 import { PgBoss } from "pg-boss";
+import { adminUserIds } from "./backup/admins";
+import { runBackup } from "./backup/run";
 import { archiveRecording } from "./drive/archive";
 import { ensureVapidKeys, notifyUsers } from "./notify";
 import type { PipelineContext } from "./pipeline/context";
@@ -66,6 +68,25 @@ await boss.work<PipelineJob>(QUEUES.analyze, { localConcurrency: 2 }, async ([jo
 await boss.work<PipelineJob>(QUEUES.archive, { localConcurrency: 1 }, async ([job]) => {
   if (job) await archiveRecording(ctx, job.data.recordingId);
 });
+await boss.createQueue(QUEUES.backup, {
+  retryLimit: 1,
+  retryDelay: 600,
+  expireInSeconds: 2 * 60 * 60,
+});
+await boss.work(QUEUES.backup, async () => {
+  await runBackup(ctx, () => adminUserIds(db));
+});
+if (env.BACKUP_CRON === "off") {
+  await boss.unschedule(QUEUES.backup).catch(() => {});
+  log.warn("nightly backups are disabled (BACKUP_CRON=off)");
+} else {
+  await boss.schedule(
+    QUEUES.backup,
+    env.BACKUP_CRON,
+    {},
+    { tz: env.DEFAULT_TIMEZONE, singletonKey: "backup" },
+  );
+}
 await boss.work<PipelineJob>(QUEUES.failed, async ([job]) => {
   if (job) await markExhausted(ctx, job.data.recordingId);
 });

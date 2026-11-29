@@ -78,6 +78,20 @@ API keys added in **Settings → AI providers** are protected like this:
   old backups (rotation), and it moves them to the Drive **trash** (restorable for 30 days).
 - **No content in logs.** Only IDs, counts and HTTP status codes; never file names, titles or tokens.
 
+## Backups
+
+- **Encrypted before they touch the disk:** `pg_dump` output is streamed through AES-256-GCM
+  (key derived with HKDF-SHA256 from `APP_ENCRYPTION_KEY`, or a dedicated
+  `BACKUP_ENCRYPTION_KEY`, with a random salt per file). The file in the `backups` volume and the
+  copy in Drive are ciphertext only.
+- **Integrity-checked restores:** the plaintext is used only after the GCM tag verifies, and a
+  file encrypted with another key is rejected with a clear message. `pg_restore` runs in a
+  single transaction.
+- **Database credentials** are passed to `pg_dump`/`pg_restore` through libpq environment
+  variables, never as process arguments.
+- **Admins only:** the backups volume is mounted only in the worker; uploading to Drive is an
+  admin setting, re-checked by the worker. Old copies go to the Drive trash, never purged.
+
 ## Calendar subscription
 
 The optional calendar feed (`/api/calendar/<token>.ics`) can't use your session, because calendar

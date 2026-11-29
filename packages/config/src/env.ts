@@ -73,6 +73,14 @@ export const workerEnvSchema = baseEnvSchema.extend({
   /** Same OAuth client as the sign-in: the worker refreshes the Google Drive tokens with it. */
   GOOGLE_CLIENT_ID: optionalString,
   GOOGLE_CLIENT_SECRET: optionalString,
+  /** Nightly encrypted pg_dump (cron, in DEFAULT_TIMEZONE). "off" disables it. */
+  BACKUP_CRON: z.string().default("30 3 * * *"),
+  /** Where the encrypted backups are kept (a volume mounted only in the worker). */
+  BACKUP_DIR: z.string().default("/backups"),
+  /** Optional dedicated backup key; empty = derived from APP_ENCRYPTION_KEY (HKDF). */
+  BACKUP_ENCRYPTION_KEY: z.preprocess(emptyToUndefined, encryptionKey.optional()),
+  PG_DUMP_PATH: z.string().default("pg_dump"),
+  PG_RESTORE_PATH: z.string().default("pg_restore"),
 });
 
 export type BaseEnv = z.infer<typeof baseEnvSchema>;
@@ -90,7 +98,12 @@ export class EnvValidationError extends Error {
  * `<NAME>_FILE` support (Docker/Kubernetes secrets): the value is read from that file so the
  * secret never appears in the process environment listing or in compose files.
  */
-const FILE_VARS = ["APP_ENCRYPTION_KEY", "AUTH_SECRET", "GOOGLE_CLIENT_SECRET"] as const;
+const FILE_VARS = [
+  "APP_ENCRYPTION_KEY",
+  "AUTH_SECRET",
+  "GOOGLE_CLIENT_SECRET",
+  "BACKUP_ENCRYPTION_KEY",
+] as const;
 
 export function resolveFileVars(source: EnvSource): EnvSource {
   const out = { ...source };

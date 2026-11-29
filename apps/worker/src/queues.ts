@@ -14,6 +14,8 @@ export const QUEUES = {
   failed: "pipeline.failed",
   /** Optional copy of a finished recording to the user's Google Drive. */
   archive: "drive.archive",
+  /** Nightly encrypted database backup (scheduled + "Back up now"). */
+  backup: "system.backup",
   /** Security alerts to admins (provider/key changes). */
   adminAlert: "system.admin_alert",
 } as const;

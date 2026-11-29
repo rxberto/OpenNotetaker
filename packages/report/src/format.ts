@@ -61,3 +61,15 @@ export function daysUntil(iso: string, now: Date, timeZone: string): number {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
   return Math.round((Date.parse(iso) - Date.parse(today)) / 86_400_000);
 }
+
+/** 1536 → "1,5 KB" */
+export function formatBytes(bytes: number): string {
+  const units = ["B", "KB", "MB", "GB"];
+  let v = bytes;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${new Intl.NumberFormat("es-ES", { maximumFractionDigits: i === 0 ? 0 : 1 }).format(v)} ${units[i]}`;
+}

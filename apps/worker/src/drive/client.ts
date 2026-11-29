@@ -25,12 +25,12 @@ export class DriveUnavailableError extends Error {
   }
 }
 
-let fake: FakeDrive | undefined;
-/** Fixtures mode: one simulated Drive per process, persisted under STORAGE_DIR for the e2e. */
-export const fixtureDrive = (ctx: PipelineContext) => {
-  fake ??= new FakeDrive("fixture", path.join(ctx.env.STORAGE_DIR, "fixture-drive"));
-  return fake;
-};
+/**
+ * Fixtures mode: a simulated Drive persisted under STORAGE_DIR (the e2e inspects it). Loaded from
+ * disk on every use so it always reflects the directory (jobs run one at a time per queue).
+ */
+export const fixtureDrive = (ctx: PipelineContext) =>
+  new FakeDrive("fixture", path.join(ctx.env.STORAGE_DIR, "fixture-drive"));
 
 const refreshMargin = 5 * 60_000;
 

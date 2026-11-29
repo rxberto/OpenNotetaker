@@ -393,6 +393,26 @@
       "howGoogle": "Google Calendar (web): Otros calendarios → + → Desde URL.",
       "howOutlook": "Outlook: Añadir calendario → Suscribirse desde la web.",
       "privacy": "Solo lectura: incluye el título y la fecha de cada plazo y un enlace a la grabación, nunca la transcripción. Tu app de calendario descargará esos datos; quien tenga el enlace podría verlos, por eso puedes cambiarlo o desactivarlo cuando quieras."
+    },
+    "backups": {
+      "title": "Copias de seguridad",
+      "description": "Cada noche se hace una copia cifrada de la base de datos. Se guardan 14 diarias y 8 semanales.",
+      "adminOnly": "Solo administradores",
+      "encrypted": "Cifrada con AES-256-GCM antes de salir del servidor. Sin tu clave (APP_ENCRYPTION_KEY) no se puede leer.",
+      "driveLabel": "Subir también a mi Google Drive",
+      "driveHint": "Carpeta OpenNotetaker › Copias de seguridad. Las copias que salen de la rotación van a la papelera de Drive (recuperables 30 días).",
+      "driveNeeded": "Conecta Google Drive arriba para activarlo.",
+      "now": "Hacer copia ahora",
+      "none": "Todavía no hay ninguna copia. La primera se hace esta noche.",
+      "local": "En el servidor",
+      "drive": "Servidor + Drive",
+      "failed": "Falló",
+      "toast": {
+        "queued": "Copia en marcha. Tarda menos de un minuto.",
+        "slowDown": "Ya hay una copia reciente en marcha.",
+        "on": "Las copias también irán a tu Drive.",
+        "off": "Las copias se quedan solo en el servidor."
+      }
     }
   },
   "profile": {

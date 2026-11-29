@@ -5,14 +5,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ProfileForm } from "@/components/profile/profile-form";
+import { BackupSettings } from "@/components/settings/backup-settings";
 import { CalendarFeed } from "@/components/settings/calendar-feed";
 import { DriveArchive } from "@/components/settings/drive-archive";
 import { DriveConnect } from "@/components/settings/drive-connect";
 import { IngestTokens } from "@/components/settings/ingest-tokens";
 import { NotificationsSettings } from "@/components/settings/notifications";
 import { PlaudConnect } from "@/components/settings/plaud-connect";
-import { formatDateTime } from "@/lib/format";
+import { formatBytes, formatDateTime } from "@/lib/format";
 import { isAdmin } from "@/lib/server/admin";
+import { getBackupToDrive, listBackupRuns } from "@/lib/server/backups";
 import { hasCalendarFeed } from "@/lib/server/calendar";
 import { getDriveStatus } from "@/lib/server/google-drive";
 import { getPlaudStatus } from "@/lib/server/plaud";
@@ -33,6 +35,9 @@ export default async function SettingsPage() {
     hasCalendarFeed(userId),
     getDriveStatus(userId),
   ]);
+  const [backupRuns, backupToDrive] = admin
+    ? await Promise.all([listBackupRuns(), getBackupToDrive(userId)])
+    : [[], false];
   const h = await headers();
   const tz = loadWebEnv().DEFAULT_TIMEZONE;
   const origin =
@@ -101,6 +106,20 @@ export default async function SettingsPage() {
           />
         )}
       </DriveConnect>
+      {admin && (
+        <BackupSettings
+          toDrive={backupToDrive}
+          driveConnected={drive?.status === "active"}
+          runs={backupRuns.map((r) => ({
+            id: r.id,
+            name: r.name,
+            status: r.status,
+            size: r.bytes ? formatBytes(r.bytes) : null,
+            drive: r.drive,
+            when: formatDateTime(r.finishedAt, tz),
+          }))}
+        />
+      )}
       <CalendarFeed active={calendarFeed} />
       <NotificationsSettings notifyOnDone={settings?.notifyOnDone ?? true} />
       <IngestTokens

@@ -71,6 +71,8 @@ export const userSettings = pgTable("user_settings", {
   deleteFromSourceAfterArchive: boolean().notNull().default(false),
   /** Copy every finished recording to Google Drive (audio + .md + PDF). Off until enabled. */
   archiveToDrive: boolean().notNull().default(false),
+  /** Admins only: also upload the nightly encrypted database backup to their Drive. */
+  backupToDrive: boolean().notNull().default(false),
   updatedAt: updatedAt(),
 });
 
@@ -315,6 +317,25 @@ export const aiSettings = pgTable("ai_settings", {
   updatedBy: uuid().references(() => users.id, { onDelete: "set null" }),
   updatedAt: updatedAt(),
 });
+
+/** Nightly encrypted pg_dump runs (local volume, optionally the admin's Drive). */
+export const backupRuns = pgTable(
+  "backup_runs",
+  {
+    id: id(),
+    /** File name: opennotetaker-AAAA-MM-DD.dump.enc */
+    name: text().notNull(),
+    status: text().notNull(), // ok | failed
+    bytes: bigint({ mode: "number" }),
+    /** Also uploaded to Drive (admin's account). */
+    drive: boolean().notNull().default(false),
+    /** Short technical message only. */
+    error: text(),
+    startedAt: timestamp({ withTimezone: true }).notNull(),
+    finishedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.finishedAt.desc())],
+);
 
 /** Security-relevant changes (who/what/when). Never stores secret values. */
 export const auditLog = pgTable(

@@ -7,7 +7,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { archiveExisting, toggleArchive } from "@/app/(app)/settings/drive-actions";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
 
 /** Settings → Google Drive → automatic archive switch (off by default) + backlog button. */
 export function DriveArchive({
@@ -35,32 +35,19 @@ export function DriveArchive({
           </p>
           <p className="mt-0.5 text-sm text-muted-foreground">{t("hint")}</p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
+        <Switch
+          checked={on}
           aria-labelledby="archive-label"
           disabled={disabled || busy}
-          onClick={() => {
-            const next = !on;
+          className="mt-0.5"
+          onCheckedChange={(next) => {
             setOn(next);
             start(async () => {
               await toggleArchive(next);
               toast.success(t(next ? "toast.on" : "toast.off"));
             });
           }}
-          className={cn(
-            "relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
-            on ? "bg-primary" : "bg-input dark:bg-input/80",
-          )}
-        >
-          <span
-            className={cn(
-              "pointer-events-none block size-5 rounded-full bg-background shadow-sm ring-0 transition-transform",
-              on ? "translate-x-5" : "translate-x-0.5",
-            )}
-          />
-        </button>
+        />
       </div>
 
       <div className="space-y-1.5 rounded-lg bg-background/60 p-3 text-xs text-muted-foreground">

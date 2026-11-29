@@ -20,11 +20,12 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 FROM base AS runner
 ENV NODE_ENV=production
 # ffmpeg/ffprobe: probe, normalize and chunk audio before transcription.
-RUN apk add --no-cache ffmpeg
+# postgresql16-client: pg_dump/pg_restore for the nightly encrypted backups (same major as the db).
+RUN apk add --no-cache ffmpeg postgresql16-client
 COPY --from=deps /app /app
 COPY packages packages
 COPY apps/worker apps/worker
-RUN mkdir -p /tmp/opennotetaker /data && chown node:node /tmp/opennotetaker /data
+RUN mkdir -p /tmp/opennotetaker /data /backups && chown node:node /tmp/opennotetaker /data /backups && chmod 700 /backups
 USER node
 WORKDIR /app/apps/worker
 CMD ["node", "--import", "tsx", "src/index.ts"]

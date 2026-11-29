@@ -22,7 +22,8 @@ services:
     env_file: .env
     depends_on: { db: { condition: service_healthy } }
     networks: [internal]
-    volumes: [audio:/data, tmp:/tmp/opennotetaker]
+    # backups: encrypted nightly pg_dump, mounted only here (the web never sees it)
+    volumes: [audio:/data, tmp:/tmp/opennotetaker, backups:/backups]
     mem_limit: 768m
     cpus: 1.0
     restart: unless-stopped
@@ -42,5 +43,6 @@ volumes:
   db: {}
   audio: {}
   tmp: {}
+  backups: {}
 networks:
   internal: {}
