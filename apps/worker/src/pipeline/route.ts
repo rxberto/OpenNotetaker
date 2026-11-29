@@ -5,7 +5,7 @@ import { PipelineError } from "@opennotetaker/core";
  * Hybrid speech-to-text routing (docs/ARCHITECTURE.md → Transcripción híbrida). Pure, so every
  * rule is unit-tested without providers or a database.
  */
-export type TranscriptRoute = "primary" | "long_audio" | "failover" | "quality";
+export type TranscriptRoute = "primary" | "long_audio" | "failover" | "quality" | "manual";
 
 export interface RouteCandidate {
   id: string;

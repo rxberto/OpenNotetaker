@@ -1,7 +1,7 @@
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { NORMALIZED_MIME, normalizeAudio, probeAudio } from "@opennotetaker/audio";
-import type { RecordingStatus } from "@opennotetaker/core";
+import { PipelineError, type RecordingStatus } from "@opennotetaker/core";
 import { schema } from "@opennotetaker/db";
 import type { TranscriptionProvider } from "@opennotetaker/providers";
 import { and, eq } from "drizzle-orm";
@@ -10,7 +10,12 @@ import { QUEUES, singletonKeyFor } from "../queues";
 import { assertWithinBudget } from "./budget";
 import type { PipelineContext } from "./context";
 import { setStatus } from "./status";
-import { type ChunkStore, type SttEngine, transcribeRecording } from "./stt-orchestrator";
+import {
+  type ChunkStore,
+  runEngine,
+  type SttEngine,
+  transcribeRecording,
+} from "./stt-orchestrator";
 
 const TMP_ROOT = "/tmp/opennotetaker";
 
@@ -25,6 +30,11 @@ export async function enqueueAnalyze(ctx: PipelineContext, recordingId: string) 
 export interface StepMeta {
   /** pg-boss retry count of this job (0 on the first attempt). */
   retryCount?: number;
+  /**
+   * Manual re-transcription with this provider: replaces the transcript, resets the speaker
+   * names (labels may differ) and redoes the analysis on the new text.
+   */
+  provider?: "mistral" | "elevenlabs";
 }
 
 /**
@@ -46,17 +56,44 @@ export async function transcribeStep(
   if (!recording?.audioRef)
     return log.warn({ recordingId }, "transcribe: recording or audio missing");
 
+  const plan = await providers.transcriptionPlan();
+  const manual = meta.provider
+    ? [plan.primary, plan.secondary].find((p) => p?.id === meta.provider)
+    : undefined;
+  if (meta.provider && !manual) {
+    throw new PipelineError("fatal", `${meta.provider} is not configured: add its key in Settings`);
+  }
+
   const existing = await db.query.transcripts.findFirst({
-    where: eq(schema.transcripts.recordingId, recordingId),
+    where: manual
+      ? and(
+          eq(schema.transcripts.recordingId, recordingId),
+          eq(schema.transcripts.provider, manual.id),
+          eq(schema.transcripts.model, manual.model),
+        )
+      : eq(schema.transcripts.recordingId, recordingId),
     columns: { id: true },
   });
   const status = recording.status as RecordingStatus;
-  if (existing) {
+  if (existing && !manual) {
     await setStatus(db, recordingId, status, "transcribed");
     return enqueueAnalyze(ctx, recordingId);
   }
-
-  const plan = await providers.transcriptionPlan();
+  if (existing && manual) {
+    // Already have this provider's transcript: make it the newest and re-analyse it.
+    await db.transaction(async (tx) => {
+      await tx
+        .update(schema.transcripts)
+        .set({ createdAt: new Date(), route: "manual" })
+        .where(eq(schema.transcripts.id, existing.id));
+      await tx.delete(schema.analyses).where(eq(schema.analyses.recordingId, recordingId));
+      await tx
+        .update(schema.recordings)
+        .set({ status: "transcribed", speakerNames: {}, errorKind: null, errorMsg: null })
+        .where(eq(schema.recordings.id, recordingId));
+    });
+    return enqueueAnalyze(ctx, recordingId);
+  }
   await setStatus(db, recordingId, status, "transcribing");
   const settings = await db.query.userSettings.findFirst({
     where: eq(schema.userSettings.userId, recording.userId),
@@ -140,36 +177,38 @@ export async function transcribeStep(
       },
     };
 
-    const outcome = await transcribeRecording({
-      mode: plan.mode,
-      durationS,
-      primary: engine(plan.primary),
-      secondary: plan.secondary ? engine(plan.secondary) : null,
-      retryCount: meta.retryCount ?? 0,
-      store,
-      beforeSecondProvider: () => assertWithinBudget(ctx),
-      onFailover: async (err, from, to) => {
-        log.warn(
-          { recordingId, from: from.id, to: to.id, error: (err as Error).message },
-          "transcription failover",
-        );
-        // One alert per provider per day: a rejected key or no credit needs a human.
-        const day = new Date().toISOString().slice(0, 10);
-        await ctx.boss
-          .send(
-            QUEUES.adminAlert,
-            {
-              userIds: await adminUserIds(db),
-              title: "Transcripción: se ha usado el proveedor de respaldo",
-              body: `${from.id} ha fallado (${(err as Error).message}) y la grabación se ha transcrito con ${to.id}. Revisa la clave o el saldo de ${from.id}.`,
-            },
-            { singletonKey: `failover:${from.id}:${day}` },
-          )
-          .catch(() => {});
-      },
-      onQualityRetry: (defects, from, to) =>
-        log.warn({ recordingId, defects, from: from.id, to: to.id }, "transcript redone"),
-    });
+    const outcome = manual
+      ? await runEngine(engine(manual), durationS, store, "manual")
+      : await transcribeRecording({
+          mode: plan.mode,
+          durationS,
+          primary: engine(plan.primary),
+          secondary: plan.secondary ? engine(plan.secondary) : null,
+          retryCount: meta.retryCount ?? 0,
+          store,
+          beforeSecondProvider: () => assertWithinBudget(ctx),
+          onFailover: async (err, from, to) => {
+            log.warn(
+              { recordingId, from: from.id, to: to.id, error: (err as Error).message },
+              "transcription failover",
+            );
+            // One alert per provider per day: a rejected key or no credit needs a human.
+            const day = new Date().toISOString().slice(0, 10);
+            await ctx.boss
+              .send(
+                QUEUES.adminAlert,
+                {
+                  userIds: await adminUserIds(db),
+                  title: "Transcripción: se ha usado el proveedor de respaldo",
+                  body: `${from.id} ha fallado (${(err as Error).message}) y la grabación se ha transcrito con ${to.id}. Revisa la clave o el saldo de ${from.id}.`,
+                },
+                { singletonKey: `failover:${from.id}:${day}` },
+              )
+              .catch(() => {});
+          },
+          onQualityRetry: (defects, from, to) =>
+            log.warn({ recordingId, defects, from: from.id, to: to.id }, "transcript redone"),
+        });
 
     const language = outcome.language !== "und" ? outcome.language : recording.language;
     await db.transaction(async (tx) => {
@@ -187,9 +226,21 @@ export async function transcribeStep(
         })
         .onConflictDoNothing();
       await tx.delete(T).where(eq(T.recordingId, recordingId));
+      if (manual) {
+        // New text: the analysis is redone on it (ticked tasks stay ticked, see analyze.ts) and
+        // speaker labels may not match the old ones, so the names the user gave are reset.
+        await tx.delete(schema.analyses).where(eq(schema.analyses.recordingId, recordingId));
+      }
       await tx
         .update(schema.recordings)
-        .set({ status: "transcribed", durationS, language, errorKind: null, errorMsg: null })
+        .set({
+          status: "transcribed",
+          durationS,
+          language,
+          errorKind: null,
+          errorMsg: null,
+          ...(manual ? { speakerNames: {} } : {}),
+        })
         .where(eq(schema.recordings.id, recordingId));
     });
 

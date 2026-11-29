@@ -8,9 +8,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { enqueue } from "@/lib/server/queue";
+import { enqueue, sendRetranscribe } from "@/lib/server/queue";
 import { currentUserId } from "@/lib/server/session";
 import { getStorage } from "@/lib/server/storage";
+import { sttProviderAvailable } from "@/lib/server/stt";
 import { generateIngestToken } from "@/lib/server/tokens";
 
 async function requireUser() {
@@ -98,6 +99,26 @@ export async function renameRecording(id: string, title: string) {
     .set({ title: clean })
     .where(eq(schema.recordings.id, rec.id));
   revalidatePath("/", "layout");
+}
+
+const SttProvider = z.enum(["mistral", "elevenlabs"]);
+
+/**
+ * Transcribes the recording again with the other provider (it costs that transcription once
+ * more). The analysis is redone on the new text; ticked tasks stay ticked; speaker names reset.
+ */
+export async function retranscribeRecording(id: string, provider: string) {
+  const userId = await requireUser();
+  const rec = await ownRecording(userId, id);
+  const p = SttProvider.safeParse(provider);
+  if (!rec || !p.success || !["done", "failed"].includes(rec.status)) return;
+  if (!(await sttProviderAvailable(p.data))) return;
+  await getDb()
+    .update(schema.recordings)
+    .set({ status: "stored", errorKind: null, errorMsg: null })
+    .where(eq(schema.recordings.id, rec.id));
+  await sendRetranscribe(rec.id, p.data);
+  revalidatePath(`/recordings/${rec.id}`);
 }
 
 /** Pins a recording to the top of the lists (or unpins it). */

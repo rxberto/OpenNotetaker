@@ -26,6 +26,8 @@ export type PipelineStep = "download" | "transcribe" | "analyze";
 
 export interface PipelineJob {
   recordingId: string;
+  /** Manual "re-transcribe with this provider" (transcribe step only). */
+  provider?: "mistral" | "elevenlabs";
 }
 
 export const singletonKeyFor = (recordingId: string, step: string) => `${recordingId}:${step}`;

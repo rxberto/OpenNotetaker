@@ -294,6 +294,16 @@
       "preparing": "Preparing your PDF…",
       "preparingHint": "We're putting together the summary, tasks and transcript. It takes a few seconds.",
       "error": "Couldn't generate the PDF. Try again."
+    },
+    "retranscribe": {
+      "menu": "Re-transcribe with {provider}",
+      "title": "Re-transcribe with {provider}?",
+      "description": "Useful if the transcript didn't come out well. The transcription is charged again (≈ {cost}) and the analysis is redone on the new text. Tasks you ticked stay ticked; the names you gave speakers are reset, because the other provider may number the voices differently.",
+      "confirm": "Transcribe again",
+      "providers": {
+        "mistral": "Mistral",
+        "elevenlabs": "ElevenLabs"
+      }
     }
   },
   "settings": {

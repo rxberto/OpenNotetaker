@@ -294,6 +294,16 @@
       "preparing": "Preparando tu PDF…",
       "preparingHint": "Lo estamos montando con el resumen, las tareas y la transcripción. Tarda unos segundos.",
       "error": "No se pudo generar el PDF. Inténtalo de nuevo."
+    },
+    "retranscribe": {
+      "menu": "Volver a transcribir con {provider}",
+      "title": "¿Volver a transcribir con {provider}?",
+      "description": "Útil si la transcripción no ha salido bien. Se cobra otra vez la transcripción (≈ {cost}) y se rehace el análisis sobre el texto nuevo. Las tareas que ya marcaste siguen marcadas; los nombres que pusiste a los hablantes se reinician, porque el otro proveedor puede numerar las voces de otra forma.",
+      "confirm": "Transcribir de nuevo",
+      "providers": {
+        "mistral": "Mistral",
+        "elevenlabs": "ElevenLabs"
+      }
     }
   },
   "settings": {

@@ -69,6 +69,8 @@ Reintentos: backoff exponencial, máximo 5 para errores `retryable`. Los de tipo
 2. **Respaldo:** si el principal falla por clave rechazada, falta de saldo u otro 4xx (`fatal`/`quota`), se usa el otro en el mismo job (`failover`), tras volver a comprobar el tope de gasto, y se avisa a los admins (un aviso por proveedor y día). Los errores transitorios (5xx, red) se reintentan con backoff; desde el tercer intento se empieza por el otro proveedor (`retryCount` de pg-boss).
 3. **Calidad:** si la transcripción tiene defectos objetivos (`packages/audio/src/quality.ts`: acaba antes del 80 % del audio, la misma frase 5 veces seguidas o menos de 20 palabras/min, en audios de más de 2 min), se repite una vez con el otro y se queda la mejor (`quality`).
 
+**Volver a transcribir con el otro proveedor** (menú «…» de la grabación, solo si tiene clave): job `pipeline.transcribe` con `{recordingId, provider}`, ruta `manual`. Avisa del coste aproximado antes de cobrar. Si ya existía la transcripción de ese proveedor no se paga otra vez: solo se marca como la más reciente. En los dos casos se borra el análisis para rehacerlo sobre el texto nuevo (las tareas marcadas siguen marcadas) y se reinician los nombres de hablante, porque el otro proveedor puede numerar las voces de otra forma.
+
 `transcripts.route` guarda el porqué y la grabación lo muestra («Transcrita con ElevenLabs Scribe · respaldo…»). En modo `single` nunca se llama al segundo proveedor.
 
 - Transcripciones de más de 60k tokens: primero un resumen por trozo y después un análisis de los resúmenes.

@@ -1,5 +1,6 @@
 import { conversationDynamics } from "@opennotetaker/audio";
 import { loadWebEnv } from "@opennotetaker/config";
+import { latestUsdToEur } from "@opennotetaker/db";
 import { Clock3, Euro, Users } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -18,10 +19,12 @@ import { TasksView } from "@/components/recording/tasks-view";
 import { TranscriptView } from "@/components/recording/transcript-view";
 import { AutoRefresh } from "@/components/recordings/auto-refresh";
 import { StatusBadge } from "@/components/recordings/status-badge";
+import { getDb } from "@/lib/db";
 import { formatDateTime, formatDuration, formatEur } from "@/lib/format";
 import { getIntlLocale } from "@/lib/server/locale";
 import { ACTIVE_STATUSES, getRecordingChat, getRecordingDetail } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
+import { availableSttProviders, STT_USD_PER_HOUR } from "@/lib/server/stt";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +50,23 @@ export default async function RecordingPage({
 
   const t = await getTranslations();
   const { recording, analysis, analysisOutdated, segments, stats, actionItems, costEur } = detail;
+  // "Re-transcribe with the other provider": only with its key and a finished (or failed) recording.
+  const current = detail.transcriptSource?.provider;
+  const other = ["done", "failed"].includes(recording.status)
+    ? (await availableSttProviders()).find((p) => p !== current)
+    : undefined;
+  const retranscribe =
+    other && recording.durationS
+      ? {
+          provider: other,
+          costLabel: formatEur(
+            (recording.durationS / 3600) *
+              STT_USD_PER_HOUR[other] *
+              (await latestUsdToEur(getDb(), 0.9)),
+            await getIntlLocale(),
+          ),
+        }
+      : null;
   const tz = loadWebEnv().DEFAULT_TIMEZONE;
   const lc = await getIntlLocale();
   const processing = ACTIVE_STATUSES.includes(recording.status);
@@ -109,7 +129,7 @@ export default async function RecordingPage({
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {analysis && <PdfButton id={recording.id} />}
-            <RecordingMenu id={recording.id} title={title} />
+            <RecordingMenu id={recording.id} title={title} retranscribe={retranscribe} />
           </div>
         </header>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AudioLines,
   FileDown,
   Loader2,
   MessagesSquare,
@@ -11,7 +12,12 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
-import { deleteRecording, renameRecording, retryRecording } from "@/app/(app)/actions";
+import {
+  deleteRecording,
+  renameRecording,
+  retranscribeRecording,
+  retryRecording,
+} from "@/app/(app)/actions";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -78,8 +84,18 @@ export function RetryButton({ id }: { id: string }) {
   );
 }
 
-export function RecordingMenu({ id, title }: { id: string; title: string }) {
+export function RecordingMenu({
+  id,
+  title,
+  retranscribe = null,
+}: {
+  id: string;
+  title: string;
+  /** Re-transcribe with the other provider (only when it has a key). */
+  retranscribe?: { provider: "mistral" | "elevenlabs"; costLabel: string } | null;
+}) {
   const t = useTranslations("recording");
+  const [confirmStt, setConfirmStt] = useState(false);
   const pdf = usePdfDownload(id);
   const [confirm, setConfirm] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -104,6 +120,14 @@ export function RecordingMenu({ id, title }: { id: string; title: string }) {
           <DropdownMenuItem onClick={() => setRenaming(true)}>
             <Pencil /> {t("rename")}
           </DropdownMenuItem>
+          {retranscribe && (
+            <DropdownMenuItem onClick={() => setConfirmStt(true)}>
+              <AudioLines />{" "}
+              {t("retranscribe.menu", {
+                provider: t(`retranscribe.providers.${retranscribe.provider}`),
+              })}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onClick={() => setConfirm(true)}>
             <Trash2 /> {t("delete")}
@@ -111,6 +135,36 @@ export function RecordingMenu({ id, title }: { id: string; title: string }) {
         </DropdownMenuContent>
       </DropdownMenu>
       {pdf.overlay}
+      {retranscribe && (
+        <AlertDialog open={confirmStt} onOpenChange={setConfirmStt}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t("retranscribe.title", {
+                  provider: t(`retranscribe.providers.${retranscribe.provider}`),
+                })}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t("retranscribe.description", { cost: retranscribe.costLabel })}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={pending}
+                onClick={() =>
+                  start(async () => {
+                    await retranscribeRecording(id, retranscribe.provider);
+                    setConfirmStt(false);
+                  })
+                }
+              >
+                {t("retranscribe.confirm")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
       <Dialog open={renaming} onOpenChange={setRenaming}>
         <DialogContent>
           <DialogHeader>

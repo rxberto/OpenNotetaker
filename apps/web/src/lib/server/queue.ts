@@ -70,3 +70,13 @@ export async function sendBillingSync() {
   const b = await getBoss();
   await b.send(BILLING_QUEUE, {}, { singletonKey: "billing:manual" });
 }
+
+/** Manual re-transcription with a given provider (one pending job per recording+provider). */
+export async function sendRetranscribe(recordingId: string, provider: "mistral" | "elevenlabs") {
+  const b = await getBoss();
+  await b.send(
+    QUEUES.transcribe,
+    { recordingId, provider },
+    { singletonKey: `${recordingId}:transcribe:manual:${provider}` },
+  );
+}

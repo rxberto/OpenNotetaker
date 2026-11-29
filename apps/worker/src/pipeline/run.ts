@@ -26,7 +26,7 @@ export async function runStep(
   ctx: PipelineContext,
   step: PipelineStep,
   recordingId: string,
-  meta: { retryCount?: number } = {},
+  meta: { retryCount?: number; provider?: "mistral" | "elevenlabs" } = {},
 ) {
   try {
     // Downloading costs nothing; the cap is checked again before transcribing.

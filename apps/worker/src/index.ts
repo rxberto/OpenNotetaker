@@ -66,7 +66,10 @@ await boss.work<PipelineJob>(
   { localConcurrency: 2, includeMetadata: true },
   async ([job]) => {
     if (job) {
-      await runStep(ctx, "transcribe", job.data.recordingId, { retryCount: job.retryCount ?? 0 });
+      await runStep(ctx, "transcribe", job.data.recordingId, {
+        retryCount: job.retryCount ?? 0,
+        ...(job.data.provider ? { provider: job.data.provider } : {}),
+      });
     }
   },
 );
