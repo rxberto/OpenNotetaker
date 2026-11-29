@@ -35,7 +35,7 @@ export function DynamicsView({
 }) {
   const t = useTranslations("recording.dynamics");
   return (
-    <section className="rounded-2xl border bg-card p-5 lg:col-span-2">
+    <section className="ont-card rounded-2xl p-5 lg:col-span-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-medium">{t("title")}</h3>
         <p className="text-xs text-muted-foreground">

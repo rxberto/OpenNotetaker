@@ -175,7 +175,7 @@ function Option({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors",
+        "flex flex-col items-start gap-1 ont-card rounded-xl p-3 text-left transition-colors",
         selected ? "border-foreground bg-foreground/[0.04]" : "hover:bg-muted",
         disabled && "cursor-not-allowed opacity-50 hover:bg-transparent",
       )}
@@ -221,7 +221,7 @@ export function ProvidersForm({
         </div>
       )}
 
-      <section className="space-y-4 rounded-2xl border bg-card p-5">
+      <section className="space-y-4 ont-card rounded-2xl p-5">
         <div>
           <h2 className="font-medium">{t("llmTitle")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{t("llmDescription")}</p>
@@ -254,7 +254,7 @@ export function ProvidersForm({
         <KeyField provider="anthropic" state={keys.anthropic} canEdit={canEdit} />
       </section>
 
-      <section className="space-y-4 rounded-2xl border bg-card p-5">
+      <section className="space-y-4 ont-card rounded-2xl p-5">
         <div>
           <h2 className="font-medium">{t("sttTitle")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{t("sttDescription")}</p>
@@ -295,7 +295,7 @@ export function ProvidersForm({
         <KeyField key={stt} provider={stt} state={keys[stt]} canEdit={canEdit} />
       </section>
 
-      <section className="space-y-3 rounded-2xl border bg-card p-5">
+      <section className="space-y-3 ont-card rounded-2xl p-5">
         <div>
           <h2 className="font-medium">{t("budgetTitle")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{t("budgetDescription")}</p>
@@ -337,7 +337,7 @@ export function ProvidersForm({
         {t("save")}
       </Button>
 
-      <section className="space-y-3 rounded-2xl border bg-card p-5">
+      <section className="space-y-3 ont-card rounded-2xl p-5">
         <h2 className="font-medium">{t("auditTitle")}</h2>
         {audit.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("auditEmpty")}</p>

@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 
 const round =
-  "pointer-events-auto flex size-11 items-center justify-center rounded-full border bg-card/80 text-foreground shadow-sm backdrop-blur-md transition-transform active:scale-95";
+  "pointer-events-auto ont-glass ont-press flex size-11 items-center justify-center rounded-full text-foreground shadow-[var(--shadow-soft)]";
 
 /**
  * Desktop: a small sidebar toggle. Mobile: ChatGPT-style floating round buttons

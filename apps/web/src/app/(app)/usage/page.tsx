@@ -77,7 +77,7 @@ export default async function UsagePage() {
         </div>
       </div>
 
-      <section className="rounded-2xl border bg-card p-5">
+      <section className="ont-card rounded-2xl p-5">
         <StackedBars
           title={t("charts.daily", { month: monthName })}
           tableLabel={t("charts.table")}
@@ -93,7 +93,7 @@ export default async function UsagePage() {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl border bg-card p-5">
+        <section className="ont-card rounded-2xl p-5">
           <StackedBars
             compact
             title={t("charts.monthly")}
@@ -107,7 +107,7 @@ export default async function UsagePage() {
           />
         </section>
 
-        <section className="space-y-3 rounded-2xl border bg-card p-5">
+        <section className="space-y-3 ont-card rounded-2xl p-5">
           <h2 className="text-sm font-medium">{t("charts.byProvider")}</h2>
           {u.byProvider.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("empty")}</p>

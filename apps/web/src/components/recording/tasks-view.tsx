@@ -89,7 +89,7 @@ export function TasksView({
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-      <section className="rounded-2xl border bg-card p-5">
+      <section className="ont-card rounded-2xl p-5">
         <h3 className="font-medium">{t("actionItems")}</h3>
         {optimistic.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">{t("empty")}</p>
@@ -149,7 +149,7 @@ export function TasksView({
 
       <div className="space-y-4">
         {analysis.deadlines.length > 0 && (
-          <section className="rounded-2xl border bg-card p-5">
+          <section className="ont-card rounded-2xl p-5">
             <h3 className="flex items-center gap-2 font-medium">
               <CalendarClock className="size-4" /> {t("deadlines")}
             </h3>
@@ -183,7 +183,7 @@ export function TasksView({
           </section>
         )}
         {analysis.commitments.length > 0 && (
-          <section className="rounded-2xl border bg-card p-5">
+          <section className="ont-card rounded-2xl p-5">
             <h3 className="flex items-center gap-2 font-medium">
               <Handshake className="size-4" /> {t("commitments")}
             </h3>

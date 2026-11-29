@@ -9,7 +9,7 @@ export function StatTile({
   delta?: { text: string; good: boolean } | null;
 }) {
   return (
-    <div className="rounded-2xl border bg-card p-4">
+    <div className="ont-card rounded-2xl p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 text-2xl font-semibold tracking-tight">{value}</p>
       {delta && (

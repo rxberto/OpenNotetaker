@@ -7,7 +7,7 @@ import { Emph } from "@/components/emph";
 export function ExecutiveSummaryCard({ summary }: { summary: ExecutiveSummary }) {
   const t = useTranslations("recording.executive");
   return (
-    <section className="relative overflow-hidden rounded-2xl border bg-card p-5 sm:p-6">
+    <section className="relative overflow-hidden ont-card rounded-2xl p-5 sm:p-6">
       <div className="pointer-events-none absolute -top-20 -right-20 size-56 rounded-full bg-sky-500/10 blur-3xl" />
       <p className="relative flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
         <Briefcase className="size-3.5" /> {t("title")}

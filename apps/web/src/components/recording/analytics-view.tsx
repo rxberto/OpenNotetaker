@@ -30,7 +30,7 @@ export function AnalyticsView({
           [t("speakersCount"), String(stats?.speakers.length ?? 0)],
           [t("totalTurns"), String(stats?.turns ?? 0)],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-2xl border bg-card p-4">
+          <div key={label} className="ont-card rounded-2xl p-4">
             <p className="text-xs text-muted-foreground">{label}</p>
             <p className="mt-1 text-2xl font-semibold tracking-tight">{value}</p>
           </div>
@@ -41,7 +41,7 @@ export function AnalyticsView({
         <DynamicsView dynamics={dynamics} speakers={speakers} />
       )}
 
-      <section className="rounded-2xl border bg-card p-5">
+      <section className="ont-card rounded-2xl p-5">
         <h3 className="font-medium">{t("talkTime")}</h3>
         <ul className="mt-4 space-y-4 text-sm">
           {stats?.speakers.map((s) => {
@@ -75,7 +75,7 @@ export function AnalyticsView({
       </section>
 
       <div className="space-y-4">
-        <section className="rounded-2xl border bg-card p-5">
+        <section className="ont-card rounded-2xl p-5">
           <h3 className="font-medium">{t("topics")}</h3>
           <ol className="mt-3 space-y-3 text-sm">
             {analysis.topics.map((topic) => (
@@ -92,7 +92,7 @@ export function AnalyticsView({
             ))}
           </ol>
         </section>
-        <section className="rounded-2xl border bg-card p-5">
+        <section className="ont-card rounded-2xl p-5">
           <h3 className="font-medium">{t("sentiment")}</h3>
           <p className="mt-2 text-sm">
             <span className="mr-2 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">

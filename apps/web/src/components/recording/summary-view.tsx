@@ -7,7 +7,7 @@ import { Timestamp } from "./player";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border bg-card p-5">
+    <section className="ont-card rounded-2xl p-5">
       <h3 className="font-medium">{title}</h3>
       <div className="mt-3">{children}</div>
     </section>
@@ -22,7 +22,7 @@ export function SummaryView({ analysis }: { analysis: AnalysisV1 }) {
         {analysis.executive_summary && (
           <ExecutiveSummaryCard summary={analysis.executive_summary} />
         )}
-        <section className="rounded-2xl border bg-card p-5">
+        <section className="ont-card rounded-2xl p-5">
           <div className="flex items-start justify-between gap-3">
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
               {t("tldr")}
@@ -67,10 +67,7 @@ export function SummaryView({ analysis }: { analysis: AnalysisV1 }) {
         {analysis.infographic.key_figures.length > 0 && (
           <div className="grid grid-cols-2 gap-3">
             {analysis.infographic.key_figures.slice(0, 4).map((f) => (
-              <div
-                key={f.label}
-                className="relative overflow-hidden rounded-2xl border bg-card p-4 pl-5"
-              >
+              <div key={f.label} className="relative overflow-hidden ont-card rounded-2xl p-4 pl-5">
                 <span className="absolute inset-y-3 left-0 w-1 rounded-r-full bg-sky-500" />
                 <p className="text-xl leading-tight font-semibold tracking-tight xl:text-2xl">
                   {f.value}

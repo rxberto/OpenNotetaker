@@ -125,8 +125,8 @@ export function UploadComposer({ maxMb }: { maxMb: number }) {
           onClick={() => input.current?.click()}
           disabled={busy}
           className={cn(
-            "group relative flex w-full items-center gap-3 overflow-hidden rounded-full border bg-card py-2 pr-2 pl-4 text-left shadow-sm transition-colors",
-            "hover:border-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+            "group ont-card ont-lift relative flex w-full items-center gap-3 overflow-hidden rounded-full py-2 pr-2 pl-4 text-left max-md:border-[var(--glass-border)] max-md:bg-[var(--glass-bg)] max-md:backdrop-blur-xl max-md:backdrop-saturate-150",
+            "focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
             busy && "cursor-progress",
           )}
         >
@@ -137,13 +137,13 @@ export function UploadComposer({ maxMb }: { maxMb: number }) {
               style={{ width: `${progress}%` }}
             />
           )}
-          <span className="relative flex size-7 items-center justify-center rounded-full bg-muted text-foreground">
+          <span className="relative flex size-7 items-center justify-center rounded-full bg-muted text-foreground transition-transform duration-300 group-hover:rotate-90">
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
           </span>
           <span className="relative flex-1 truncate text-muted-foreground">
             {busy ? `${t("uploading", { name: fileName })} ${progress}%` : t("composer")}
           </span>
-          <span className="relative flex size-9 items-center justify-center rounded-full bg-foreground text-background">
+          <span className="relative flex size-9 items-center justify-center rounded-full bg-foreground text-background transition-transform duration-300 group-hover:-translate-y-0.5">
             <ArrowUp className="size-4" aria-hidden />
           </span>
         </button>

@@ -30,7 +30,7 @@ export function NotificationsSettings({ notifyOnDone }: { notifyOnDone: boolean 
   }, []);
 
   return (
-    <section className="space-y-4 rounded-2xl border bg-card p-5">
+    <section className="space-y-4 ont-card rounded-2xl p-5">
       <div>
         <h2 className="flex items-center gap-2 font-medium">
           <Bell className="size-4" /> {t("title")}

@@ -159,3 +159,133 @@
     font-size: max(16px, 1em);
   }
 }
+
+/*
+ * Motion & surfaces. Light, quick and calm: short eased transitions, a soft lift on hover, a glass
+ * material for floating chrome (mobile top bar, drawer, mini-player, composers). Everything is off
+ * for people who ask their OS for reduced motion.
+ */
+:root {
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.03), 0 6px 20px -12px rgb(0 0 0 / 0.1);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.04), 0 18px 36px -18px rgb(0 0 0 / 0.22);
+  --glass-bg: color-mix(in oklab, var(--background) 68%, transparent);
+  --glass-border: color-mix(in oklab, var(--foreground) 9%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -14px rgb(0 0 0 / 0.6);
+    --shadow-lift: 0 2px 8px rgb(0 0 0 / 0.35), 0 22px 40px -18px rgb(0 0 0 / 0.75);
+    --glass-bg: color-mix(in oklab, var(--background) 62%, transparent);
+    --glass-border: color-mix(in oklab, var(--foreground) 10%, transparent);
+  }
+}
+
+@keyframes ont-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ont-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@layer components {
+  /* Soft card: hairline border + gentle shadow instead of a heavy outline. */
+  .ont-card {
+    border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+    background: var(--card);
+    box-shadow: var(--shadow-soft);
+    transition:
+      transform 0.28s var(--ease-out-soft),
+      box-shadow 0.28s var(--ease-out-soft),
+      border-color 0.28s var(--ease-out-soft),
+      background-color 0.28s var(--ease-out-soft);
+  }
+  /* Interactive surfaces rise slightly under the pointer and settle when pressed. */
+  .ont-lift {
+    transition:
+      transform 0.28s var(--ease-out-soft),
+      box-shadow 0.28s var(--ease-out-soft),
+      border-color 0.28s var(--ease-out-soft),
+      background-color 0.28s var(--ease-out-soft);
+  }
+  @media (hover: hover) {
+    .ont-lift:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lift);
+      border-color: color-mix(in oklab, var(--foreground) 14%, transparent);
+    }
+  }
+  .ont-lift:active {
+    transform: translateY(0) scale(0.985);
+    transition-duration: 0.08s;
+  }
+  .ont-press {
+    transition: transform 0.18s var(--ease-out-soft);
+  }
+  .ont-press:active {
+    transform: scale(0.96);
+  }
+  /* Frosted glass for floating chrome. */
+  .ont-glass {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(20px) saturate(170%);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+  }
+  /* Page fade (opacity only: a transform would break position:fixed children mid-animation). */
+  .ont-page {
+    animation: ont-fade 0.35s var(--ease-out-soft) both;
+  }
+  .ont-rise {
+    animation: ont-rise 0.5s var(--ease-out-soft) both;
+  }
+  /* Lists and grids appear one item after another. */
+  .ont-stagger > * {
+    animation: ont-rise 0.5s var(--ease-out-soft) both;
+  }
+  .ont-stagger > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .ont-stagger > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .ont-stagger > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  .ont-stagger > :nth-child(5) {
+    animation-delay: 160ms;
+  }
+  .ont-stagger > :nth-child(6) {
+    animation-delay: 200ms;
+  }
+  .ont-stagger > :nth-child(n + 7) {
+    animation-delay: 240ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ont-page,
+  .ont-rise,
+  .ont-stagger > * {
+    animation: none;
+  }
+  .ont-lift,
+  .ont-lift:hover,
+  .ont-lift:active,
+  .ont-press:active {
+    transform: none;
+    transition-duration: 0.01ms;
+  }
+}

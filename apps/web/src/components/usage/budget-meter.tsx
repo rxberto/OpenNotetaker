@@ -28,7 +28,7 @@ export function BudgetMeter({
     level === "critical" ? OctagonAlert : level === "warning" ? AlertTriangle : CircleCheck;
 
   return (
-    <section className="rounded-2xl border bg-card p-5 sm:p-6">
+    <section className="ont-card rounded-2xl p-5 sm:p-6">
       <p className="text-sm text-muted-foreground">{t("spentThisMonth")}</p>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-5xl font-semibold tracking-tight">{formatEur(spent, lc)}</span>

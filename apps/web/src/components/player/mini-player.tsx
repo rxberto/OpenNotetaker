@@ -34,7 +34,7 @@ export function MiniPlayer() {
     <section
       aria-label={t("nowPlaying")}
       className={cn(
-        "fixed z-40 overflow-hidden border bg-card/90 shadow-lg backdrop-blur-xl",
+        "ont-glass ont-rise fixed z-40 overflow-hidden shadow-[var(--shadow-lift)]",
         // Mobile: pill between the floating menu / new buttons, respecting the notch.
         "inset-x-[68px] top-[calc(env(safe-area-inset-top)+10px)] h-11 rounded-full",
         // Desktop: floating card bottom-right.

@@ -78,7 +78,7 @@ export default async function ProvidersPage() {
         <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="text-muted-foreground">{t("subtitle")}</p>
       </div>
-      <p className="flex items-start gap-2 rounded-2xl border bg-card p-4 text-sm text-muted-foreground">
+      <p className="flex items-start gap-2 ont-card rounded-2xl p-4 text-sm text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
         {t("securityNote")}
       </p>

@@ -17,12 +17,12 @@ export function RecordingList({
   const t = useTranslations();
   const lc = useIntlLocale();
   return (
-    <ul className="grid gap-3">
+    <ul className="ont-stagger grid gap-3">
       {recordings.map((r) => (
         <li key={r.id}>
           <Link
             href={`/recordings/${r.id}`}
-            className="group block rounded-2xl border bg-card/60 p-4 transition-colors hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="group ont-card ont-lift block rounded-2xl p-4 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">

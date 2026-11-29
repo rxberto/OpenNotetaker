@@ -46,7 +46,7 @@ export default async function SearchPage({
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-2 pb-16 sm:pt-12">
       <h1 className="text-3xl font-semibold tracking-tight max-md:text-2xl">{t("title")}</h1>
       <form action="/search">
-        <label className="flex h-12 items-center gap-3 rounded-2xl border bg-card px-4 shadow-sm focus-within:border-foreground/25">
+        <label className="flex h-12 items-center gap-3 ont-card rounded-2xl px-4 shadow-sm focus-within:border-foreground/25">
           <Search className="size-5 text-muted-foreground" />
           <input
             name="q"
@@ -71,9 +71,9 @@ export default async function SearchPage({
       ) : (
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">{t("count", { count: results.length })}</p>
-          <ul className="space-y-3">
+          <ul className="ont-stagger space-y-3">
             {results.map((r) => (
-              <li key={r.recordingId} className="rounded-2xl border bg-card p-4">
+              <li key={r.recordingId} className="ont-card ont-lift rounded-2xl p-4">
                 <Link
                   href={`/recordings/${r.recordingId}`}
                   className="group flex items-start gap-3"

@@ -80,7 +80,7 @@ export function ChatPanel({
   const suggestions = t.raw("suggestions") as string[];
 
   return (
-    <div className={cn("flex min-h-[60vh] flex-col rounded-2xl border bg-card", className)}>
+    <div className={cn("flex min-h-[60vh] flex-col ont-card rounded-2xl", className)}>
       <div className="flex items-center justify-between gap-2 border-b px-5 py-3">
         <p className="flex items-center gap-2 text-sm font-medium">
           <Sparkles className="size-4" /> {t("title")}

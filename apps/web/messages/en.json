@@ -446,6 +446,19 @@
     "language": {
       "title": "Language",
       "description": "Language of the interface, PDF reports, Drive notes and notifications. “Auto” follows your browser. The analysis language is set in your profile."
+    },
+    "nav": {
+      "label": "Settings sections",
+      "profile": "Profile",
+      "profileHint": "Who you are, how the app writes for you and in which language.",
+      "connections": "Connections",
+      "connectionsHint": "Plaud, Google Drive and Google Calendar.",
+      "alerts": "Alerts",
+      "alertsHint": "Notifications on your devices and calendar subscription.",
+      "api": "Shortcut & API",
+      "apiHint": "Send audio from the iOS Shortcut or other apps with a private token.",
+      "admin": "Administration",
+      "adminHint": "AI providers, spending cap and backups."
     }
   },
   "profile": {

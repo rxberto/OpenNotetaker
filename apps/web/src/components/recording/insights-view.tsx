@@ -220,7 +220,7 @@ export function InsightsView({
 
   if (insights.length === 0) {
     return (
-      <div className="flex flex-col items-start gap-3 rounded-2xl border bg-card p-6">
+      <div className="flex flex-col items-start gap-3 ont-card rounded-2xl p-6">
         <Sparkles className="size-5" />
         <p className="font-medium">{outdated ? t("outdatedTitle") : t("emptyTitle")}</p>
         <p className="text-sm text-muted-foreground">
@@ -246,10 +246,7 @@ export function InsightsView({
         return (
           <section
             key={block.key}
-            className={cn(
-              "rounded-2xl border bg-card p-5",
-              block.format === "draft" && "lg:col-span-2",
-            )}
+            className={cn("ont-card rounded-2xl p-5", block.format === "draft" && "lg:col-span-2")}
           >
             <div className="flex items-start justify-between gap-3">
               <h3 className="flex items-center gap-2 font-medium">

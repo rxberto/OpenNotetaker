@@ -446,6 +446,19 @@
     "language": {
       "title": "Idioma",
       "description": "Idioma de la interfaz, del PDF, de las notas en Drive y de los avisos. «Auto» sigue al navegador. El idioma de los análisis se elige en tu perfil."
+    },
+    "nav": {
+      "label": "Secciones de ajustes",
+      "profile": "Perfil",
+      "profileHint": "Quién eres, cómo te escribe la app y en qué idioma.",
+      "connections": "Conexiones",
+      "connectionsHint": "Plaud, Google Drive y Google Calendar.",
+      "alerts": "Avisos",
+      "alertsHint": "Notificaciones en tus dispositivos y suscripción de calendario.",
+      "api": "Atajo y API",
+      "apiHint": "Envía audios desde el Atajo de iOS u otras apps con un token privado.",
+      "admin": "Administración",
+      "adminHint": "Proveedores de IA, tope de gasto y copias de seguridad."
     }
   },
   "profile": {

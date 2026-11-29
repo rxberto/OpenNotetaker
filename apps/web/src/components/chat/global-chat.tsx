@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { RichAnswer } from "@/components/recording/rich-answer";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ChatComposer } from "./chat-composer";
 import { type HistoryItem, HistorySheet } from "./history-sheet";
 import { ScopePicker, type ScopeRecording } from "./scope-picker";
@@ -118,7 +119,9 @@ export function GlobalChat({
     // Desktop: the header shares the top bar's row (sidebar toggle on the left). Mobile: below the
     // floating round buttons.
     <div className="-mt-[calc(env(safe-area-inset-top)+68px)] flex h-dvh flex-col pt-[calc(env(safe-area-inset-top)+10px)] md:-mt-14 md:pt-0">
-      <header className="pointer-events-none relative z-40 flex h-11 shrink-0 items-center gap-2 px-16 md:h-14 md:px-4 md:pl-14 [&>*]:pointer-events-auto">
+      <header className="pointer-events-none relative z-40 flex h-11 shrink-0 items-center gap-2 px-16 md:h-14 md:px-4 [&>*]:pointer-events-auto">
+        {/* The header covers the top bar's row on desktop, so it carries its own sidebar toggle. */}
+        <SidebarTrigger className="-ml-1 hidden text-muted-foreground md:inline-flex" />
         <h1 className="min-w-0 flex-1 truncate font-medium max-md:text-center max-md:[body[data-mini-player]_&]:invisible">
           {empty ? t("title") : (title ?? t("title"))}
         </h1>
@@ -142,7 +145,7 @@ export function GlobalChat({
         <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-16">
           <div className="w-full max-w-3xl space-y-8">
             <div className="space-y-3 text-center">
-              <span className="mx-auto flex size-14 items-center justify-center rounded-2xl border bg-card shadow-sm">
+              <span className="mx-auto flex size-14 items-center justify-center ont-card rounded-2xl shadow-sm">
                 <Waves className="size-6" />
               </span>
               <h2 className="text-3xl font-semibold tracking-tight max-md:text-2xl">{greeting}</h2>
@@ -158,7 +161,7 @@ export function GlobalChat({
               sendLabel={t("send")}
               tools={picker}
             />
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="ont-stagger grid gap-3 sm:grid-cols-2">
               {cards.map((c, i) => {
                 const Icon = CARD_ICONS[i % CARD_ICONS.length] ?? Waves;
                 return (
@@ -166,10 +169,10 @@ export function GlobalChat({
                     <button
                       type="button"
                       onClick={() => submit(c.title)}
-                      className="flex w-full items-center gap-3 rounded-2xl border bg-card/50 p-3.5 text-left transition-colors hover:bg-muted"
+                      className="group ont-card ont-lift flex w-full items-center gap-3 rounded-2xl p-3.5 text-left"
                     >
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted">
-                        <Icon className="size-4.5" />
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted transition-colors duration-300 group-hover:bg-foreground group-hover:text-background">
+                        <Icon className="size-4.5 transition-transform duration-300 group-hover:scale-110" />
                       </span>
                       <span className="min-w-0">
                         <span className="block text-sm font-medium">{c.title}</span>

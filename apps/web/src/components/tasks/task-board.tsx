@@ -57,9 +57,7 @@ export function TaskBoard({
   })).filter((g) => g.items.length > 0);
 
   if (tasks.length === 0) {
-    return (
-      <p className="rounded-2xl border bg-card p-6 text-sm text-muted-foreground">{t("empty")}</p>
-    );
+    return <p className="ont-card rounded-2xl p-6 text-sm text-muted-foreground">{t("empty")}</p>;
   }
 
   return (
@@ -85,7 +83,7 @@ export function TaskBoard({
       )}
       {groups.map((g) => {
         const list = (
-          <ul key={`${g.key}-list`} className="divide-y rounded-2xl border bg-card">
+          <ul key={`${g.key}-list`} className="divide-y ont-card rounded-2xl">
             {g.items.map((item) => {
               const done = item.status === "done";
               return (

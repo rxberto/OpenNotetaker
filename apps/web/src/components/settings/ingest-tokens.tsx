@@ -18,7 +18,7 @@ export function IngestTokens({ tokens, origin }: { tokens: Token[]; origin: stri
   const [pending, start] = useTransition();
 
   return (
-    <section className="space-y-4 rounded-2xl border bg-card p-5">
+    <section className="space-y-4 ont-card rounded-2xl p-5">
       <div>
         <h2 className="flex items-center gap-2 font-medium">
           <KeyRound className="size-4" /> {t("title")}

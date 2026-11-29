@@ -70,7 +70,7 @@ export function PlaudConnect({ state }: { state: PlaudState }) {
   );
 
   return (
-    <section id="sources" className="scroll-mt-20 space-y-5 rounded-2xl border bg-card p-5">
+    <section id="sources" className="scroll-mt-20 space-y-5 ont-card rounded-2xl p-5">
       <div className="flex items-start gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted">
           <AudioLines className="size-5" />
