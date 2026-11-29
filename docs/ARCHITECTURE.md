@@ -220,6 +220,11 @@ interface RecordingSource {
 - **Suscripción:** `GET /api/calendar/<token>.ics` (RFC 5545, eventos de día completo, `UID` estables para que las apps actualicen en vez de duplicar, `REFRESH-INTERVAL` 6 h). Incluye tareas abiertas con fecha y plazos del análisis (si coinciden en fecha con una tarea de la misma grabación, una sola vez). Solo título, fecha y enlace: nunca la transcripción.
 - **Token:** `cal_…` aleatorio, solo se guarda su SHA-256 (`user_settings.calendar_feed_hash`), se muestra una vez, se puede regenerar o desactivar (auditado). Límite de 60 peticiones/hora por token.
 
+## Clima de la conversación
+
+- Parte del análisis (`analysis.v2.2`, campo `climate`): tramos consecutivos con el tono de lo que se dice (acuerdo, avance, información, dudas, fricción), hasta 10 momentos clave (objeción, preocupación expresada, interés, decisión, acuerdo, pregunta abierta) con quién, qué dijo, cita literal y minuto, y lo que queda pendiente. Sin llamadas extra: sale en la misma respuesta del LLM.
+- **Solo texto:** describe lo dicho, nunca emociones ni estados de ánimo (Reglamento de IA de la UE, art. 5.1.f). El prompt lo prohíbe y hay un test que lo vigila. Los análisis anteriores no lo tienen y la pestaña simplemente no lo muestra.
+
 ## Reconocer mi voz (opcional)
 
 - **Modelo:** WeSpeaker ResNet34 (`voxceleb_resnet34.onnx`, Apache-2.0, 26,5 MB), descargado al construir la imagen del worker y fijado por SHA-256 (`docker/worker.Dockerfile`). Se ejecuta con `onnxruntime-web` (WASM, un hilo): sin binarios nativos, funciona en Alpine. Las características (fbank log-mel de 80 bandas, estilo Kaldi, con CMN) están en TypeScript puro (`packages/audio/src/fbank.ts`).

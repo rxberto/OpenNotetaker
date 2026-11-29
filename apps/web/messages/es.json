@@ -342,6 +342,28 @@
         "mistral": "Mistral",
         "elevenlabs": "ElevenLabs"
       }
+    },
+    "climate": {
+      "title": "Clima de la conversación",
+      "subtitle": "Cómo fue la conversación según lo que se dijo: toca un tramo o un minuto para escucharlo.",
+      "tones": {
+        "agreement": "Acuerdo",
+        "progress": "Avance",
+        "neutral": "Información",
+        "doubt": "Dudas",
+        "friction": "Fricción"
+      },
+      "moments": "Momentos clave",
+      "kinds": {
+        "agreement": "Acuerdo",
+        "objection": "Objeción",
+        "concern": "Preocupación expresada",
+        "interest": "Interés",
+        "decision": "Decisión",
+        "open_question": "Pregunta abierta"
+      },
+      "unresolved": "Queda pendiente",
+      "disclaimer": "Se basa solo en lo que se dice (el texto), no en el tono de voz ni en la cara: describe lo dicho, nunca el estado de ánimo de las personas."
     }
   },
   "settings": {

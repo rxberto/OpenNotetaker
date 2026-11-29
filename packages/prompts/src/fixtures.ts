@@ -243,6 +243,65 @@ export const sampleAnalysis: AnalysisV2 = {
     recommendation:
       "Enviar la propuesta del piloto el **5 de diciembre** y asignar hoy un responsable de soporte y otro para la integración.",
   },
+  climate: {
+    phases: [
+      { start: 0, end: 480, tone: "neutral", topic: "Estado del proyecto" },
+      { start: 480, end: 790, tone: "progress", topic: "Piloto y ampliación a 12 meses" },
+      { start: 790, end: 1980, tone: "agreement", topic: "Integración con el ERP" },
+      { start: 1980, end: 2470, tone: "friction", topic: "Condición: ERP antes del 15 de enero" },
+      { start: 2470, end: 2820, tone: "neutral", topic: "Precio en febrero" },
+      { start: 2820, end: 3100, tone: "doubt", topic: "Soporte durante el piloto" },
+      { start: 3100, end: 3128, tone: "agreement", topic: "Cierre" },
+    ],
+    moments: [
+      {
+        kind: "interest",
+        speaker: "S3",
+        said: "Marcos dijo que le interesa mucho la integración con el ERP.",
+        quote: "me interesa mucho la integración",
+        t: 19,
+      },
+      {
+        kind: "decision",
+        speaker: "S2",
+        said: "Laura propuso hacer un piloto antes de ampliar y pidió una propuesta con alcance y fechas.",
+        quote: "Nos gustaría hacer un piloto antes de ampliar",
+        t: 494,
+      },
+      {
+        kind: "agreement",
+        speaker: "S2",
+        said: "Laura dijo que, si el piloto sale bien, ampliarán el contrato a doce meses (unos 48.000 €).",
+        quote: "Si el piloto sale bien, ampliamos el contrato a doce meses",
+        t: 751,
+      },
+      {
+        kind: "objection",
+        speaker: "S2",
+        said: "Laura puso como condición que la integración con el ERP esté entregada antes del 15 de enero.",
+        quote: "La condición es que la integración con el ERP esté entregada antes del 15 de enero",
+        t: 1985,
+      },
+      {
+        kind: "agreement",
+        speaker: "S1",
+        said: "Se aceptó la fecha del 15 de enero con el equipo actual.",
+        quote: "Nos comprometemos a esa fecha con el equipo actual",
+        t: 2004,
+      },
+      {
+        kind: "open_question",
+        speaker: "S3",
+        said: "Marcos preguntó quién dará soporte durante el piloto; quedó sin responder.",
+        quote: "¿quién da soporte durante el piloto?",
+        t: 2820,
+      },
+    ],
+    unresolved: [
+      "Quién da soporte durante el piloto.",
+      "El precio se revisará en febrero con los datos del piloto.",
+    ],
+  },
   insights: [
     {
       key: "follow_up_email",

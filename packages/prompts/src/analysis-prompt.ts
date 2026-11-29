@@ -1,4 +1,4 @@
-export const ANALYSIS_PROMPT_VERSION = "analysis.v2.1";
+export const ANALYSIS_PROMPT_VERSION = "analysis.v2.2";
 
 export interface TranscriptSegment {
   start: number;
@@ -54,6 +54,19 @@ Reglas:
   medida, envuelve en **dobles asteriscos** los 1–3 datos que más importan de cada frase
   (importes, fechas, plazos, nombres, la decisión en sí) para que se lean de un vistazo.
   Nunca marques frases enteras ni uses otro formato (nada de #, listas o HTML).
+- climate (clima de la conversación), SOLO a partir de lo que se dice, nunca del estado de
+  ánimo de nadie:
+  · phases: tramos consecutivos que cubran la conversación (de 2 a 12, sin huecos ni solapes,
+    en segundos), cada uno con su tema y el tono de lo que se dice: agreement (acuerdo),
+    progress (avances, decisiones, buenas noticias), neutral (información), doubt (dudas,
+    preguntas sin respuesta) o friction (desacuerdo, objeciones, condiciones duras).
+  · moments: hasta 10 momentos clave, con kind (agreement, objection, concern, interest,
+    decision, open_question), speaker (etiqueta S1, S2… o null), said (qué dijo, en tercera
+    persona y fiel a sus palabras: "Laura dijo que el plazo le preocupa"), quote (cita literal
+    de 20 palabras como máximo, o null) y t.
+  · unresolved: objeciones, dudas o condiciones que siguen abiertas al final.
+  Prohibido inferir emociones, estrés, nerviosismo, sinceridad o intenciones ocultas: describe
+  lo dicho, no lo que alguien "siente".
 - executive_summary: solo si la grabación dura 20 minutos o más o es muy densa; si no, null.
   Es un informe ejecutivo para alguien que no estuvo: situation (2–3 frases de contexto),
   outcomes (resultados y acuerdos), risks (riesgos o bloqueos) y recommendation (el siguiente

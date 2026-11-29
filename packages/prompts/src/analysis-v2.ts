@@ -62,9 +62,54 @@ export const ExecutiveSummary = z.object({
   recommendation: z.string().nullable(),
 });
 
+/**
+ * "Conversation climate": how the conversation went, from WHAT WAS SAID (text), never from
+ * voice or faces and never as people's emotions (EU AI Act art. 5.1.f; docs/PRIVACY.md).
+ * "Laura said the deadline worries her" is a fact about her words; "Laura was nervous" is not
+ * allowed.
+ */
+export const CLIMATE_TONES = ["agreement", "progress", "neutral", "doubt", "friction"] as const;
+export const CLIMATE_MOMENTS = [
+  "agreement",
+  "objection",
+  "concern",
+  "interest",
+  "decision",
+  "open_question",
+] as const;
+
+export const ConversationClimate = z.object({
+  /** Consecutive stretches of the conversation and the tone of what was said in them. */
+  phases: z
+    .array(
+      z.object({
+        start: z.number().min(0),
+        end: z.number().min(0),
+        tone: z.enum(CLIMATE_TONES),
+        topic: z.string(),
+      }),
+    )
+    .max(12),
+  /** Turning points, each tied to what someone said. */
+  moments: z
+    .array(
+      z.object({
+        kind: z.enum(CLIMATE_MOMENTS),
+        speaker: z.string().nullable(),
+        said: z.string(),
+        quote: z.string().nullable(),
+        t: z.number().min(0).nullable(),
+      }),
+    )
+    .max(10),
+  /** Objections, doubts or conditions still open at the end. */
+  unresolved: z.array(z.string()).max(5),
+});
+
 export const AnalysisV2 = AnalysisV1.extend({
   executive_summary: ExecutiveSummary.nullable(),
   insights: z.array(InsightBlock).max(6),
+  climate: ConversationClimate,
 });
 
 export type InsightItem = z.infer<typeof InsightItem>;
@@ -73,9 +118,14 @@ export type InsightFormat = (typeof INSIGHT_FORMATS)[number];
 export type InsightIcon = (typeof INSIGHT_ICONS)[number];
 export type AnalysisV2 = z.infer<typeof AnalysisV2>;
 export type ExecutiveSummary = z.infer<typeof ExecutiveSummary>;
+export type ConversationClimate = z.infer<typeof ConversationClimate>;
+export type ClimateTone = (typeof CLIMATE_TONES)[number];
+export type ClimateMoment = (typeof CLIMATE_MOMENTS)[number];
 
 /** What the UI reads: older v1 analyses simply have no insights. */
 export type StoredAnalysis = AnalysisV1 & {
   insights?: InsightBlock[];
   executive_summary?: ExecutiveSummary | null;
+  /** Analyses before analysis.v2.2 don't have it. */
+  climate?: ConversationClimate;
 };

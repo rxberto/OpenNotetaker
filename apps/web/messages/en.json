@@ -342,6 +342,28 @@
         "mistral": "Mistral",
         "elevenlabs": "ElevenLabs"
       }
+    },
+    "climate": {
+      "title": "Conversation climate",
+      "subtitle": "How the conversation went, based on what was said: tap a stretch or a minute to hear it.",
+      "tones": {
+        "agreement": "Agreement",
+        "progress": "Progress",
+        "neutral": "Information",
+        "doubt": "Doubts",
+        "friction": "Friction"
+      },
+      "moments": "Key moments",
+      "kinds": {
+        "agreement": "Agreement",
+        "objection": "Objection",
+        "concern": "Stated concern",
+        "interest": "Interest",
+        "decision": "Decision",
+        "open_question": "Open question"
+      },
+      "unresolved": "Still open",
+      "disclaimer": "Based only on what is said (the text), not on tone of voice or faces: it describes what was said, never people's mood."
     }
   },
   "settings": {

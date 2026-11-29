@@ -104,3 +104,17 @@ describe("analysis prompt: no emotion inference (EU AI Act art. 5)", () => {
     expect(system).toContain("No atribuyas emociones");
   });
 });
+
+describe("conversation climate (from what was said, never emotions)", () => {
+  it("is part of the analysis schema and the sample validates", () => {
+    const parsed = AnalysisV2.parse(sampleAnalysis);
+    expect(parsed.climate.phases.length).toBeGreaterThan(1);
+    expect(parsed.climate.moments.some((m) => m.kind === "objection")).toBe(true);
+  });
+
+  it("tells the model to describe what was said and forbids inferring emotions", () => {
+    const system = analysisSystemPrompt({ analysisLanguage: "es", contextProfile: "" });
+    expect(system).toContain("SOLO a partir de lo que se dice");
+    expect(system).toContain("Prohibido inferir emociones");
+  });
+});

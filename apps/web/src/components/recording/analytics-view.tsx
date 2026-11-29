@@ -3,6 +3,7 @@ import type { StoredAnalysis as AnalysisV1 } from "@opennotetaker/prompts";
 import { useTranslations } from "next-intl";
 import { formatClock, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ClimateView } from "./climate-view";
 import { DynamicsView } from "./dynamics-view";
 import { Timestamp } from "./player";
 import type { SpeakerInfo } from "./speakers";
@@ -36,6 +37,10 @@ export function AnalyticsView({
           </div>
         ))}
       </div>
+
+      {analysis.climate && (
+        <ClimateView climate={analysis.climate} durationS={duration} speakers={speakers} />
+      )}
 
       {dynamics && dynamics.speakers.length > 0 && (
         <DynamicsView dynamics={dynamics} speakers={speakers} />
