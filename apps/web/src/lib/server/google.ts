@@ -239,6 +239,11 @@ export async function getDriveStatus(userId: string) {
 
 /** Turns the automatic archive on/off. Turning it on never uploads the backlog by itself. */
 export async function setArchiveToDrive(userId: string, on: boolean) {
+  const current = await getDb().query.userSettings.findFirst({
+    where: eq(schema.userSettings.userId, userId),
+    columns: { archiveToDrive: true },
+  });
+  if ((current?.archiveToDrive ?? false) === on) return; // no change, no audit row
   await getDb()
     .insert(schema.userSettings)
     .values({ userId, archiveToDrive: on })

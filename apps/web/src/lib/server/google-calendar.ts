@@ -38,8 +38,8 @@ export interface ResolvedItem {
 }
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const TASK_UID = new RegExp(`^task-(${UUID})$`, "i");
-const DEADLINE_UID = new RegExp(`^deadline-(${UUID})-(\\d{1,3})$`, "i");
+const TASK_UID = new RegExp(`^task-(${UUID})$`);
+const DEADLINE_UID = new RegExp(`^deadline-(${UUID})-(\\d{1,3})$`);
 
 /** The dated task or deadline behind a uid, only if it belongs to this user. */
 export async function resolveCalendarItem(
@@ -134,7 +134,9 @@ async function calendarClient(userId: string): Promise<GoogleCalendarClient> {
   });
 }
 
-export async function addToGoogleCalendar(userId: string, uid: string, origin: string) {
+export async function addToGoogleCalendar(userId: string, rawUid: string, origin: string) {
+  // One canonical spelling per item: event ids and calendar_links are keyed by it.
+  const uid = rawUid.toLowerCase();
   const g = await googleServices(userId);
   if (!g.calendar) throw new CalendarAddError("not_connected");
   if (g.status === "reauth") throw new CalendarAddError("reauth");

@@ -14,6 +14,7 @@ export async function listBackupRuns(limit = 5) {
 /** Admin toggle: also upload the nightly backup to this admin's Drive (old copies → trash). */
 export async function setBackupToDrive(userId: string, on: boolean) {
   const db = getDb();
+  if ((await getBackupToDrive(userId)) === on) return; // no change, no audit row
   await db
     .insert(schema.userSettings)
     .values({ userId, backupToDrive: on })

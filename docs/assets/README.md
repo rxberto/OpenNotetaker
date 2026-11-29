@@ -23,3 +23,7 @@ pnpm screenshots    # needs Google Chrome (override the path with CHROME_PATH)
 1. Add the new screens to `scripts/screenshots.mjs`.
 2. Replace the matching concept image in both READMEs with the real screenshot and delete the concept.
 3. Update the status callout, the features table and the roadmap in **both** `README.md` and `README.es.md`.
+
+## Demo GIF
+
+`docs/assets/demo.gif` is recorded from the real app with `node scripts/demo-gif.mjs` (after `pnpm screenshots`, which seeds the demo). Frames are captured with Chrome and encoded with the ffmpeg that ships in the worker image, so no local ffmpeg is needed. `DEMO_LANG=en` records the English UI to `demo-en.gif`.

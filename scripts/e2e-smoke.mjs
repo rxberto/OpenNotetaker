@@ -14,6 +14,18 @@ const env = Object.fromEntries(
     .filter((l) => /^[A-Z_]+=/.test(l))
     .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
 );
+// Long pauses (docker exec steps) can outlive the server's keep-alive: undici may then reuse a
+// socket the server already closed ("other side closed"). Retry once on network errors only.
+const nativeFetch = globalThis.fetch;
+globalThis.fetch = async (url, init) => {
+  try {
+    return await nativeFetch(url, init);
+  } catch (err) {
+    if (err?.cause?.code !== "UND_ERR_SOCKET" && err?.name !== "TypeError") throw err;
+    await new Promise((r) => setTimeout(r, 300));
+    return nativeFetch(url, init);
+  }
+};
 const BASE = process.env.BASE_URL ?? `http://localhost:${env.WEB_PORT ?? 3100}`;
 const secret = process.env.AUTH_SECRET ?? env.AUTH_SECRET;
 const { encode } = await import(

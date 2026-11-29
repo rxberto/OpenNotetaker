@@ -96,11 +96,16 @@ else
   EMAILS="$(ask "Google account(s) allowed to sign in, comma-separated" "$EMAILS")"
   [[ -n "$EMAILS" ]] || fail "At least one allowed email is needed (ALLOWED_EMAILS)."
   [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || fail "Invalid domain: $DOMAIN"
-  [[ "$EMAILS" =~ ^[^[:space:]\'\"\$\`]+$ ]] || fail "Invalid email list"
+  # Strict allowlist: these values go into sed replacements and .env (no | & \\ $ quotes or spaces).
+  [[ "$EMAILS" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+(,[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+)*$ ]] ||
+    fail "Invalid email list (comma-separated, no spaces): $EMAILS"
   if [[ "$DOMAIN" == localhost* ]]; then URL="http://$DOMAIN"; else URL="https://$DOMAIN"; fi
 
   PG_PASSWORD="$(openssl rand -hex 24)"
   umask 077
+  # Written to a temp file and moved into place only when complete: a failure never leaves an
+  # empty .env behind (which the next run would then refuse to regenerate).
+  trap 'rm -f .env.tmp' EXIT
   {
     sed -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$PG_PASSWORD|" \
       -e "s|^DATABASE_URL=.*|DATABASE_URL=postgres://ont:$PG_PASSWORD@db:5432/opennotetaker|" \
@@ -110,8 +115,10 @@ else
       -e "s|^ALLOWED_EMAILS=.*|ALLOWED_EMAILS=$EMAILS|" \
       -e "s|^ONT_VERSION=.*|ONT_VERSION=${VERSION#v}|" \
       .env.example
-  } >.env
-  chmod 600 .env
+  } >.env.tmp
+  grep -q '^APP_ENCRYPTION_KEY=.\{40,\}$' .env.tmp || fail "Could not generate .env"
+  chmod 600 .env.tmp
+  mv .env.tmp .env
   info "Wrote .env (mode 600) with new random secrets"
   bold "Back up APP_ENCRYPTION_KEY from .env somewhere safe (a password manager)."
   info "Without it, stored API keys, Google/Plaud connections and backups can't be decrypted."

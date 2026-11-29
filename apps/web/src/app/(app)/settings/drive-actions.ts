@@ -13,11 +13,15 @@ import {
 import { RateLimiter } from "@/lib/server/tokens";
 
 let limiter: RateLimiter | undefined;
+/** Settings changes write to the append-only audit log: keep them human-paced. */
+let settingsLimiter: RateLimiter | undefined;
 
 async function requireUser() {
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) throw new Error("unauthorized");
+  settingsLimiter ??= new RateLimiter(20, 60_000);
+  if (!settingsLimiter.allow(userId)) throw new Error("rate_limited");
   return { userId, email: session.user?.email ?? null };
 }
 

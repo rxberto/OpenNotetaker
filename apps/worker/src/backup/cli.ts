@@ -17,8 +17,10 @@ import type { PipelineContext } from "../pipeline/context";
 import { createProviders } from "../providers";
 import { adminUserIds } from "./admins";
 import { backupKey, restoreEncrypted, runBackup } from "./run";
+import { sameDatabase } from "./target";
 
 const env = loadWorkerEnv();
+
 const [cmd, ...args] = process.argv.slice(2);
 const flag = (name: string) => {
   const i = args.indexOf(name);
@@ -63,7 +65,7 @@ if (cmd === "backup") {
   const sameServer = new URL(env.DATABASE_URL);
   if (targetDb) sameServer.pathname = `/${encodeURIComponent(targetDb)}`;
   const target = flag("--target") ?? (targetDb ? sameServer.toString() : env.DATABASE_URL);
-  if (target === env.DATABASE_URL && !args.includes("--yes")) {
+  if (sameDatabase(target, env.DATABASE_URL) && !args.includes("--yes")) {
     fail("Restoring replaces the data in DATABASE_URL. Stop web/worker first and add --yes.");
   }
   await restoreEncrypted(env, input as string, target).catch((err: Error) => fail(err.message));

@@ -72,6 +72,9 @@ Las grabadoras con IA son un hardware estupendo, pero el software suele traer **
 
 ## 📸 Capturas
 
+<img src="docs/assets/demo.gif" alt="Demo: inicio, una grabación, Para ti, una pregunta, tareas y añadir una a Google Calendar con confirmación" width="100%">
+<sub>De la grabación a tu calendario: resumen, «Para ti», una pregunta respondida con el minuto exacto y una tarea añadida a Google Calendar tras confirmarla</sub>
+
 **Capturas reales** de la versión actual: la reunión de ejemplo es la que obtienes con `AI_PROVIDERS=fixtures` (sin claves de API). Los modos claro y oscuro siguen a tu sistema.
 
 <img src="docs/assets/screenshots/recording-summary.png" alt="Vista de grabación: reproductor, resumen, puntos clave, decisiones y cifras">
@@ -216,11 +219,23 @@ Pon un tope de gasto en la consola de cada proveedor y OpenNotetaker nunca te da
 
 ## 🚀 Empezar en 5 minutos
 
-**Necesitas:** un servidor Linux (o tu ordenador) con Docker, una [clave de API de Mistral](https://console.mistral.ai), una [clave de API de Anthropic](https://console.anthropic.com) y un cliente OAuth de Google para el login.
+**Necesitas:** un servidor Linux (o tu ordenador) con Docker, un cliente OAuth de Google para el login y claves de API de [Mistral](https://console.mistral.ai) y [Anthropic](https://console.anthropic.com) (se añaden después en **Ajustes**, cifradas).
+
+**Con un comando** (imágenes publicadas multiarquitectura, amd64 + arm64):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/rxberto/OpenNotetaker/main/install.sh -o install.sh
+less install.sh            # es corto: léelo antes
+bash install.sh --domain notas.example.com --emails tu@gmail.com
+```
+
+Genera el `.env` con secretos aleatorios (nunca sobrescribe el tuyo), descarga las imágenes y arranca.
+
+**O desde el código:**
 
 ```bash
 git clone https://github.com/rxberto/OpenNotetaker.git opennotetaker && cd opennotetaker
-cp .env.example .env        # rellena tus claves (cada variable está explicada dentro)
+cp .env.example .env        # rellena los secretos (cada variable está explicada dentro)
 docker compose up -d --build
 ```
 

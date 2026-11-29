@@ -1,0 +1,61 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Security issue?** Don't open an issue: report it privately (see SECURITY.md).
+        Please never paste transcripts, API keys, tokens or your `.env` here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Upload a 40-minute m4a
+        2. …
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`ONT_VERSION` in your .env, or the commit if you build from source"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run it?
+      options:
+        - install.sh / published images
+        - docker compose up --build (from source)
+        - pnpm dev (local development)
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - Upload / pipeline
+        - Transcription
+        - Analysis / chat
+        - Plaud import
+        - Google Drive / Calendar
+        - Backups
+        - PWA / mobile / push
+        - Installer / Docker
+        - Other
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: "`docker compose logs --tail 100 worker web`. Logs never contain content, but double-check before pasting."
+      render: text

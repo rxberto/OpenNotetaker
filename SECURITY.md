@@ -60,6 +60,16 @@ API keys added in **Settings → AI providers** are protected like this:
   cloud. Connect, reconnect and disconnect are recorded in the audit log.
 - **Expired sign-in** → the integration shows "Reconnect" and you get a push; nothing is lost.
 
+## Supply chain
+
+- Release images are built by GitHub Actions only after the full CI passes on the tag (lint,
+  typecheck, tests, `pnpm audit`, secret scanning, installer dry run and e2e).
+- Every third-party action is pinned to a commit SHA (Dependabot proposes updates).
+- Images ship with an SBOM and a signed build provenance attestation:
+  `gh attestation verify oci://ghcr.io/rxberto/opennotetaker-web:<version> --owner rxberto`.
+- `install.sh` validates every input, writes `.env` atomically with mode 600 and never overwrites
+  an existing one. Read it before running it.
+
 ## Google Drive connection
 
 - **Separate, minimal grant.** Signing in only asks for `openid email profile`. Drive is an

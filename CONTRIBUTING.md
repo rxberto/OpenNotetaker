@@ -1,6 +1,8 @@
 # Contributing to OpenNotetaker
 
-Thanks for helping! OpenNotetaker is a self-hosted, privacy-first project. Please keep that spirit in every change.
+Thanks for helping! OpenNotetaker is a self-hosted, privacy-first project. Please keep that spirit in every change. By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+New here? Look for issues labelled [`good first issue`](https://github.com/rxberto/OpenNotetaker/labels/good%20first%20issue). Translations are a great first contribution: copy `apps/web/messages/en.json` to a new file (e.g. `fr.json`), add the code to `UI_LOCALES` and `intlLocale` in `packages/report/src/format.ts`, and extend the parity test in `apps/web/src/lib/messages.test.ts`.
 
 ## Getting started
 
@@ -22,6 +24,7 @@ pnpm dev               # web on http://localhost:3000 + worker
 - No telemetry, no content in logs, no LLM-generated HTML rendered in the UI.
 - Tests must not call real APIs; use recorded fixtures.
 - Use Conventional Commits. One topic per PR.
+- UI text always goes through `apps/web/messages/es.json` **and** `en.json`.
 
 ## Tests
 

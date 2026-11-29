@@ -72,6 +72,9 @@ AI voice recorders are great hardware, but the software behind them usually mean
 
 ## 📸 Screenshots
 
+<img src="docs/assets/demo.gif" alt="Demo: home, a recording, For you, asking a question, tasks and adding one to Google Calendar with confirmation" width="100%">
+<sub>From the recording to your calendar: summary, "For you", a question answered with the exact minute, and a task added to Google Calendar after you confirm it</sub>
+
 **Real screenshots** of the current build: the sample meeting shown here is what you get with `AI_PROVIDERS=fixtures` (no API keys needed). Light and dark mode follow your system. The UI is available in **English and Spanish** (it follows your browser, or pick it in Settings); the sample meeting in these screenshots is in Spanish.
 
 <img src="docs/assets/screenshots/recording-summary.png" alt="Recording view: player, TL;DR, key points, decisions, key figures">
@@ -216,11 +219,23 @@ Set a spending cap in each provider's console and OpenNotetaker can never surpri
 
 ## 🚀 Quick start
 
-**You need:** a Linux server (or your computer) with Docker, a [Mistral API key](https://console.mistral.ai), an [Anthropic API key](https://console.anthropic.com) and a Google OAuth client for login.
+**You need:** a Linux server (or your computer) with Docker, a Google OAuth client for login, and API keys for [Mistral](https://console.mistral.ai) and [Anthropic](https://console.anthropic.com) (you add them later in **Settings**, encrypted at rest).
+
+**One command** (published multi-arch images, amd64 + arm64):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/rxberto/OpenNotetaker/main/install.sh -o install.sh
+less install.sh            # it's short: read it first
+bash install.sh --domain notes.example.com --emails you@gmail.com
+```
+
+It writes `.env` with fresh random secrets (never overwrites yours), pulls the images and starts the stack.
+
+**Or from source:**
 
 ```bash
 git clone https://github.com/rxberto/OpenNotetaker.git opennotetaker && cd opennotetaker
-cp .env.example .env        # fill in your keys (each variable is documented inside)
+cp .env.example .env        # fill in the secrets (each variable is documented inside)
 docker compose up -d --build
 ```
 
