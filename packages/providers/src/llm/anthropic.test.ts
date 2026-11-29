@@ -175,3 +175,14 @@ describe("real cost per response", () => {
     expect(costUsd("claude-haiku-5-5", u)).toBeCloseTo(0.1, 9);
   });
 });
+
+describe("extractJson", () => {
+  it("handles fences and stray text, and is fast on huge whitespace", () => {
+    expect(extractJson('```json\n{"a":1}\n```')).toEqual({ a: 1 });
+    expect(extractJson('Aquí está: {"a":{"b":2}} gracias')).toEqual({ a: { b: 2 } });
+    expect(extractJson("sin json")).toBeUndefined();
+    const t = Date.now();
+    expect(extractJson(`${" ".repeat(200_000)}x`)).toBeUndefined();
+    expect(Date.now() - t).toBeLessThan(100);
+  });
+});

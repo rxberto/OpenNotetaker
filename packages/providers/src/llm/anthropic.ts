@@ -96,14 +96,16 @@ function isGrammarTooLarge(err: unknown): boolean {
   );
 }
 
-/** The model's JSON, tolerating a code fence or stray text around the object. */
+/**
+ * The model's JSON, tolerating a code fence or stray text around the object: it's whatever lies
+ * between the first "{" and the last "}" (no regex, so no ReDoS on adversarial whitespace).
+ */
 export function extractJson(text: string): unknown {
-  const unfenced = text.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
-  const start = unfenced.indexOf("{");
-  const end = unfenced.lastIndexOf("}");
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
   if (start === -1 || end <= start) return undefined;
   try {
-    return JSON.parse(unfenced.slice(start, end + 1));
+    return JSON.parse(text.slice(start, end + 1));
   } catch {
     return undefined;
   }
