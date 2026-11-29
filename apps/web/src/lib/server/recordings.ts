@@ -1,7 +1,7 @@
 import "server-only";
 import type { SpeakerStats, TimedSegment } from "@opennotetaker/audio";
 import type { RecordingStatus } from "@opennotetaker/core";
-import { schema } from "@opennotetaker/db";
+import { rankRecordings, schema } from "@opennotetaker/db";
 import {
   ANALYSIS_PROMPT_VERSION,
   type AnalysisV1,
@@ -31,8 +31,44 @@ export interface RecordingSummary {
   pinned: boolean;
 }
 
-export async function listRecordings(userId: string, limit = 50): Promise<RecordingSummary[]> {
+export interface RecordingFilters {
+  /** Free text: matches the title or the transcript (full-text search). */
+  q?: string;
+  /** [from, to) on the recording date. */
+  from?: Date;
+  to?: Date;
+  /** Meeting type from the analysis (meeting, call, class, note…). */
+  type?: string;
+  /** Only recordings with open tasks. */
+  withTasks?: boolean;
+}
+
+export async function listRecordings(
+  userId: string,
+  limit = 50,
+  filters: RecordingFilters = {},
+): Promise<RecordingSummary[]> {
   const db = getDb();
+  const R = schema.recordings;
+  const when = sql`coalesce(${R.recordedAt}, ${R.createdAt})`;
+  const q = filters.q?.trim().slice(0, 200);
+  const textIds = q ? (await rankRecordings(db, userId, q, 200)).map((r) => r.recordingId) : [];
+  const conditions = [
+    eq(R.userId, userId),
+    filters.from ? sql`${when} >= ${filters.from.toISOString()}::timestamptz` : undefined,
+    filters.to ? sql`${when} < ${filters.to.toISOString()}::timestamptz` : undefined,
+    q
+      ? sql`(${R.title} ilike ${`%${q.replace(/[%_\\]/g, "\\$&")}%`}${
+          textIds.length ? sql` or ${inArray(R.id, textIds)}` : sql``
+        })`
+      : undefined,
+    filters.type
+      ? sql`exists (select 1 from ${schema.analyses} a where a.recording_id = ${R.id} and a.data->>'meeting_type' = ${filters.type})`
+      : undefined,
+    filters.withTasks
+      ? sql`exists (select 1 from ${schema.actionItems} ai where ai.recording_id = ${R.id} and ai.status = 'open')`
+      : undefined,
+  ].filter(Boolean);
   const rows = await db
     .select({
       id: schema.recordings.id,
@@ -44,7 +80,7 @@ export async function listRecordings(userId: string, limit = 50): Promise<Record
       pinnedAt: schema.recordings.pinnedAt,
     })
     .from(schema.recordings)
-    .where(eq(schema.recordings.userId, userId))
+    .where(and(...conditions))
     // Pinned first (most recently pinned on top), then by date.
     .orderBy(
       sql`${schema.recordings.pinnedAt} desc nulls last`,

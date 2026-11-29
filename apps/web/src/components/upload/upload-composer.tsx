@@ -80,7 +80,14 @@ async function upload(file: File, onProgress: (pct: number) => void) {
  * Chat-style composer that uploads audio: click to pick a file or drop it anywhere on the
  * page. Shows real progress, then opens the recording.
  */
-export function UploadComposer({ maxMb }: { maxMb: number }) {
+export function UploadComposer({
+  maxMb,
+  variant = "composer",
+}: {
+  maxMb: number;
+  /** "button": a compact "Upload audio" button (recordings mostly arrive from Plaud). */
+  variant?: "composer" | "button";
+}) {
   const t = useTranslations("upload");
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -163,6 +170,60 @@ export function UploadComposer({ maxMb }: { maxMb: number }) {
   }, [start]);
 
   const busy = progress !== null;
+  const fileInput = (
+    <input
+      ref={input}
+      type="file"
+      accept="audio/*,video/mp4,video/quicktime,video/webm,.m4a,.mp3,.wav,.ogg,.opus,.webm,.flac,.aac"
+      className="hidden"
+      onChange={(e) => void start(e.target.files?.[0])}
+    />
+  );
+  const dropOverlay = dragging && (
+    <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
+      <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-foreground/30 px-16 py-12">
+        <UploadCloud className="size-10" aria-hidden />
+        <p className="text-lg font-medium">{t("dropTitle")}</p>
+      </div>
+    </div>
+  );
+
+  if (variant === "button") {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          disabled={busy}
+          title={t("composerHint", { maxMb })}
+          aria-label={t("uploadButton")}
+          className={cn(
+            "ont-press relative inline-flex h-9 shrink-0 items-center gap-2 overflow-hidden rounded-full border bg-card px-3.5 text-sm font-medium shadow-xs transition-colors hover:bg-muted",
+            "focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+            busy && "cursor-progress",
+          )}
+        >
+          {busy && (
+            <span
+              aria-hidden
+              className="absolute inset-y-0 left-0 bg-foreground/[0.08] transition-[width]"
+              style={{ width: `${progress}%` }}
+            />
+          )}
+          {busy ? (
+            <Loader2 className="relative size-4 animate-spin" />
+          ) : (
+            <UploadCloud className="relative size-4" />
+          )}
+          <span className="relative max-sm:hidden">
+            {busy ? `${progress}%` : t("uploadButton")}
+          </span>
+        </button>
+        {fileInput}
+        {dropOverlay}
+      </>
+    );
+  }
 
   return (
     <>
@@ -197,23 +258,9 @@ export function UploadComposer({ maxMb }: { maxMb: number }) {
         <p className="px-4 text-xs text-muted-foreground max-md:hidden">
           {t("composerHint", { maxMb })}
         </p>
-        <input
-          ref={input}
-          type="file"
-          accept="audio/*,video/mp4,video/quicktime,video/webm,.m4a,.mp3,.wav,.ogg,.opus,.webm,.flac,.aac"
-          className="hidden"
-          onChange={(e) => void start(e.target.files?.[0])}
-        />
+        {fileInput}
       </div>
-
-      {dragging && (
-        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
-          <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-foreground/30 px-16 py-12">
-            <UploadCloud className="size-10" aria-hidden />
-            <p className="text-lg font-medium">{t("dropTitle")}</p>
-          </div>
-        </div>
-      )}
+      {dropOverlay}
     </>
   );
 }

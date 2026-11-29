@@ -73,7 +73,41 @@
       }
     },
     "recent": "Tus grabaciones",
-    "seeAll": "Ver todas"
+    "seeAll": "Ver todas",
+    "title": "Tus grabaciones",
+    "emptyFiltered": "No hay grabaciones con estos filtros.",
+    "emptyPlaud": "Graba con tu Plaud y aparecerá aquí sola, ya transcrita y resumida.",
+    "loadMore": "Cargar más",
+    "plaud": {
+      "connect": "Conecta tu Plaud para que las grabaciones lleguen solas",
+      "connected": "Plaud conectado",
+      "synced": "Plaud · sincronizado {when}",
+      "needsAttention": "Plaud necesita que lo vuelvas a conectar",
+      "syncNow": "Sincronizar",
+      "syncing": "Buscando grabaciones nuevas en tu Plaud…"
+    },
+    "filters": {
+      "search": "Buscar en tus grabaciones…",
+      "clearSearch": "Borrar búsqueda",
+      "dates": {
+        "all": "Todo",
+        "today": "Hoy",
+        "week": "Esta semana",
+        "month": "Este mes",
+        "custom": "Fechas…"
+      },
+      "withTasks": "Con tareas",
+      "from": "Desde",
+      "to": "Hasta",
+      "clear": "Quitar filtros"
+    },
+    "groups": {
+      "processing": "Procesando",
+      "pinned": "Fijadas",
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "week": "Esta semana"
+    }
   },
   "upload": {
     "composer": "Sube un audio o arrástralo aquí…",
@@ -90,7 +124,8 @@
       "generic": "No se pudo subir el archivo. Inténtalo de nuevo."
     },
     "notifyMe": "Avisarme",
-    "notifyPrompt": "¿Te aviso cuando esté lista?"
+    "notifyPrompt": "¿Te aviso cuando esté lista?",
+    "uploadButton": "Subir audio"
   },
   "status": {
     "discovered": "En cola",
