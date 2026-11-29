@@ -240,6 +240,8 @@ Fija `ONT_VERSION` a una versión concreta en producción. Usar `latest` solo te
 
 ## 12. Problemas habituales
 
+- **Detrás de varios proxies o de un túnel** (p. ej. Vercel → Tailscale Funnel → servidor; Cloudflare Tunnel): el último salto reescribe `X-Forwarded-Host`. Pon en `AUTH_URL` la dirección pública **canónica**. La app fija con ella el host reenviado, así que las acciones del servidor solo se aceptan desde esa dirección (protección CSRF intacta).
+
 | Síntoma                                | Causa probable                                                                                   |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Grabaciones en `quota_blocked`         | Cupo de Mistral agotado y sin créditos → espera al día 1 o añade créditos                        |

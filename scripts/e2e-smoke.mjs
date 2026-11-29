@@ -590,6 +590,30 @@ assert(
   pdfEn.ok && pdfEn.headers.get("content-type") === "application/pdf",
   "PDF renders in English too",
 );
+// Proxy chains (e.g. Vercel → Tailscale Funnel): the last hop rewrites X-Forwarded-Host. Actions
+// from the canonical origin (AUTH_URL) must still work; any other origin must still be rejected.
+const viaTunnel = (origin) =>
+  fetch(`${BASE}/settings`, {
+    method: "POST",
+    headers: {
+      cookie,
+      origin,
+      "x-forwarded-host": "node.tail1234.ts.net",
+      "next-action": actionIds.setLocaleAction,
+      "content-type": "text/plain;charset=UTF-8",
+      accept: "text/x-component",
+    },
+    body: JSON.stringify(["es"]),
+  });
+const canonical = new URL(env.AUTH_URL ?? BASE).origin;
+assert(
+  (await viaTunnel(canonical)).ok,
+  "server actions work behind a proxy chain (canonical origin)",
+);
+assert(
+  !(await viaTunnel("https://evil.example")).ok,
+  "server actions from another origin are still rejected",
+);
 await callAction("setLocaleAction", ["auto"], "/settings");
 assert(
   sql(`select coalesce(locale, 'auto') from user_settings where user_id = '${userId}'`) === "auto",

@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { canonicalForwardedHeaders } from "@/lib/canonical-host";
 import { buildCsp } from "@/lib/csp";
 
 /** Fresh CSP nonce per page request (Next applies it to its own scripts automatically). */
@@ -8,7 +9,9 @@ export function proxy(request: NextRequest) {
     dev: process.env.NODE_ENV === "development",
     https: (process.env.AUTH_URL ?? "").startsWith("https://"),
   });
-  const requestHeaders = new Headers(request.headers);
+  // Behind proxy chains/tunnels the last hop rewrites X-Forwarded-Host: pin it to AUTH_URL so the
+  // Server Actions origin check accepts the public URL (and still rejects any other origin).
+  const requestHeaders = canonicalForwardedHeaders(request.headers, process.env.AUTH_URL);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
