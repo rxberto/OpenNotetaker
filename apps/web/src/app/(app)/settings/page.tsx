@@ -59,6 +59,21 @@ export default async function SettingsPage() {
         panels={{
           profile: (
             <>
+              <section className="ont-card flex flex-wrap items-center gap-4 rounded-2xl p-5 max-sm:flex-col max-sm:items-stretch">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-lg font-medium">{t("language.title")}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{t("language.description")}</p>
+                </div>
+                <LanguagePicker
+                  className="max-sm:w-full"
+                  label={t("language.title")}
+                  value={
+                    settings?.locale === "en" || settings?.locale === "es"
+                      ? settings.locale
+                      : "auto"
+                  }
+                />
+              </section>
               <section className="ont-card space-y-4 rounded-2xl p-5">
                 <div>
                   <h2 className="text-lg font-medium">{t("profileTitle")}</h2>
@@ -73,20 +88,6 @@ export default async function SettingsPage() {
                     glossary: settings?.glossary ?? [],
                     analysisLanguage: settings?.analysisLanguage ?? "es",
                   }}
-                />
-              </section>
-              <section className="ont-card flex flex-wrap items-center gap-4 rounded-2xl p-5">
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-lg font-medium">{t("language.title")}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">{t("language.description")}</p>
-                </div>
-                <LanguagePicker
-                  label={t("language.title")}
-                  value={
-                    settings?.locale === "en" || settings?.locale === "es"
-                      ? settings.locale
-                      : "auto"
-                  }
                 />
               </section>
             </>

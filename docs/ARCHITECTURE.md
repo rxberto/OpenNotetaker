@@ -226,3 +226,4 @@ interface RecordingSource {
 - Proveedores en tiempo de ejecución: el worker resuelve proveedor, modelo y clave por trabajo (`resolveAiConfig`, caché de 30 s); las variables de entorno tienen prioridad sobre Ajustes. Tope de gasto mensual opcional antes de cada paso.
 - Ingesta: token con hash SHA-256, límite de 30 peticiones/hora, tamaño máximo configurable (500 MB por defecto) y comprobación con ffprobe.
 - Logs estructurados (pino) sin contenido: el modo `redact` elimina `text`, `content`, `prompt` y `token`.
+- Sin reconocimiento de emociones (Reglamento de IA de la UE, art. 5.1.f): nada se infiere de la voz. Las analíticas son dinámica objetiva calculada de tiempos y texto, y el «tono de la conversación» describe lo que se dice (acuerdo, fricción, avance), nunca el estado de ánimo de las personas; el prompt de análisis (`analysis.v2.1`) lo prohíbe expresamente.

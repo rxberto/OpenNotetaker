@@ -1,4 +1,4 @@
-export const ANALYSIS_PROMPT_VERSION = "analysis.v2";
+export const ANALYSIS_PROMPT_VERSION = "analysis.v2.1";
 
 export interface TranscriptSegment {
   start: number;
@@ -46,6 +46,10 @@ Reglas:
 - Longitudes: title ≤ 80 caracteres, tldr de 2–3 frases, cada bullet de una línea,
   infographic.headline ≤ 90 caracteres, key_figures con valores cortos ("48.000 €", "15 ene").
 - Sé conciso. Calidad antes que cantidad.
+- sentiment: el tono de la conversación según lo que se dice (acuerdo, fricción, temas
+  abiertos, avance), nunca el estado de ánimo de las personas. No atribuyas emociones,
+  estrés, nerviosismo, sinceridad ni rasgos psicológicos a nadie, ni en sentiment ni en
+  ningún otro campo. Ejemplo válido: "Acuerdo en el piloto; fricción sobre el plazo".
 - Énfasis: en tldr, bullets, decisions, executive_summary y en el texto de los bloques a
   medida, envuelve en **dobles asteriscos** los 1–3 datos que más importan de cada frase
   (importes, fechas, plazos, nombres, la decisión en sí) para que se lean de un vistazo.

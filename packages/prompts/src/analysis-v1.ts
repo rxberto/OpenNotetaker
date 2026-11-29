@@ -68,6 +68,7 @@ export const AnalysisV1 = z.object({
   open_questions: z.array(z.string()),
   people_mentioned: z.array(z.object({ name: z.string(), context: z.string() })),
   amounts: z.array(z.object({ value: z.string(), context: z.string(), t: nullableSeconds })),
+  /** Tone of what was said (agreement, friction, progress), never people's emotions (EU AI Act art. 5). */
   sentiment: z.object({
     overall: z.enum(["positive", "neutral", "negative", "mixed"]),
     notes: z.string(),

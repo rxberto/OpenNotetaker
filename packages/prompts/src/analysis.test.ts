@@ -96,3 +96,11 @@ describe("AnalysisV1 / AnalysisV2", () => {
     expect(AnalysisV1.safeParse(bad).success).toBe(false);
   });
 });
+
+describe("analysis prompt: no emotion inference (EU AI Act art. 5)", () => {
+  it("limits sentiment to the tone of what was said, never people's emotions", () => {
+    const system = analysisSystemPrompt({ analysisLanguage: "es", contextProfile: "" });
+    expect(system).toContain("nunca el estado de ánimo de las personas");
+    expect(system).toContain("No atribuyas emociones");
+  });
+});

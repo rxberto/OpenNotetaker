@@ -27,8 +27,8 @@ export function LanguagePicker({
   return (
     <fieldset className={cn("flex items-center gap-2", className)} disabled={pending}>
       <legend className="sr-only">{label}</legend>
-      <Languages className="size-4 text-muted-foreground" aria-hidden />
-      <div className="inline-flex rounded-full border p-0.5">
+      <Languages className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <div className="inline-flex rounded-full border p-0.5 max-sm:flex-1">
         {OPTIONS.map((o) => (
           <button
             key={o.value}
@@ -41,7 +41,7 @@ export function LanguagePicker({
               })
             }
             className={cn(
-              "rounded-full px-3 py-1 text-xs transition-colors",
+              "ont-press rounded-full px-3 py-1 text-xs transition-colors max-sm:flex-1 max-sm:py-2 max-sm:text-sm",
               value === o.value
                 ? "bg-foreground text-background"
                 : "text-muted-foreground hover:text-foreground",
