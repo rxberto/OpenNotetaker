@@ -127,6 +127,57 @@ assert(
   "costs recorded once per step",
 );
 
+// An upload cut off midway must be cancelled and leave no temp files behind.
+const tmpUploads = () =>
+  Number(
+    execFileSync(
+      "docker",
+      [
+        "compose",
+        "exec",
+        "-T",
+        "web",
+        "sh",
+        "-c",
+        "ls /data/tmp 2>/dev/null | grep -vc chunks || true",
+      ],
+      { cwd: root },
+    )
+      .toString()
+      .trim() || 0,
+  );
+const tmpBefore = tmpUploads();
+const { request: httpRequest } = await import("node:http");
+await new Promise((resolve) => {
+  const boundary = "----ont-e2e-abort";
+  const req = httpRequest(`${BASE}/api/recordings`, {
+    method: "POST",
+    headers: {
+      cookie,
+      "content-type": `multipart/form-data; boundary=${boundary}`,
+      "content-length": String(50 * 1024 * 1024),
+    },
+  });
+  req.on("error", () => resolve());
+  req.write(
+    `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="cut.mp3"\r\nContent-Type: audio/mpeg\r\n\r\n`,
+  );
+  req.write(Buffer.alloc(2 * 1024 * 1024));
+  setTimeout(() => {
+    req.destroy();
+    resolve();
+  }, 400);
+});
+let tmpAfter = tmpBefore + 1;
+for (let i = 0; i < 20 && tmpAfter > tmpBefore; i++) {
+  await new Promise((r) => setTimeout(r, 250));
+  tmpAfter = tmpUploads();
+}
+assert(
+  tmpAfter <= tmpBefore,
+  `an upload cut off midway leaves no temp files (${tmpBefore} → ${tmpAfter})`,
+);
+
 // Chunked upload (how the web app sends audio, so big files pass through size-capped proxies).
 compose(
   "exec",

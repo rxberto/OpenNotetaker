@@ -117,7 +117,18 @@ export async function ingestUpload(
       bb.on("close", () => {
         Promise.all(writes).then(() => resolve(), reject);
       });
-      Readable.fromWeb(request.body as import("node:stream/web").ReadableStream).pipe(bb);
+      // An upload cut off midway (client gone, proxy timeout) must fail now: otherwise busboy
+      // waits forever for the rest of the body and the temp file is never cleaned up.
+      const source = Readable.fromWeb(request.body as import("node:stream/web").ReadableStream);
+      const abort = () => {
+        const err = new IngestError(400, "bad_request");
+        source.destroy();
+        bb.destroy();
+        reject(err);
+      };
+      source.on("error", abort);
+      request.signal?.addEventListener("abort", abort, { once: true });
+      source.pipe(bb);
     });
 
     if (!fileSeen || bytes === 0) throw new IngestError(400, "no_file");
