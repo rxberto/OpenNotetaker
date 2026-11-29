@@ -7,6 +7,7 @@ import type { TranscriptionProvider } from "@opennotetaker/providers";
 import { and, eq } from "drizzle-orm";
 import { adminUserIds } from "../backup/admins";
 import { QUEUES, singletonKeyFor } from "../queues";
+import { nameOwnerByVoice } from "../voice/voiceprint";
 import { assertWithinBudget } from "./budget";
 import type { PipelineContext } from "./context";
 import { setStatus } from "./status";
@@ -92,6 +93,7 @@ export async function transcribeStep(
         .set({ status: "transcribed", speakerNames: {}, errorKind: null, errorMsg: null })
         .where(eq(schema.recordings.id, recordingId));
     });
+    await nameOwnerByVoice(ctx, recordingId);
     return enqueueAnalyze(ctx, recordingId);
   }
   await setStatus(db, recordingId, status, "transcribing");
@@ -254,6 +256,8 @@ export async function transcribeStep(
       },
       "transcribed",
     );
+    // Opt-in: name the owner's speaker by their enrolled voice (never overrides user names).
+    await nameOwnerByVoice(ctx, recordingId);
     await enqueueAnalyze(ctx, recordingId);
   } finally {
     await rm(workDir, { recursive: true, force: true });

@@ -80,3 +80,9 @@ export async function sendRetranscribe(recordingId: string, provider: "mistral" 
     { singletonKey: `${recordingId}:transcribe:manual:${provider}` },
   );
 }
+
+/** "This speaker is me": the worker computes the user's own voiceprint (opt-in, biometric). */
+export async function sendVoiceEnroll(userId: string, recordingId: string, label: string) {
+  const b = await getBoss();
+  await b.send("voice.enroll", { userId, recordingId, label }, { singletonKey: `voice:${userId}` });
+}

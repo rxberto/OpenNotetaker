@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
-import { renameSpeaker } from "@/app/(app)/actions";
+import { toast } from "sonner";
+import { rememberMyVoice, renameSpeaker } from "@/app/(app)/actions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,6 +27,7 @@ export function SpeakerNameDialog({
   suggestions,
   open,
   onOpenChange,
+  me = null,
 }: {
   recordingId: string;
   label: string;
@@ -35,17 +37,27 @@ export function SpeakerNameDialog({
   suggestions: string[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The signed-in user's name: enables "this is me, remember my voice". */
+  me?: string | null;
 }) {
   const t = useTranslations("recording.transcript.speakerName");
   const [value, setValue] = useState(current);
   const [pending, start] = useTransition();
+  const [isMe, setIsMe] = useState(false);
   useEffect(() => {
-    if (open) setValue(current);
+    if (open) {
+      setValue(current);
+      setIsMe(false);
+    }
   }, [open, current]);
 
   const save = (name: string | null) =>
     start(async () => {
       await renameSpeaker(recordingId, label, name);
+      if (isMe && name) {
+        await rememberMyVoice(recordingId, label);
+        toast.success(t("voiceQueued"));
+      }
       onOpenChange(false);
     });
 
@@ -73,6 +85,23 @@ export function SpeakerNameDialog({
             aria-label={t("label")}
             placeholder={t("placeholder")}
           />
+          {me && (
+            <label className="flex items-start gap-3 rounded-xl border p-3 text-sm">
+              <input
+                type="checkbox"
+                checked={isMe}
+                onChange={(e) => {
+                  setIsMe(e.target.checked);
+                  if (e.target.checked) setValue(me);
+                }}
+                className="mt-0.5 size-4 accent-foreground"
+              />
+              <span className="space-y-1">
+                <span className="block font-medium">{t("thisIsMe")}</span>
+                <span className="block text-xs text-muted-foreground">{t("voiceConsent")}</span>
+              </span>
+            </label>
+          )}
           {suggestions.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {suggestions.map((s) => (

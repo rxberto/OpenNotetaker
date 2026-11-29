@@ -164,6 +164,7 @@ export function TranscriptView({
             ),
           ].slice(0, 6)}
           open
+          me={me}
           onOpenChange={(o) => !o && setNaming(null)}
         />
       )}

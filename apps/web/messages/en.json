@@ -214,7 +214,10 @@
         "label": "Name",
         "placeholder": "For example, Laura",
         "reset": "Remove name",
-        "save": "Save"
+        "save": "Save",
+        "thisIsMe": "This is me: remember my voice",
+        "voiceConsent": "I consent to creating my voiceprint (biometric data) from this recording, encrypted and only on my server, to recognise me in future ones. I can delete it in Settings → Profile.",
+        "voiceQueued": "Learning your voice… It'll recognise you in the next recordings."
       }
     },
     "tasks": {
@@ -542,6 +545,15 @@
       "apiHint": "Send audio from the iOS Shortcut or other apps with a private token.",
       "admin": "Administration",
       "adminHint": "AI providers, spending cap and backups."
+    },
+    "voice": {
+      "title": "Recognise my voice",
+      "description": "With your permission, OpenNotetaker learns your voice and names you automatically in new recordings. It only recognises your voice, never anyone else's.",
+      "active": "Active since {date}. It recognises you in new recordings.",
+      "delete": "Delete my voiceprint",
+      "deleted": "Voiceprint deleted. Names already given stay as they are.",
+      "howTo": "To turn it on, open a recording where you speak, tap your name in the transcript and tick “This is me: remember my voice”.",
+      "privacy": "Your voiceprint is biometric data: it's computed and used only on your server (no external services, no cost), stored encrypted, and you can delete it any time. It's never created for other people."
     }
   },
   "profile": {

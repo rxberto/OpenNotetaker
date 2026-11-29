@@ -65,6 +65,8 @@ export const workerEnvSchema = baseEnvSchema.extend({
   /** Providers bill in USD; costs are stored in EUR with this rate. */
   USD_TO_EUR: z.coerce.number().positive().default(0.9),
   FFMPEG_PATH: z.string().default("ffmpeg"),
+  /** Speaker-embedding model for "recognise my voice" (bundled in the Docker image). */
+  VOICE_MODEL_PATH: z.string().default("/app/models/voxceleb_resnet34.onnx"),
   FFPROBE_PATH: z.string().default("ffprobe"),
   /** How often connected Plaud accounts are checked for new recordings (minutes). */
   PLAUD_POLL_MINUTES: z.coerce.number().int().min(1).max(60).default(5),

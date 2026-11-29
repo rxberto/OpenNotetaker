@@ -220,6 +220,13 @@ interface RecordingSource {
 - **Suscripción:** `GET /api/calendar/<token>.ics` (RFC 5545, eventos de día completo, `UID` estables para que las apps actualicen en vez de duplicar, `REFRESH-INTERVAL` 6 h). Incluye tareas abiertas con fecha y plazos del análisis (si coinciden en fecha con una tarea de la misma grabación, una sola vez). Solo título, fecha y enlace: nunca la transcripción.
 - **Token:** `cal_…` aleatorio, solo se guarda su SHA-256 (`user_settings.calendar_feed_hash`), se muestra una vez, se puede regenerar o desactivar (auditado). Límite de 60 peticiones/hora por token.
 
+## Reconocer mi voz (opcional)
+
+- **Modelo:** WeSpeaker ResNet34 (`voxceleb_resnet34.onnx`, Apache-2.0, 26,5 MB), descargado al construir la imagen del worker y fijado por SHA-256 (`docker/worker.Dockerfile`). Se ejecuta con `onnxruntime-web` (WASM, un hilo): sin binarios nativos, funciona en Alpine. Las características (fbank log-mel de 80 bandas, estilo Kaldi, con CMN) están en TypeScript puro (`packages/audio/src/fbank.ts`).
+- **Alta:** en el diálogo de nombre de hablante, «Este soy yo: recordar mi voz» (consentimiento explícito) → job `voice.enroll` → hasta 60 s de los segmentos más largos de ese hablante → huella de 256 dimensiones sellada en `user_settings.voiceprint` (contexto `voice:<userId>`; la rotación de la clave maestra la vuelve a sellar).
+- **Uso:** al terminar cada transcripción, si el dueño tiene huella, se calcula la de cada hablante con ≥ 8 s de habla (hasta 30 s) y se compara por coseno (`matchSelf`): solo se pone el nombre del dueño si un hablante supera 0,6 **y** saca 0,15 de ventaja al siguiente; nunca se pisa un nombre puesto a mano. Calibrado con voz real: misma persona ≈ 0,76–0,94 en bloques de 10 s, otra persona ≈ 0,22–0,34. Coste: 0 € (≈ 1 s de CPU por cada 10 s de audio).
+- Nunca se guarda la huella de otras personas; ver `docs/PRIVACY.md`.
+
 ## Gastos
 
 - `/usage`: gasto del mes frente al tope (`ai_settings.monthly_budget_eur`), proyección a fin de mes, coste por hora de audio, gasto diario, últimos 6 meses, por proveedor y grabaciones más caras (meses en UTC).

@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { enqueue, sendRetranscribe } from "@/lib/server/queue";
+import { enqueue, sendRetranscribe, sendVoiceEnroll } from "@/lib/server/queue";
 import { currentUserId } from "@/lib/server/session";
 import { getStorage } from "@/lib/server/storage";
 import { sttProviderAvailable } from "@/lib/server/stt";
@@ -119,6 +119,34 @@ export async function retranscribeRecording(id: string, provider: string) {
     .where(eq(schema.recordings.id, rec.id));
   await sendRetranscribe(rec.id, p.data);
   revalidatePath(`/recordings/${rec.id}`);
+}
+
+/**
+ * Explicit consent: "this speaker is me, remember my voice". The worker computes the user's own
+ * voiceprint from that speaker's audio (locally, sealed at rest) and names them in new recordings.
+ */
+export async function rememberMyVoice(id: string, label: string) {
+  const userId = await requireUser();
+  const rec = await ownRecording(userId, id);
+  if (!rec || !SpeakerLabel.safeParse(label).success) return;
+  await sendVoiceEnroll(userId, rec.id, label);
+  await getDb()
+    .insert(schema.auditLog)
+    .values({ userId, action: "voiceprint.requested", target: rec.id });
+  revalidatePath("/settings");
+}
+
+/** Deletes the user's voiceprint for good (names already given stay as they are). */
+export async function forgetMyVoice() {
+  const userId = await requireUser();
+  await getDb()
+    .update(schema.userSettings)
+    .set({ voiceprint: null, voiceprintAt: null })
+    .where(eq(schema.userSettings.userId, userId));
+  await getDb()
+    .insert(schema.auditLog)
+    .values({ userId, action: "voiceprint.deleted", target: userId });
+  revalidatePath("/settings");
 }
 
 /** Pins a recording to the top of the lists (or unpins it). */

@@ -17,6 +17,7 @@
     "@opennotetaker/providers": "workspace:*",
     "@opennotetaker/report": "workspace:*",
     "drizzle-orm": "0.45.4",
+    "onnxruntime-web": "1.23.2",
     "pg-boss": "12.40.0",
     "tsx": "4.23.15",
     "web-push": "4.0.0"

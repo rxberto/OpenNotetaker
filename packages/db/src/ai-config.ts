@@ -6,7 +6,7 @@ import {
   secretFingerprint,
   secretHint,
 } from "@opennotetaker/core";
-import { eq, gte, sum } from "drizzle-orm";
+import { eq, gte, isNotNull, sum } from "drizzle-orm";
 import { BILLING_PROVIDERS, billingContext, realAnthropicSpend } from "./billing";
 import type { Db } from "./client";
 import { resealIntegrations } from "./integrations";
@@ -185,6 +185,20 @@ export async function rotateMasterKey(db: Db, oldKey: string, newKey: string) {
           sealedAdminKey: sealSecret(openSecret(source.sealedAdminKey, oldKey, ctx), newKey, ctx),
         })
         .where(eq(schema.billingSources.provider, provider));
+    }
+    // Users' own voiceprints (biometric, opt-in) are sealed per user.
+    const voiceprints = await tx
+      .select({ userId: schema.userSettings.userId, voiceprint: schema.userSettings.voiceprint })
+      .from(schema.userSettings)
+      .where(isNotNull(schema.userSettings.voiceprint));
+    for (const v of voiceprints) {
+      const ctx = `voice:${v.userId}`;
+      await tx
+        .update(schema.userSettings)
+        .set({
+          voiceprint: sealSecret(openSecret(v.voiceprint as string, oldKey, ctx), newKey, ctx),
+        })
+        .where(eq(schema.userSettings.userId, v.userId));
     }
     for (const row of rows) {
       const ctx = credentialContext(row.provider);

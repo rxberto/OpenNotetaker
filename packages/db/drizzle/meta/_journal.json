@@ -99,6 +99,13 @@
       "when": 1795963583927,
       "tag": "0013_pins_speaker_names",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795970977620,
+      "tag": "0014_voiceprint",
+      "breakpoints": true
     }
   ]
 }

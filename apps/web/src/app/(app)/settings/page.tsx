@@ -14,6 +14,7 @@ import { IngestTokens } from "@/components/settings/ingest-tokens";
 import { NotificationsSettings } from "@/components/settings/notifications";
 import { PlaudConnect } from "@/components/settings/plaud-connect";
 import { SettingsShell } from "@/components/settings/settings-shell";
+import { VoiceCard } from "@/components/settings/voice-card";
 import { formatBytes, formatDateTime } from "@/lib/format";
 import { isAdmin } from "@/lib/server/admin";
 import { getBackupToDrive, listBackupRuns } from "@/lib/server/backups";
@@ -90,6 +91,7 @@ export default async function SettingsPage() {
                   }}
                 />
               </section>
+              <VoiceCard enrolledAt={settings?.voiceprintAt?.toISOString() ?? null} />
             </>
           ),
           connections: (

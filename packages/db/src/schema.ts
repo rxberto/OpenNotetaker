@@ -78,6 +78,14 @@ export const userSettings = pgTable("user_settings", {
   backupToDrive: boolean().notNull().default(false),
   /** The secondary "OpenNotetaker" calendar created with calendar.app.created. */
   googleCalendarId: text(),
+  /**
+   * The user's own voiceprint (speaker embedding), only with their explicit consent, to name
+   * them automatically in new recordings. Biometric data: envelope-encrypted (context
+   * `voice:<userId>`), computed and used only on this server, deleted on request.
+   * Never created for anyone else.
+   */
+  voiceprint: text(),
+  voiceprintAt: timestamp({ withTimezone: true }),
   updatedAt: updatedAt(),
 });
 

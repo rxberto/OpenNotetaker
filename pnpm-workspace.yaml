@@ -5,6 +5,9 @@ allowBuilds:
   "@parcel/watcher": false
   "@swc/core": false
   esbuild: false
+  # Pulled in by onnxruntime-web (voice recognition); its postinstall only prints a
+  # message and isn't needed at runtime.
+  protobufjs: false
 # Dev-only transitive deps with advisories (never in the production images):
 # drizzle-kit's legacy loader pins esbuild 0.18 (GHSA-67mh-4wv8-2f99, dev-server CORS).
 overrides:

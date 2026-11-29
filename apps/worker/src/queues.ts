@@ -18,6 +18,8 @@ export const QUEUES = {
   backup: "system.backup",
   /** Real spend: ECB USD→EUR rate + billed Claude spend (Admin API key); scheduled + "sync now". */
   billing: "system.billing",
+  /** "This speaker is me": compute and store the user's own voiceprint (opt-in). */
+  voiceEnroll: "voice.enroll",
   /** Security alerts to admins (provider/key changes). */
   adminAlert: "system.admin_alert",
 } as const;

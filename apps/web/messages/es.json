@@ -214,7 +214,10 @@
         "label": "Nombre",
         "placeholder": "Por ejemplo, Laura",
         "reset": "Quitar nombre",
-        "save": "Guardar"
+        "save": "Guardar",
+        "thisIsMe": "Este soy yo: recordar mi voz",
+        "voiceConsent": "Doy mi consentimiento para que se cree mi huella de voz (dato biométrico) a partir de esta grabación, cifrada y solo en mi servidor, para reconocerme en las próximas. Puedo borrarla en Ajustes → Perfil.",
+        "voiceQueued": "Aprendiendo tu voz… En las próximas grabaciones te reconocerá."
       }
     },
     "tasks": {
@@ -542,6 +545,15 @@
       "apiHint": "Envía audios desde el Atajo de iOS u otras apps con un token privado.",
       "admin": "Administración",
       "adminHint": "Proveedores de IA, tope de gasto y copias de seguridad."
+    },
+    "voice": {
+      "title": "Reconocer mi voz",
+      "description": "Con tu permiso, OpenNotetaker aprende tu voz y te pone tu nombre automáticamente en las grabaciones nuevas. Solo reconoce tu voz, nunca la de los demás.",
+      "active": "Activo desde el {date}. Te reconoce en las grabaciones nuevas.",
+      "delete": "Borrar mi huella de voz",
+      "deleted": "Huella de voz borrada. Los nombres que ya estaban puestos se mantienen.",
+      "howTo": "Para activarlo, abre una grabación en la que hables tú, toca tu nombre en la transcripción y marca «Este soy yo: recordar mi voz».",
+      "privacy": "Tu huella de voz es un dato biométrico: se calcula y se usa solo en tu servidor (sin servicios externos, sin coste), se guarda cifrada y puedes borrarla cuando quieras. Nunca se crea para otras personas."
     }
   },
   "profile": {

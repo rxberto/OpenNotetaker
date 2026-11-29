@@ -13,6 +13,7 @@ import { markExhausted, runStep } from "./pipeline/run";
 import { createProviders } from "./providers";
 import { type PipelineJob, QUEUES } from "./queues";
 import { pollSources } from "./sources/plaud";
+import { enrollVoice } from "./voice/voiceprint";
 
 const log = createLogger("worker");
 const env = loadWorkerEnv();
@@ -98,6 +99,17 @@ if (env.BACKUP_CRON === "off") {
     { tz: env.DEFAULT_TIMEZONE, singletonKey: "backup" },
   );
 }
+await boss.createQueue(QUEUES.voiceEnroll, {
+  retryLimit: 1,
+  retryDelay: 60,
+  expireInSeconds: 10 * 60,
+});
+await boss.work<{ userId: string; recordingId: string; label: string }>(
+  QUEUES.voiceEnroll,
+  async ([job]) => {
+    if (job) await enrollVoice(ctx, job.data);
+  },
+);
 // Real spend: ECB rate + billed Claude spend, every 4 h, once at start and on "sync now".
 await boss.createQueue(QUEUES.billing, {
   retryLimit: 1,
