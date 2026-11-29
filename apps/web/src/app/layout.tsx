@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = await getLocale();
   return (
     <html lang={locale} className={cn("font-sans", geist.variable)}>
-      <body className="min-h-[calc(100dvh+var(--ios-gap,0px))] antialiased">
+      <body className="min-h-dvh antialiased">
         <NextIntlClientProvider>
           <TooltipProvider>{children}</TooltipProvider>
           <ServiceWorker />

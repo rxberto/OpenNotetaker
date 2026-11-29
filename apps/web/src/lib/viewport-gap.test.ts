@@ -5,24 +5,27 @@ const iphone = { screenW: 402, screenH: 874, landscape: false };
 
 describe("viewportGap", () => {
   it("is zero in a normal browser tab", () => {
-    expect(viewportGap({ ...iphone, standalone: false, layoutH: 812 })).toBe(0);
+    expect(viewportGap({ ...iphone, standalone: false, fixedBottom: 812 })).toBe(0);
   });
 
-  it("measures the band an installed app loses at the bottom", () => {
-    expect(viewportGap({ ...iphone, standalone: true, layoutH: 812 })).toBe(62);
+  it("measures how far fixed bottom UI sits above the real edge", () => {
+    expect(viewportGap({ ...iphone, standalone: true, fixedBottom: 812 })).toBe(62);
   });
 
-  it("is zero when the layout viewport already fills the screen", () => {
-    expect(viewportGap({ ...iphone, standalone: true, layoutH: 874 })).toBe(0);
+  it("is zero when fixed elements already reach the edge", () => {
+    expect(viewportGap({ ...iphone, standalone: true, fixedBottom: 874 })).toBe(0);
   });
 
   it("uses the short side of the screen in landscape", () => {
-    expect(viewportGap({ ...iphone, landscape: true, standalone: true, layoutH: 402 })).toBe(0);
-    expect(viewportGap({ ...iphone, landscape: true, standalone: true, layoutH: 380 })).toBe(22);
+    expect(viewportGap({ ...iphone, landscape: true, standalone: true, fixedBottom: 402 })).toBe(0);
+    expect(viewportGap({ ...iphone, landscape: true, standalone: true, fixedBottom: 380 })).toBe(
+      22,
+    );
   });
 
-  it("ignores implausible values (desktop windows, bad reads)", () => {
-    expect(viewportGap({ ...iphone, standalone: true, layoutH: 500 })).toBe(0);
-    expect(viewportGap({ ...iphone, standalone: true, layoutH: 0 })).toBe(0);
+  it("never pushes UI off screen on an implausible read", () => {
+    expect(viewportGap({ ...iphone, standalone: true, fixedBottom: 754 })).toBe(0);
+    expect(viewportGap({ ...iphone, standalone: true, fixedBottom: 900 })).toBe(0);
+    expect(viewportGap({ ...iphone, standalone: true, fixedBottom: 0 })).toBe(0);
   });
 });
