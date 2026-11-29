@@ -54,6 +54,29 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  installer:
+    # install.sh: lint + a dry run (no start) that must write a complete, private .env.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck install.sh
+      - name: Dry run
+        run: |
+          d="$(mktemp -d)"
+          cp docker-compose.yml .env.example "$d/"
+          bash install.sh --dir "$d" --version v0.0.0 --domain notes.example.com \
+            --emails ci@example.com --yes --no-start
+          test "$(stat -c %a "$d/.env")" = 600
+          grep -q '^APP_ENCRYPTION_KEY=.\{40,\}$' "$d/.env"
+          grep -q '^AUTH_SECRET=.\{40,\}$' "$d/.env"
+          grep -q '^AUTH_URL=https://notes.example.com$' "$d/.env"
+          grep -q '^ONT_VERSION=0.0.0$' "$d/.env"
+          if grep -q 'change-me' "$d/.env"; then exit 1; fi
+          (cd "$d" && docker compose config -q)
+          before="$(sha256sum "$d/.env")"
+          bash install.sh --dir "$d" --version v0.0.0 --yes --no-start
+          test "$before" = "$(sha256sum "$d/.env")" # never overwrites an existing .env
+
   e2e:
     # Builds both images and runs the main flow (upload → worker → recording page) with the
     # offline `fixtures` AI providers: no real API calls in CI.

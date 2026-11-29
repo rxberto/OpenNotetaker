@@ -39,3 +39,10 @@ pnpm dev               # web on http://localhost:3000 + worker
 ## Reporting bugs
 
 Open an issue with steps to reproduce, your deployment type and logs **with all personal content removed**. For security issues, see [SECURITY.md](SECURITY.md).
+
+## Releases
+
+Versions follow [SemVer](https://semver.org). Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`:
+multi-arch images (`linux/amd64`, `linux/arm64`) for web and worker go to
+`ghcr.io/rxberto/opennotetaker-{web,worker}` tagged `X.Y.Z`, `X.Y` (and `X` from 1.0, `latest` for
+stable releases), with SBOM and build provenance, and a GitHub release with generated notes.

@@ -24,6 +24,25 @@ Guía pensada para un VPS que **ya tiene otra aplicación** (por ejemplo, un Het
 
 ## 2. Preparar el servidor
 
+**Opción rápida: instalador** (usa las imágenes publicadas en GHCR, sin compilar nada):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/rxberto/OpenNotetaker/main/install.sh -o install.sh
+less install.sh   # léelo antes de ejecutarlo: es corto
+bash install.sh --dir /opt/opennotetaker --domain notes.tudominio.com --emails tu@gmail.com
+```
+
+El instalador:
+
+1. comprueba Docker, Compose v2 y openssl;
+2. descarga `docker-compose.yml` y `.env.example` de la última versión publicada;
+3. genera el `.env` con secretos aleatorios (permisos 600). **Nunca sobrescribe uno existente**;
+4. descarga las imágenes y arranca.
+
+No pide claves de IA: se añaden después en **Ajustes → Proveedores de IA**, donde se guardan cifradas. Opciones: `--version vX.Y.Z`, `--no-start` y `--yes` (sin preguntas). Después sigue con los pasos 3 (Google) y 5 (reverse proxy).
+
+**Opción manual: desde el código** (para desarrollar o compilar en tu servidor):
+
 ```bash
 sudo mkdir -p /opt/opennotetaker && sudo chown $USER /opt/opennotetaker && cd /opt/opennotetaker
 git clone https://github.com/rxberto/OpenNotetaker.git .
@@ -73,7 +92,7 @@ El audio subido se guarda en el volumen `audio` (montado en `/data` en `web` y `
 
 Variables de IA útiles (todas en `.env.example`): `TRANSCRIPTION_PROVIDER` (`mistral` o `elevenlabs`, con `ELEVENLABS_API_KEY`), `MISTRAL_TRANSCRIBE_MODEL` (por defecto `voxtral-small-transcribe-3`), `ANTHROPIC_ANALYSIS_MODEL` (por defecto `claude-sonnet-5-5`), `USD_TO_EUR` (tipo de cambio para el registro de costes) y `AI_PROVIDERS=fixtures` para probar la instalación sin gastar: cada audio devuelve una reunión de ejemplo.
 
-El contenedor `backup` llega en la fase 4 (ver el paso 9).
+Las copias de seguridad las hace el propio worker (paso 10), en el volumen `backups`.
 
 Los límites suman unos 1,8 GB como máximo, así que a tu otra app le quedan más de 2 GB.
 
@@ -125,9 +144,9 @@ docker compose up -d --build   # construye las imágenes desde el código
 docker compose logs -f worker  # debe mostrar "migrations applied" y "worker ready"
 ```
 
-Las imágenes publicadas en GHCR (`docker compose pull`) llegan en la fase 5; hasta entonces se construyen en el propio servidor.
+Con imágenes publicadas (instalador): `docker compose pull && docker compose up -d --no-build`. Las imágenes son multi-arquitectura (amd64 y arm64, sirven en una Raspberry Pi 4/5 o un VPS ARM) y llevan atestación de procedencia: `gh attestation verify oci://ghcr.io/rxberto/opennotetaker-web:<versión> --owner rxberto`.
 
-Abre `https://notes.tudominio.com` y entra con Google. Conectar Drive en Ajustes llega en la fase 4.
+Abre `https://notes.tudominio.com` y entra con Google. Después, en **Ajustes**: proveedores de IA (solo administradores), Plaud, Google Drive y Google Calendar.
 
 ## 7. Plaud: importación automática
 
@@ -205,6 +224,13 @@ El e2e de CI hace exactamente esto en cada push. **Descifrar sin restaurar:** `.
 - Copia también, de vez en cuando, el volumen `audio` (los audios no van en el dump) o activa el archivo en Drive.
 
 ## 11. Actualizar
+
+Con imágenes publicadas: cambia `ONT_VERSION` en `.env` a la versión nueva (mira las [releases](https://github.com/rxberto/OpenNotetaker/releases)) y:
+
+```bash
+cd /opt/opennotetaker && docker compose pull && docker compose up -d --no-build
+```
+Desde el código:
 
 ```bash
 cd /opt/opennotetaker && git pull
