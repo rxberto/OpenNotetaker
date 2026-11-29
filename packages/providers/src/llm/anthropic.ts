@@ -47,12 +47,55 @@ function toPipelineError(err: unknown): unknown {
   if (err instanceof Anthropic.APIError && typeof err.status === "number") {
     const kind =
       err.status === 401 || err.status === 403 ? "fatal" : classifyHttpStatus(err.status);
-    return new PipelineError(kind, `Anthropic request failed with HTTP ${err.status}`, {
-      cause: err,
-    });
+    // 4xx messages describe the request (a parameter, a limit), never the conversation, so
+    // they are safe to surface and turn "HTTP 400" into something actionable.
+    const detail = err.status >= 400 && err.status < 500 ? apiMessage(err) : "";
+    return new PipelineError(
+      kind,
+      `Anthropic request failed with HTTP ${err.status}${detail ? `: ${detail}` : ""}`,
+      { cause: err },
+    );
   }
   return err;
 }
+
+function apiMessage(err: InstanceType<typeof Anthropic.APIError>): string {
+  const body = err.error as { error?: { message?: unknown } } | undefined;
+  const msg = typeof body?.error?.message === "string" ? body.error.message : "";
+  return msg.replace(/\s+/g, " ").trim().slice(0, 200);
+}
+
+/**
+ * Structured outputs compile the JSON Schema into a decoding grammar, and large schemas (the
+ * full meeting analysis) exceed the API's grammar limit with a 400. Those schemas fall back to
+ * "JSON by instructions": the schema goes into the (cached) system prompt and Zod validates the
+ * answer, with the same corrective retry. Remembered per schema for the life of the process.
+ */
+const GRAMMAR_TOO_LARGE = new WeakSet<object>();
+
+function isGrammarTooLarge(err: unknown): boolean {
+  return (
+    err instanceof Anthropic.APIError &&
+    err.status === 400 &&
+    /grammar is too large|schema is too complex/i.test(apiMessage(err))
+  );
+}
+
+/** The model's JSON, tolerating a code fence or stray text around the object. */
+export function extractJson(text: string): unknown {
+  const unfenced = text.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
+  const start = unfenced.indexOf("{");
+  const end = unfenced.lastIndexOf("}");
+  if (start === -1 || end <= start) return undefined;
+  try {
+    return JSON.parse(unfenced.slice(start, end + 1));
+  } catch {
+    return undefined;
+  }
+}
+
+const jsonInstructions = (schema: unknown) =>
+  `Formato de salida: responde ÚNICAMENTE con un objeto JSON válido, sin texto antes ni después y sin bloques de código, que cumpla exactamente este JSON Schema (todas las claves obligatorias, null donde se permita):\n${JSON.stringify(schema)}`;
 
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
@@ -116,24 +159,39 @@ export class AnthropicLlmProvider implements LlmProvider {
     };
     let conversation = turns;
     const format = betaZodOutputFormat(schema);
+    let constrained = !GRAMMAR_TOO_LARGE.has(schema);
+    const systemFor = (useConstrained: boolean) => {
+      if (useConstrained) return system;
+      const text = [system?.[0]?.text, jsonInstructions(format.schema)]
+        .filter(Boolean)
+        .join("\n\n");
+      return [{ type: "text" as const, text, cache_control: { type: "ephemeral" as const } }];
+    };
+    // create() (not parse()): we validate ourselves so a mismatch can be retried once and
+    // no SDK error message carrying model output can reach the logs.
+    const request = (useConstrained: boolean) =>
+      this.client.beta.messages.create({
+        model,
+        max_tokens: opts.maxTokens ?? 16000,
+        betas: [FALLBACK_BETA],
+        // If a safety classifier declines, the API retries on a fallback model server-side.
+        fallbacks: "default",
+        system: systemFor(useConstrained),
+        messages: conversation,
+        ...(useConstrained ? { output_config: { format } } : {}),
+      });
 
     for (let attempt = 1; attempt <= 2; attempt++) {
-      // create() (not parse()): we validate ourselves so a mismatch can be retried once and
-      // no SDK error message carrying model output can reach the logs.
-      const response = await this.client.beta.messages
-        .create({
-          model,
-          max_tokens: opts.maxTokens ?? 16000,
-          betas: [FALLBACK_BETA],
-          // If a safety classifier declines, the API retries on a fallback model server-side.
-          fallbacks: "default",
-          ...(system ? { system } : {}),
-          messages: conversation,
-          output_config: { format },
-        })
-        .catch((err: unknown) => {
-          throw toPipelineError(err);
-        });
+      const response = await request(constrained).catch(async (err: unknown) => {
+        if (constrained && isGrammarTooLarge(err)) {
+          GRAMMAR_TOO_LARGE.add(schema);
+          constrained = false;
+          return request(false).catch((e: unknown) => {
+            throw toPipelineError(e);
+          });
+        }
+        throw toPipelineError(err);
+      });
 
       totals.input_tokens += response.usage.input_tokens;
       totals.output_tokens += response.usage.output_tokens;
@@ -154,13 +212,7 @@ export class AnthropicLlmProvider implements LlmProvider {
         .map((b) => (b.type === "text" ? b.text : ""))
         .join("")
         .trim();
-      let json: unknown;
-      try {
-        json = JSON.parse(text);
-      } catch {
-        json = undefined;
-      }
-      const result = schema.safeParse(json);
+      const result = schema.safeParse(extractJson(text));
       if (result.success) return { data: result.data, usage: this.usage(model, totals) };
 
       const issues = result.error.issues

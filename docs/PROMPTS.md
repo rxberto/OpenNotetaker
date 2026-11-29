@@ -117,7 +117,7 @@ Transcripción:
 </transcript>
 ```
 
-Implementación: usa la salida estructurada o una herramienta con `input_schema` derivado del esquema Zod, de modo que el modelo esté obligado a responder con el esquema. Valida con Zod; si falla, reintenta una vez añadiendo el error.
+Implementación: primero intenta la **salida estructurada** (`output_config.format`, derivada del esquema Zod), que obliga al modelo a responder con el esquema. El esquema completo del análisis es demasiado grande para la gramática que compila la API (400 «The compiled grammar is too large», comprobado el 29-11-2026 con Claude Sonnet 5.5; ni siquiera `AnalysisV1` sola cabe), así que en ese caso el adaptador pasa a **JSON por instrucciones**: el JSON Schema va al final del prompt de sistema (en caché), el modelo responde solo con el objeto y se extrae aunque venga entre ` ``` `. La decisión se recuerda por esquema mientras dura el proceso. En los dos modos se valida con Zod y, si falla, se reintenta una vez añadiendo el error; los errores 4xx de la API muestran su mensaje (describe la petición, nunca la conversación).
 
 ## Prompt de chat por grabación (`chat.recording.v1`)
 

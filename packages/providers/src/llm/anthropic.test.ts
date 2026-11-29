@@ -1,8 +1,8 @@
-import type Anthropic from "@anthropic-ai/sdk";
+import Anthropic from "@anthropic-ai/sdk";
 import { PipelineError } from "@opennotetaker/core";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { AnthropicLlmProvider, costUsd } from "./anthropic";
+import { AnthropicLlmProvider, costUsd, extractJson } from "./anthropic";
 
 const Schema = z.object({ title: z.string(), count: z.number() });
 
@@ -85,5 +85,66 @@ describe("costUsd", () => {
   it("prices input, output and cache reads for Sonnet 5.5", () => {
     // 1000×2 + 200×10 + 500×0.1 per million
     expect(costUsd("claude-sonnet-5-5", message("").usage)).toBeCloseTo(0.00405, 8);
+  });
+});
+
+function apiError(status: number, message: string) {
+  return new Anthropic.APIError(
+    status,
+    { type: "error", error: { type: "invalid_request_error", message } },
+    message,
+    new Headers(),
+  );
+}
+
+describe("AnthropicLlmProvider: schemas too large for structured outputs", () => {
+  const Big = z.object({ title: z.string(), count: z.number() });
+  const tooLarge = () =>
+    apiError(400, "The compiled grammar is too large, which would cause performance issues.");
+
+  it("falls back to JSON by instructions and remembers it for that schema", async () => {
+    const create = vi.fn();
+    create.mockRejectedValueOnce(tooLarge());
+    create.mockResolvedValueOnce(message('```json\n{"title":"Hola","count":3}\n```'));
+    create.mockResolvedValueOnce(message('{"title":"Otra","count":1}'));
+    const client = { beta: { messages: { create } } } as unknown as Anthropic;
+    const p = new AnthropicLlmProvider({ apiKey: "x", model: "m", usdToEurRate: 1, client });
+
+    const first = await p.generateStructured(Big, messages);
+    expect(first.data).toEqual({ title: "Hola", count: 3 });
+    const fallback = create.mock.calls[1]?.[0];
+    expect(fallback.output_config).toBeUndefined();
+    expect(fallback.system[0].text).toContain("Eres un analista.");
+    expect(fallback.system[0].text).toContain("JSON Schema");
+    expect(fallback.system[0].cache_control).toEqual({ type: "ephemeral" });
+
+    // Same schema again: no wasted constrained attempt.
+    await p.generateStructured(Big, messages);
+    expect(create).toHaveBeenCalledTimes(3);
+    expect(create.mock.calls[2]?.[0].output_config).toBeUndefined();
+  });
+
+  it("surfaces Anthropic's message on other 4xx errors", async () => {
+    const create = vi.fn().mockRejectedValue(apiError(400, "max_tokens: must be at most 64000"));
+    const client = { beta: { messages: { create } } } as unknown as Anthropic;
+    const p = new AnthropicLlmProvider({ apiKey: "x", model: "m", usdToEurRate: 1, client });
+    const err = await p.generateStructured(Schema, messages).catch((e) => e);
+    expect(err).toBeInstanceOf(PipelineError);
+    expect(err.message).toBe(
+      "Anthropic request failed with HTTP 400: max_tokens: must be at most 64000",
+    );
+  });
+});
+
+describe("extractJson", () => {
+  it("reads plain, fenced and wrapped JSON objects", () => {
+    expect(extractJson('{"a":1}')).toEqual({ a: 1 });
+    expect(extractJson('```json\n{"a":1}\n```')).toEqual({ a: 1 });
+    expect(extractJson('Aquí tienes:\n{"a":{"b":2}}\nListo.')).toEqual({ a: { b: 2 } });
+  });
+
+  it("returns undefined for anything that is not an object", () => {
+    expect(extractJson("not json")).toBeUndefined();
+    expect(extractJson("{broken")).toBeUndefined();
   });
 });
