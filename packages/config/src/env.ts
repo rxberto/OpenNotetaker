@@ -70,6 +70,9 @@ export const workerEnvSchema = baseEnvSchema.extend({
   PLAUD_POLL_MINUTES: z.coerce.number().int().min(1).max(60).default(5),
   /** Max size of an imported recording (same limit as uploads). */
   MAX_UPLOAD_MB: positiveInt(500),
+  /** Same OAuth client as the sign-in: the worker refreshes the Google Drive tokens with it. */
+  GOOGLE_CLIENT_ID: optionalString,
+  GOOGLE_CLIENT_SECRET: optionalString,
 });
 
 export type BaseEnv = z.infer<typeof baseEnvSchema>;
@@ -87,7 +90,7 @@ export class EnvValidationError extends Error {
  * `<NAME>_FILE` support (Docker/Kubernetes secrets): the value is read from that file so the
  * secret never appears in the process environment listing or in compose files.
  */
-const FILE_VARS = ["APP_ENCRYPTION_KEY", "AUTH_SECRET"] as const;
+const FILE_VARS = ["APP_ENCRYPTION_KEY", "AUTH_SECRET", "GOOGLE_CLIENT_SECRET"] as const;
 
 export function resolveFileVars(source: EnvSource): EnvSource {
   const out = { ...source };

@@ -280,5 +280,41 @@ const syncAgain = sql(
 );
 assert(syncAgain === "1", "a recording is never imported twice");
 
+// Google Drive (fixtures mode): "Connect Google Drive" → tokens sealed with the drive.file scope.
+const postAction = async (html, buttonText, fields = {}) => {
+  const at = html.indexOf(buttonText);
+  const ids = [...html.slice(0, at).matchAll(/name="(\$ACTION_ID_[0-9a-f]+)"/g)];
+  const field = ids.at(-1)?.[1];
+  if (at < 0 || !field) throw new Error(`✗ no form for "${buttonText}"`);
+  const form = new FormData();
+  form.append(field, "");
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
+  return fetch(`${BASE}/settings`, {
+    method: "POST",
+    body: form,
+    headers: { cookie },
+    redirect: "manual",
+  });
+};
+const settingsDrive = await (await fetch(`${BASE}/settings`, { headers: { cookie } })).text();
+assert(settingsDrive.includes("Conectar Google Drive"), "settings shows Connect Google Drive");
+const driveConnect = await postAction(settingsDrive, "Conectar Google Drive");
+assert(driveConnect.status < 500, `connect Drive action runs (HTTP ${driveConnect.status})`);
+const driveRow = sql(
+  `select encrypted_tokens || '|' || array_to_string(scopes, ' ') || '|' || status from integrations where user_id = '${userId}' and provider = 'google'`,
+).split("|");
+assert(
+  driveRow[0]?.startsWith("e1.") &&
+    !driveRow[0].includes("fixture") &&
+    driveRow[1] === "https://www.googleapis.com/auth/drive.file" &&
+    driveRow[2] === "active",
+  "Drive tokens stored sealed, only the drive.file scope",
+);
+const settingsConnected = await (await fetch(`${BASE}/settings`, { headers: { cookie } })).text();
+assert(
+  settingsConnected.includes("Conectado") && settingsConnected.includes("drive.file"),
+  "settings shows Drive connected",
+);
+
 sql(`delete from users where id = '${userId}'`);
 console.log("e2e smoke passed");

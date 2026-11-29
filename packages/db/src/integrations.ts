@@ -26,7 +26,7 @@ export async function saveIntegration(
   userId: string,
   provider: IntegrationName,
   tokens: StoredTokens,
-  opts: { cursor?: string | null; status?: IntegrationStatus } = {},
+  opts: { cursor?: string | null; status?: IntegrationStatus; scopes?: string[] } = {},
 ) {
   const encryptedTokens = sealSecret(
     JSON.stringify(tokens),
@@ -41,6 +41,7 @@ export async function saveIntegration(
       encryptedTokens,
       status: opts.status ?? "active",
       cursor: opts.cursor ?? null,
+      scopes: opts.scopes ?? [],
     })
     .onConflictDoUpdate({
       target: [schema.integrations.userId, schema.integrations.provider],
@@ -48,6 +49,7 @@ export async function saveIntegration(
         encryptedTokens,
         status: opts.status ?? "active",
         ...(opts.cursor !== undefined ? { cursor: opts.cursor } : {}),
+        ...(opts.scopes ? { scopes: opts.scopes } : {}),
         updatedAt: new Date(),
       },
     });

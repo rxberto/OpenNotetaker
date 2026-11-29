@@ -337,6 +337,31 @@
         "disconnected": "Plaud desconectado."
       }
     },
+    "drive": {
+      "title": "Google Drive",
+      "description": "Guarda una copia de cada grabación en tu Drive: audio, notas en Markdown y el PDF.",
+      "connect": "Conectar Google Drive",
+      "reconnect": "Reconectar Google Drive",
+      "reauthText": "El permiso de Drive ha caducado o se ha retirado. Vuelve a conectarlo para seguir archivando; no se pierde nada.",
+      "status": {
+        "active": "Conectado",
+        "reauth": "Reconectar",
+        "error": "Con errores"
+      },
+      "scopeNote": "Solo pedimos el permiso «drive.file»: OpenNotetaker ve únicamente los archivos que él mismo crea, nunca el resto de tu Drive.",
+      "disconnect": "Desconectar",
+      "confirmDisconnect": "¿Desconectar Drive? Lo ya archivado se queda en tu Drive.",
+      "cancel": "Cancelar",
+      "lastArchive": "Último archivo: {when}",
+      "neverArchived": "Aún no se ha archivado nada.",
+      "toast": {
+        "connected": "Google Drive conectado.",
+        "denied": "Has cancelado el permiso de Google.",
+        "scope": "Sin el permiso de Drive no puedo archivar. Vuelve a conectar y marca la casilla de Drive.",
+        "error": "No se pudo conectar con Google. Inténtalo de nuevo.",
+        "disconnected": "Google Drive desconectado."
+      }
+    },
     "calendar": {
       "title": "Calendario",
       "description": "Suscríbete una vez y tus plazos y tareas con fecha aparecerán solos en el calendario del móvil, Google u Outlook, y se irán actualizando.",

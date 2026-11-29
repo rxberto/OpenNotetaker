@@ -60,6 +60,24 @@ API keys added in **Settings → AI providers** are protected like this:
   cloud. Connect, reconnect and disconnect are recorded in the audit log.
 - **Expired sign-in** → the integration shows "Reconnect" and you get a push; nothing is lost.
 
+## Google Drive connection
+
+- **Separate, minimal grant.** Signing in only asks for `openid email profile`. Drive is an
+  opt-in connection in Settings with its own consent and only the non-sensitive `drive.file`
+  scope: OpenNotetaker can see exclusively the files it created, never the rest of your Drive. If
+  Google's granular consent comes back without that scope, the connection is refused.
+- **Tokens sealed** (AES-256-GCM, context `integration:google:<userId>`), opened only in memory
+  by the worker to refresh them. A revoked or expired grant (`invalid_grant`) sets the connection
+  to "Reconnect" and sends one push notification; nothing is retried in a loop.
+- **OAuth state** (PKCE S256 verifier + state) travels in a 10-minute encrypted, httpOnly cookie
+  bound to the user, scoped to `/api/integrations/google`.
+- **Upload sessions pinned.** The resumable-upload URL returned by Google must be on
+  `https://www.googleapis.com`; redirects are refused, so the access token never leaves Google.
+- **Never purges.** Disconnecting deletes the sealed tokens and revokes the grant at Google;
+  files already archived stay in your Drive. The only thing OpenNotetaker ever removes is its own
+  old backups (rotation), and it moves them to the Drive **trash** (restorable for 30 days).
+- **No content in logs.** Only IDs, counts and HTTP status codes; never file names, titles or tokens.
+
 ## Calendar subscription
 
 The optional calendar feed (`/api/calendar/<token>.ics`) can't use your session, because calendar
