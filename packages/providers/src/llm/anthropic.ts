@@ -99,6 +99,15 @@ const jsonInstructions = (schema: unknown) =>
 
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
+/**
+ * Claude Sonnet 5.5 thinks by default at effort "high". Extracting tasks, deadlines and a
+ * summary (or answering from a transcript) doesn't need that much reasoning: "medium" keeps
+ * the quality and cuts thinking tokens, cost and latency.
+ */
+const DEFAULT_EFFORT = "medium" as const;
+/** Thinking counts toward max_tokens: leave room for a long meeting (you pay only what's used). */
+const STRUCTURED_MAX_TOKENS = 32000;
+
 export interface AnthropicOptions {
   apiKey: string;
   model: string;
@@ -167,19 +176,25 @@ export class AnthropicLlmProvider implements LlmProvider {
         .join("\n\n");
       return [{ type: "text" as const, text, cache_control: { type: "ephemeral" as const } }];
     };
-    // create() (not parse()): we validate ourselves so a mismatch can be retried once and
-    // no SDK error message carrying model output can reach the logs.
+    // Streamed (the SDK requires it for long outputs) and collected with finalMessage(); not
+    // parse(): we validate ourselves so a mismatch can be retried once and no SDK error message
+    // carrying model output can reach the logs.
     const request = (useConstrained: boolean) =>
-      this.client.beta.messages.create({
-        model,
-        max_tokens: opts.maxTokens ?? 16000,
-        betas: [FALLBACK_BETA],
-        // If a safety classifier declines, the API retries on a fallback model server-side.
-        fallbacks: "default",
-        system: systemFor(useConstrained),
-        messages: conversation,
-        ...(useConstrained ? { output_config: { format } } : {}),
-      });
+      this.client.beta.messages
+        .stream({
+          model,
+          max_tokens: opts.maxTokens ?? STRUCTURED_MAX_TOKENS,
+          betas: [FALLBACK_BETA],
+          // If a safety classifier declines, the API retries on a fallback model server-side.
+          fallbacks: "default",
+          system: systemFor(useConstrained),
+          messages: conversation,
+          output_config: {
+            effort: opts.effort ?? DEFAULT_EFFORT,
+            ...(useConstrained ? { format } : {}),
+          },
+        })
+        .finalMessage();
 
     for (let attempt = 1; attempt <= 2; attempt++) {
       const response = await request(constrained).catch(async (err: unknown) => {
@@ -244,6 +259,7 @@ export class AnthropicLlmProvider implements LlmProvider {
       max_tokens: opts.maxTokens ?? 16000,
       ...(system ? { system } : {}),
       messages: turns,
+      output_config: { effort: opts.effort ?? DEFAULT_EFFORT },
     });
     try {
       for await (const event of stream) {

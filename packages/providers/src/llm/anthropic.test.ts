@@ -19,10 +19,16 @@ function message(text: string, stop_reason = "end_turn") {
   };
 }
 
+/** The adapter streams and collects with finalMessage(); `create` records each request body. */
+function streamingClient(create: (body: unknown) => Promise<unknown>) {
+  const stream = (body: unknown) => ({ finalMessage: () => create(body) });
+  return { beta: { messages: { stream } } } as unknown as Anthropic;
+}
+
 function provider(...responses: unknown[]) {
   const create = vi.fn();
   for (const r of responses) create.mockResolvedValueOnce(r);
-  const client = { beta: { messages: { create } } } as unknown as Anthropic;
+  const client = streamingClient(create);
   return {
     create,
     p: new AnthropicLlmProvider({
@@ -49,6 +55,8 @@ describe("AnthropicLlmProvider.generateStructured", () => {
     expect(req.system[0].cache_control).toEqual({ type: "ephemeral" });
     expect(req.fallbacks).toBe("default");
     expect(req.output_config.format.type).toBe("json_schema");
+    expect(req.output_config.effort).toBe("medium");
+    expect(req.max_tokens).toBe(32000);
     expect(req.messages).toEqual([{ role: "user", content: "Transcripción…" }]);
     expect(usage.unit).toBe("tokens");
     expect(usage.costEur).toBeCloseTo(costUsd("claude-sonnet-5-5", message("").usage), 9);
@@ -107,13 +115,13 @@ describe("AnthropicLlmProvider: schemas too large for structured outputs", () =>
     create.mockRejectedValueOnce(tooLarge());
     create.mockResolvedValueOnce(message('```json\n{"title":"Hola","count":3}\n```'));
     create.mockResolvedValueOnce(message('{"title":"Otra","count":1}'));
-    const client = { beta: { messages: { create } } } as unknown as Anthropic;
+    const client = streamingClient(create);
     const p = new AnthropicLlmProvider({ apiKey: "x", model: "m", usdToEurRate: 1, client });
 
     const first = await p.generateStructured(Big, messages);
     expect(first.data).toEqual({ title: "Hola", count: 3 });
     const fallback = create.mock.calls[1]?.[0];
-    expect(fallback.output_config).toBeUndefined();
+    expect(fallback.output_config).toEqual({ effort: "medium" });
     expect(fallback.system[0].text).toContain("Eres un analista.");
     expect(fallback.system[0].text).toContain("JSON Schema");
     expect(fallback.system[0].cache_control).toEqual({ type: "ephemeral" });
@@ -121,12 +129,12 @@ describe("AnthropicLlmProvider: schemas too large for structured outputs", () =>
     // Same schema again: no wasted constrained attempt.
     await p.generateStructured(Big, messages);
     expect(create).toHaveBeenCalledTimes(3);
-    expect(create.mock.calls[2]?.[0].output_config).toBeUndefined();
+    expect(create.mock.calls[2]?.[0].output_config.format).toBeUndefined();
   });
 
   it("surfaces Anthropic's message on other 4xx errors", async () => {
     const create = vi.fn().mockRejectedValue(apiError(400, "max_tokens: must be at most 64000"));
-    const client = { beta: { messages: { create } } } as unknown as Anthropic;
+    const client = streamingClient(create);
     const p = new AnthropicLlmProvider({ apiKey: "x", model: "m", usdToEurRate: 1, client });
     const err = await p.generateStructured(Schema, messages).catch((e) => e);
     expect(err).toBeInstanceOf(PipelineError);

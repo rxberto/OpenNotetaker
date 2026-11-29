@@ -51,6 +51,8 @@ export interface LlmOpts {
   temperature?: number;
   /** Cache the system prompt / fixed context where the provider supports it. */
   cacheSystem?: boolean;
+  /** How much the model reasons before answering (Claude `output_config.effort`). */
+  effort?: "low" | "medium" | "high";
 }
 
 export type ChatChunk = { type: "text"; text: string } | { type: "done"; usage: Usage };
