@@ -120,6 +120,13 @@
       "when": 1796038695931,
       "tag": "0016_share_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796056605294,
+      "tag": "0017_stt_attempts",
+      "breakpoints": true
     }
   ]
 }

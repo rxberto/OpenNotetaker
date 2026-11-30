@@ -278,4 +278,9 @@ try {
   });
 } finally {
   await browser.close();
+  // The demo spend exists only for the captures: remove it so the local dashboard never shows
+  // made-up Mistral/Claude spend afterwards (it was easy to mistake for real usage).
+  sql(
+    `delete from usage_ledger where user_id = '${userId}' and recording_id is null and provider in ('mistral','anthropic')`,
+  );
 }

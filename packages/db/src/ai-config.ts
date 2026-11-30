@@ -6,7 +6,7 @@ import {
   secretFingerprint,
   secretHint,
 } from "@opennotetaker/core";
-import { eq, gte, isNotNull, sum } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, lt, sum } from "drizzle-orm";
 import { BILLING_PROVIDERS, billingContext, realAnthropicSpend } from "./billing";
 import type { Db } from "./client";
 import { resealIntegrations } from "./integrations";
@@ -217,8 +217,35 @@ export async function rotateMasterKey(db: Db, oldKey: string, newKey: string) {
 }
 
 /**
+ * Speech-to-text requests that may have been billed without bringing back a transcript
+ * (timeouts, dropped connections, unreadable answers, a worker stopped mid-request), at list
+ * price. The ledger only has successful calls, so this is shown and capped separately.
+ */
+export async function unconfirmedSttSpendEur(
+  db: Db,
+  from: Date,
+  to?: Date,
+  userId?: string,
+): Promise<number> {
+  const A = schema.sttAttempts;
+  const [row] = await db
+    .select({ total: sum(A.estimatedCostEur) })
+    .from(A)
+    .where(
+      and(
+        inArray(A.status, ["started", "lost"]),
+        gte(A.createdAt, from),
+        to ? lt(A.createdAt, to) : undefined,
+        userId ? eq(A.userId, userId) : undefined,
+      ),
+    );
+  return Number(row?.total ?? 0);
+}
+
+/**
  * EUR spent across the instance since the start of the current UTC month. When the real
  * Anthropic billing is connected, its billed figure replaces our estimate for the days it covers.
+ * Possibly-billed failed transcription requests count too: the cap errs on the safe side.
  */
 export async function monthSpendEur(db: Db, now = new Date(), fallbackRate = 0.9): Promise<number> {
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
@@ -228,7 +255,8 @@ export async function monthSpendEur(db: Db, now = new Date(), fallbackRate = 0.9
     .where(gte(schema.usageLedger.createdAt, monthStart));
   const ledger = Number(row?.total ?? 0);
   const real = await realAnthropicSpend(db, monthStart, now, fallbackRate);
-  return real ? ledger - real.replacedEstimateEur + real.billedEur : ledger;
+  const unconfirmed = await unconfirmedSttSpendEur(db, monthStart);
+  return (real ? ledger - real.replacedEstimateEur + real.billedEur : ledger) + unconfirmed;
 }
 
 /** null when within budget (or no cap); otherwise how much was spent of which cap. */

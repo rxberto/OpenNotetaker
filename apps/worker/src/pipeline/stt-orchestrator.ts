@@ -2,10 +2,14 @@ import {
   type Chunk,
   mergeChunkSegments,
   planChunks,
+  SPEECH_DEPENDENT_DEFECTS,
+  type SpeechProfile,
   type TimedSegment,
   transcriptDefects,
+  UnsupportedAudioError,
   wordCount,
 } from "@opennotetaker/audio";
+import { PipelineError } from "@opennotetaker/core";
 import { canFailOver, chooseFirst, combineErrors, type TranscriptRoute } from "./route";
 
 /** Overlap between chunks: long enough to match speakers across the boundary. */
@@ -30,6 +34,28 @@ export interface SttEngine {
 export interface ChunkStore {
   find(engine: SttEngine, chunk: Chunk): Promise<ChunkResult | null>;
   save(engine: SttEngine, chunk: Chunk, result: ChunkResult): Promise<void>;
+}
+
+/**
+ * Every paid request is logged before it is sent and closed after it (stt_attempts). A request
+ * that never brings back a transcript may still have been billed; those are capped per chunk.
+ */
+export type AttemptEnd = "ok" | "rejected" | "lost";
+export interface AttemptLog {
+  /** Attempts for this chunk that may have been billed without a result (lost or unfinished). */
+  unconfirmed(engine: SttEngine, chunk: Chunk): Promise<number>;
+  start(engine: SttEngine, chunk: Chunk): Promise<string>;
+  finish(id: string, end: AttemptEnd, error?: string): Promise<void>;
+}
+
+/** Per chunk and provider: after this many possibly-billed failures, stop paying for it. */
+export const MAX_UNCONFIRMED_PER_CHUNK = 2;
+
+/** The provider refused (not billed) vs. no usable answer (maybe billed). */
+export function attemptEnd(err: unknown): AttemptEnd {
+  if (err instanceof UnsupportedAudioError) return "rejected"; // ffmpeg failed before sending
+  if (err instanceof PipelineError && err.rejected) return "rejected";
+  return "lost";
 }
 
 export interface SttOutcome {
@@ -64,14 +90,37 @@ export async function runEngine(
   durationS: number,
   store: ChunkStore,
   route: TranscriptRoute,
+  attempts?: AttemptLog,
 ): Promise<SttOutcome> {
   const chunks = planChunks(durationS, engine.maxDurationS ?? Number.POSITIVE_INFINITY, OVERLAP_S);
   const single = chunks.length === 1;
   const results = await mapLimit(chunks, CHUNK_CONCURRENCY, async (chunk) => {
     const paid = await store.find(engine, chunk);
     if (paid) return paid;
-    const result = await engine.transcribeChunk(chunk, single);
+    if (!attempts) {
+      const result = await engine.transcribeChunk(chunk, single);
+      await store.save(engine, chunk, result);
+      return result;
+    }
+    const unconfirmed = await attempts.unconfirmed(engine, chunk);
+    if (unconfirmed >= MAX_UNCONFIRMED_PER_CHUNK) {
+      // Fatal on purpose: no automatic retry pays a third time (hybrid mode may still fail
+      // over to the other provider, which has its own cap).
+      throw new PipelineError(
+        "fatal",
+        `${engine.id}: ${unconfirmed} requests for this part of the audio got no transcript back (they may have been billed); stopped to avoid paying again`,
+      );
+    }
+    const id = await attempts.start(engine, chunk);
+    let result: ChunkResult;
+    try {
+      result = await engine.transcribeChunk(chunk, single);
+    } catch (err) {
+      await attempts.finish(id, attemptEnd(err), err instanceof Error ? err.message : undefined);
+      throw err;
+    }
     await store.save(engine, chunk, result);
+    await attempts.finish(id, "ok");
     return result;
   });
   return {
@@ -98,6 +147,13 @@ export interface OrchestratorOptions {
   beforeSecondProvider: () => Promise<void>;
   /** A failover happened (to alert admins on a rejected key or no credit). */
   onFailover?: (err: unknown, from: SttEngine, to: SttEngine) => Promise<void>;
+  /** Paid-request log (caps possibly-billed failures per chunk). */
+  attempts?: AttemptLog;
+  /**
+   * Where people actually speak (ffmpeg silencedetect). Only measured when a transcript looks
+   * truncated or sparse, so silence never pays for a second transcription.
+   */
+  speech?: () => Promise<SpeechProfile | null>;
   /** The first transcript had objective defects and the other provider was tried. */
   onQualityRetry?: (defects: string[], from: SttEngine, to: SttEngine) => void;
 }
@@ -120,26 +176,31 @@ export async function transcribeRecording(o: OrchestratorOptions): Promise<SttOu
 
   let outcome: SttOutcome;
   try {
-    outcome = await runEngine(a, o.durationS, o.store, first.route);
+    outcome = await runEngine(a, o.durationS, o.store, first.route, o.attempts);
   } catch (err) {
     if (!b || !canFailOver(err)) throw err;
     await o.onFailover?.(err, a, b);
     await o.beforeSecondProvider();
     try {
-      return await runEngine(b, o.durationS, o.store, "failover");
+      return await runEngine(b, o.durationS, o.store, "failover", o.attempts);
     } catch (err2) {
       throw combineErrors(err, err2);
     }
   }
 
-  const defects = transcriptDefects(outcome.segments, o.durationS);
+  let defects = transcriptDefects(outcome.segments, o.durationS);
+  let profile: SpeechProfile | undefined;
+  if (b && o.speech && defects.some((d) => SPEECH_DEPENDENT_DEFECTS.includes(d))) {
+    profile = (await o.speech().catch(() => null)) ?? undefined;
+    if (profile) defects = transcriptDefects(outcome.segments, o.durationS, profile);
+  }
   if (!b || defects.length === 0) return outcome;
   o.onQualityRetry?.(defects, a, b);
   try {
     await o.beforeSecondProvider();
-    const redo = await runEngine(b, o.durationS, o.store, "quality");
+    const redo = await runEngine(b, o.durationS, o.store, "quality", o.attempts);
     const better =
-      transcriptDefects(redo.segments, o.durationS).length === 0 ||
+      transcriptDefects(redo.segments, o.durationS, profile).length === 0 ||
       wordCount(redo.segments) > wordCount(outcome.segments);
     return better ? redo : outcome;
   } catch {

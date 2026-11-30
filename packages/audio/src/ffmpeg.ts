@@ -72,3 +72,49 @@ export async function normalizeAudio(
     throw new UnsupportedAudioError("ffmpeg could not decode the audio");
   }
 }
+
+/** Where people actually speak, from ffmpeg's silencedetect (free, local). */
+export interface SpeechProfile {
+  /** Seconds that are not silence. */
+  speechS: number;
+  /** End of the last non-silent stretch (start of the trailing silence, or the duration). */
+  lastSpeechEndS: number;
+}
+
+/** Parses `silencedetect` output (stderr). Pure, so it is unit-tested without ffmpeg. */
+export function parseSilence(stderr: string, durationS: number): SpeechProfile {
+  let silent = 0;
+  let open: number | null = null;
+  let lastSpeechEndS = durationS;
+  for (const line of stderr.split("\n")) {
+    const start = /silence_start:\s*(-?[\d.]+)/.exec(line);
+    if (start) {
+      open = Math.max(0, Number(start[1]));
+      continue;
+    }
+    const end = /silence_end:\s*([\d.]+)/.exec(line);
+    if (end && open !== null) {
+      const endS = Math.min(durationS, Number(end[1]));
+      silent += Math.max(0, endS - open);
+      // Silence that runs to the very end of the file is trailing silence.
+      if (endS >= durationS - 0.5) lastSpeechEndS = open;
+      open = null;
+    }
+  }
+  if (open !== null) {
+    silent += Math.max(0, durationS - open);
+    lastSpeechEndS = open;
+  }
+  return { speechS: Math.max(0, durationS - silent), lastSpeechEndS };
+}
+
+export async function speechProfile(
+  file: string,
+  durationS: number,
+  ffmpeg = "ffmpeg",
+): Promise<SpeechProfile> {
+  const args = ["-hide_banner", "-nostats", "-i", file, "-vn"];
+  args.push("-af", "silencedetect=noise=-40dB:d=2", "-f", "null", "-");
+  const { stderr } = await run(ffmpeg, args, { timeout: 15 * 60_000, maxBuffer: 32 * 1024 * 1024 });
+  return parseSilence(stderr, durationS);
+}

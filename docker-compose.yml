@@ -26,6 +26,9 @@ services:
     volumes: [audio:/data, tmp:/tmp/opennotetaker, backups:/backups]
     mem_limit: 768m
     cpus: 1.0
+    # A deploy waits for an in-flight transcription (≤ 5 min) instead of killing it after 10 s:
+    # a killed request may already be billed and would be paid again on retry.
+    stop_grace_period: 6m
     restart: unless-stopped
 
   web:

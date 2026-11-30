@@ -760,7 +760,7 @@
       "other": "Soy Roberto, trabajo en… Personas y nombres que aparecen a menudo: …"
     },
     "glossaryTitle": "Glosario",
-    "glossaryHelp": "Nombres propios, siglas o términos que se deben escribir bien. Separados por comas.",
+    "glossaryHelp": "Nombres propios, siglas o términos que se deben escribir bien. Separados por comas. Con ElevenLabs, el glosario encarece la transcripción un 25 % (0,25 $/h en vez de 0,20 $/h); con Mistral no cambia el precio.",
     "glossaryPlaceholder": "Acme, ERP, Ius Cogens, Dra. García",
     "languageTitle": "Idioma de los análisis",
     "languageHelp": "En qué idioma quieres los resúmenes.",
@@ -912,14 +912,16 @@
         "none": ""
       },
       "noBudget": "Sin tope mensual.",
-      "projected": "Al ritmo actual, cerrarás el mes en {value}."
+      "projected": "Al ritmo actual, cerrarás el mes en {value}.",
+      "unconfirmed": "Incluye {value} de transcripciones que no devolvieron texto (corte o caída) y que el proveedor puede haber cobrado. Se reintentan como mucho dos veces por trozo."
     },
     "tiles": {
       "lastMonth": "Mes pasado",
       "vsLastMonth": "{pct} % este mes frente al pasado",
-      "perHour": "Coste por hora de audio",
+      "perHour": "Coste total por hora de audio",
       "audio": "Audio procesado este mes",
-      "recordings": "Grabaciones este mes"
+      "recordings": "Grabaciones este mes",
+      "perHourStt": "Solo transcripción: {value}/h"
     },
     "series": {
       "stt": "Voz",
@@ -949,7 +951,7 @@
       "claudeWaiting": "Claude: gasto real conectado; esperando los primeros datos de Anthropic (tarda entre 4 y 24 h). Mientras, tokens facturados × tarifa oficial.",
       "claudeEstimate": "Claude: tokens que Anthropic factura en cada respuesta × su tarifa oficial.",
       "connect": "Conectar el gasto real",
-      "stt": "Transcripción: segundos de audio que Mistral o ElevenLabs facturan en cada respuesta × su tarifa oficial (no ofrecen su facturación a cuentas normales).",
+      "stt": "Transcripción: segundos de audio que Mistral o ElevenLabs facturan en cada respuesta × su tarifa oficial (no ofrecen su facturación a cuentas normales). Una petición que no devuelve texto cuenta a precio de lista como posible gasto.",
       "fxEcb": "Euros: 1 $ = {rate} € (tipo de referencia del BCE del {day}). Tu banco puede aplicar un cambio ligeramente distinto.",
       "fxFixed": "Euros: 1 $ = {rate} € (tipo fijo; el del BCE se carga en la próxima sincronización)."
     }

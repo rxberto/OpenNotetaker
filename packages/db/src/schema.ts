@@ -304,6 +304,49 @@ export const transcriptChunks = pgTable(
   (t) => [uniqueIndex().on(t.recordingId, t.provider, t.model, t.startS, t.durationS)],
 );
 
+/**
+ * Every paid speech-to-text call, written BEFORE the request and closed after it. A call that
+ * never returns a transcript (timeout, crash, deploy, unparseable answer) may still be billed by
+ * the provider: those rows are the "possible spend" the ledger can't see. They cap retries per
+ * chunk and count towards the monthly budget (docs/ARCHITECTURE.md → Gasto).
+ */
+/** started → ok | rejected (provider said no: not billed) | lost (no usable answer: maybe billed). */
+export const sttAttemptStatus = pgEnum("stt_attempt_status", ["started", "ok", "rejected", "lost"]);
+export const sttAttempts = pgTable(
+  "stt_attempts",
+  {
+    id: id(),
+    recordingId: uuid().references(() => recordings.id, { onDelete: "set null" }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text().notNull(),
+    model: text().notNull(),
+    startS: real().notNull(),
+    durationS: real().notNull(),
+    status: sttAttemptStatus().notNull().default("started"),
+    /** List price of the request (what the provider would bill if it processed it). */
+    estimatedCostEur: eur().notNull(),
+    /** Short error message only (HTTP status, "network error"): never content. */
+    error: text(),
+    createdAt: createdAt(),
+    finishedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    index().on(t.recordingId, t.provider, t.model, t.startS, t.durationS),
+    index().on(t.createdAt.desc()),
+  ],
+);
+
+/** One transcription at a time per recording (pg-boss singleton keys don't deduplicate here). */
+export const sttLocks = pgTable("stt_locks", {
+  recordingId: uuid()
+    .primaryKey()
+    .references(() => recordings.id, { onDelete: "cascade" }),
+  holder: text().notNull(),
+  expiresAt: timestamp({ withTimezone: true }).notNull(),
+});
+
 export const analyses = pgTable(
   "analyses",
   {

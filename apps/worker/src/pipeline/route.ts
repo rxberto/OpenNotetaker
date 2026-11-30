@@ -32,13 +32,18 @@ export function chooseFirst(opts: {
 }): FirstChoice {
   const { mode, durationS, primary, secondary, retryCount } = opts;
   if (mode !== "hybrid" || !secondary) return { which: "primary", route: "primary" };
-  if (retryCount >= SWITCH_AFTER_RETRIES) return { which: "secondary", route: "failover" };
   // Too long for one request with the primary: use the provider that needs fewer requests
   // (one request = no speaker drift between chunks).
-  if (durationS > limit(primary) && limit(secondary) > limit(primary)) {
-    return { which: "secondary", route: "long_audio" };
+  const usual: FirstChoice =
+    durationS > limit(primary) && limit(secondary) > limit(primary)
+      ? { which: "secondary", route: "long_audio" }
+      : { which: "primary", route: "primary" };
+  // Third attempt of the same job: switch to the OTHER provider than the usual first choice
+  // (before, long audio "switched" to the provider that had already failed twice).
+  if (retryCount >= SWITCH_AFTER_RETRIES) {
+    return { which: usual.which === "primary" ? "secondary" : "primary", route: "failover" };
   }
-  return { which: "primary", route: "primary" };
+  return usual;
 }
 
 /** Errors that the other provider can fix right away: a rejected key, no credit, a 4xx. */

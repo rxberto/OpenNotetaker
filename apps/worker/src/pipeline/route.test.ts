@@ -48,6 +48,13 @@ describe("chooseFirst", () => {
       route: "failover",
     });
   });
+
+  it("long audio that failed twice with the long-audio provider switches to the primary", () => {
+    expect(chooseFirst({ ...base, durationS: 2 * 60 * 60, retryCount: 2 })).toEqual({
+      which: "primary",
+      route: "failover",
+    });
+  });
 });
 
 describe("failover policy", () => {

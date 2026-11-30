@@ -3,19 +3,10 @@ import { classifyHttpStatus, PipelineError } from "@opennotetaker/core";
 import { z } from "zod";
 import { usdToEur } from "../money";
 import type { AudioInput, Segment, TranscriptionProvider, TranscriptionResult } from "../types";
+import { requestNeverSent } from "./net";
+import { estimateSttUsd } from "./pricing";
 
 const ENDPOINT = "https://api.mistral.ai/v1/audio/transcriptions";
-
-/**
- * USD per minute of audio (docs.mistral.ai/inference/pricing, checked 2026-11-28).
- * Unknown models fall back to the Small price so costs are never under-reported.
- */
-const USD_PER_MINUTE: Record<string, number> = {
-  "voxtral-mini-transcribe": 0.0035,
-  "voxtral-small-transcribe": 0.004,
-};
-const priceFor = (model: string) =>
-  Object.entries(USD_PER_MINUTE).find(([prefix]) => model.startsWith(prefix))?.[1] ?? 0.004;
 
 /**
  * Voxtral's limit is its context window (audio + context_bias), not a documented duration.
@@ -29,6 +20,8 @@ const responseSchema = z.object({
   model: z.string().optional(),
   text: z.string(),
   language: z.string().nullable().optional(),
+  // Lenient on purpose: a paid transcript is kept even if the segment details change shape
+  // (falls back to the plain text, see toSegments).
   segments: z
     .array(
       z.object({
@@ -38,8 +31,14 @@ const responseSchema = z.object({
         speaker_id: z.union([z.string(), z.number()]).nullable().optional(),
       }),
     )
+    .catch([])
     .default([]),
-  usage: z.object({ prompt_audio_seconds: z.number().optional() }).partial().optional(),
+  usage: z
+    .object({ prompt_audio_seconds: z.number().nullable().optional() })
+    .partial()
+    .nullable()
+    .optional()
+    .catch(undefined),
 });
 
 export type MistralResponse = z.infer<typeof responseSchema>;
@@ -77,6 +76,14 @@ export class MistralTranscriptionProvider implements TranscriptionProvider {
     return this.opts.model;
   }
 
+  /** List price in EUR of transcribing `durationS` seconds (logged before each request). */
+  estimateCostEur(durationS: number, opts: { glossary?: boolean } = {}): number {
+    return usdToEur(
+      estimateSttUsd("mistral", this.opts.model, durationS, opts),
+      this.opts.usdToEurRate,
+    );
+  }
+
   async transcribe(
     input: AudioInput,
     opts: { language?: string; diarize: boolean; glossary?: string[] },
@@ -99,17 +106,25 @@ export class MistralTranscriptionProvider implements TranscriptionProvider {
         signal: AbortSignal.timeout(this.opts.timeoutMs ?? REQUEST_TIMEOUT_MS),
       });
     } catch (cause) {
-      throw new PipelineError("retryable", "Mistral: network error", { cause });
+      throw new PipelineError("retryable", "Mistral: network error", {
+        cause,
+        rejected: requestNeverSent(cause),
+      });
     }
 
     if (!res.ok) {
       // Never include the response body: keep logs free of anything content-like.
       const kind =
         res.status === 401 || res.status === 403 ? "fatal" : classifyHttpStatus(res.status);
-      throw new PipelineError(kind, `Mistral transcription failed with HTTP ${res.status}`);
+      throw new PipelineError(kind, `Mistral transcription failed with HTTP ${res.status}`, {
+        rejected: true,
+      });
     }
 
-    const parsed = responseSchema.safeParse(await res.json());
+    // The provider answered 2xx, so the work is probably billed: an unreadable body is a
+    // non-retryable error (a retry would pay again) and the attempt is recorded as "lost".
+    const body: unknown = await res.json().catch(() => null);
+    const parsed = responseSchema.safeParse(body);
     if (!parsed.success) {
       throw new PipelineError("fatal", "Mistral: unexpected response shape");
     }
@@ -124,7 +139,10 @@ export class MistralTranscriptionProvider implements TranscriptionProvider {
       usage: {
         units: durationS,
         unit: "seconds",
-        costEur: usdToEur((durationS / 60) * priceFor(this.opts.model), this.opts.usdToEurRate),
+        costEur: usdToEur(
+          estimateSttUsd("mistral", this.opts.model, durationS),
+          this.opts.usdToEurRate,
+        ),
       },
     };
   }

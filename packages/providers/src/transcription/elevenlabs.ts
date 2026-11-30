@@ -3,25 +3,27 @@ import { classifyHttpStatus, PipelineError } from "@opennotetaker/core";
 import { z } from "zod";
 import { usdToEur } from "../money";
 import type { AudioInput, Segment, TranscriptionProvider, TranscriptionResult } from "../types";
+import { requestNeverSent } from "./net";
+import { estimateSttUsd } from "./pricing";
 
 const ENDPOINT = "https://api.elevenlabs.io/v1/speech-to-text";
 
-/** USD per hour (elevenlabs.io/pricing/api, checked 2026-11-28): Scribe batch + keyterms. */
-const USD_PER_HOUR = 0.2;
-const KEYTERMS_USD_PER_HOUR = 0.05;
-
 /**
- * Scribe accepts very long files in one request (no cross-chunk speaker drift), but the call is
- * synchronous and Node's fetch stops waiting for response headers after 5 min. Until Scribe's
- * latency on long files is measured, one request carries at most 2 h; longer audio is chunked.
+ * Scribe accepts very long files in one request, but the call is synchronous and Node's fetch
+ * stops waiting for response headers after 300 s (its built-in headersTimeout), whatever our
+ * own timeout says. Measured in production: 38 min of audio took ~120 s. One request therefore
+ * carries at most 45 min (~140 s, half the limit); longer audio is chunked. Before this cap,
+ * a 2 h file timed out client-side after the provider had already started (and billed) the work,
+ * and every retry paid again.
  */
-export const ELEVENLABS_MAX_DURATION_S = 2 * 60 * 60;
+export const ELEVENLABS_MAX_DURATION_S = 45 * 60;
 /** Hard cap per request (a hung connection becomes a retryable error, never a stuck job). */
-const REQUEST_TIMEOUT_MS = 15 * 60 * 1000;
+const REQUEST_TIMEOUT_MS = 5 * 60 * 1000;
 
 const wordSchema = z.object({
   text: z.string(),
-  type: z.enum(["word", "spacing", "audio_event"]),
+  // Lenient on purpose: an unknown new word type must not throw away a paid transcript.
+  type: z.string().catch("word"),
   start: z.number().nullable().optional(),
   end: z.number().nullable().optional(),
   speaker_id: z.string().nullable().optional(),
@@ -30,7 +32,7 @@ const wordSchema = z.object({
 const responseSchema = z.object({
   language_code: z.string().nullable().optional(),
   text: z.string(),
-  words: z.array(wordSchema).default([]),
+  words: z.array(wordSchema).catch([]).default([]),
   audio_duration_secs: z.number().nullable().optional(),
 });
 
@@ -55,7 +57,7 @@ export function wordsToSegments(response: ElevenLabsResponse): Segment[] {
   const segments: Segment[] = [];
   let current: Segment | null = null;
   for (const w of response.words) {
-    if (w.type === "audio_event") continue;
+    if (w.type !== "word" && w.type !== "spacing") continue; // audio_event and unknown types
     if (w.type === "spacing") {
       if (current) current.text += w.text;
       continue;
@@ -78,6 +80,10 @@ export function wordsToSegments(response: ElevenLabsResponse): Segment[] {
     }
   }
   if (current) segments.push(current);
+  if (segments.length === 0 && response.text.trim()) {
+    // No usable word timings: keep the paid text as one segment rather than nothing.
+    segments.push({ start: 0, end: 0, speaker: "S1", text: response.text });
+  }
   return segments
     .map((s) => ({ ...s, text: s.text.replace(/\s+/g, " ").trim() }))
     .filter((s) => s.text);
@@ -99,6 +105,14 @@ export class ElevenLabsTranscriptionProvider implements TranscriptionProvider {
 
   get model() {
     return this.opts.model;
+  }
+
+  /** List price in EUR of transcribing `durationS` seconds (logged before each request). */
+  estimateCostEur(durationS: number, opts: { glossary?: boolean } = {}): number {
+    return usdToEur(
+      estimateSttUsd("elevenlabs", this.opts.model, durationS, opts),
+      this.opts.usdToEurRate,
+    );
   }
 
   async transcribe(
@@ -129,20 +143,27 @@ export class ElevenLabsTranscriptionProvider implements TranscriptionProvider {
         signal: AbortSignal.timeout(this.opts.timeoutMs ?? REQUEST_TIMEOUT_MS),
       });
     } catch (cause) {
-      throw new PipelineError("retryable", "ElevenLabs: network error", { cause });
+      throw new PipelineError("retryable", "ElevenLabs: network error", {
+        cause,
+        rejected: requestNeverSent(cause),
+      });
     }
     if (!res.ok) {
       const kind =
         res.status === 401 || res.status === 403 ? "fatal" : classifyHttpStatus(res.status);
-      throw new PipelineError(kind, `ElevenLabs transcription failed with HTTP ${res.status}`);
+      throw new PipelineError(kind, `ElevenLabs transcription failed with HTTP ${res.status}`, {
+        rejected: true,
+      });
     }
 
-    const parsed = responseSchema.safeParse(await res.json());
+    // The provider answered 2xx, so the work is probably billed: an unreadable body is a
+    // non-retryable error (a retry would pay again) and the attempt is recorded as "lost".
+    const body: unknown = await res.json().catch(() => null);
+    const parsed = responseSchema.safeParse(body);
     if (!parsed.success) throw new PipelineError("fatal", "ElevenLabs: unexpected response shape");
     const segments = wordsToSegments(parsed.data);
     const durationS =
       parsed.data.audio_duration_secs ?? Math.max(input.durationS, segments.at(-1)?.end ?? 0);
-    const usdPerHour = USD_PER_HOUR + (keyterms.length > 0 ? KEYTERMS_USD_PER_HOUR : 0);
     return {
       segments,
       language: parsed.data.language_code?.slice(0, 2) ?? opts.language ?? "und",
@@ -150,7 +171,12 @@ export class ElevenLabsTranscriptionProvider implements TranscriptionProvider {
       usage: {
         units: durationS,
         unit: "seconds",
-        costEur: usdToEur((durationS / 3600) * usdPerHour, this.opts.usdToEurRate),
+        costEur: usdToEur(
+          estimateSttUsd("elevenlabs", this.opts.model, durationS, {
+            glossary: keyterms.length > 0,
+          }),
+          this.opts.usdToEurRate,
+        ),
       },
     };
   }

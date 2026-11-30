@@ -95,3 +95,58 @@ describe("ElevenLabsTranscriptionProvider timeout", () => {
     expect(err.kind).toBe("retryable");
   });
 });
+
+describe("spend safety", () => {
+  const json = (body: unknown) =>
+    new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+
+  it("keeps a paid transcript when the word list changes shape", async () => {
+    const { p } = provider(
+      json({
+        text: "Hola a todos.",
+        language_code: "spa",
+        words: [{ text: "Hola", type: "new_kind" }],
+      }),
+    );
+    const r = await p.transcribe(input, { diarize: true });
+    expect(r.segments.map((s) => s.text).join(" ")).toContain("Hola");
+  });
+
+  it("an unreadable 200 is fatal (a retry would pay again) and may have been billed", async () => {
+    const { p } = provider(new Response("<html>oops</html>", { status: 200 }));
+    const err = await p.transcribe(input, { diarize: true }).catch((e) => e);
+    expect(err).toMatchObject({ kind: "fatal", rejected: false });
+  });
+
+  it("an HTTP error is a refusal (not billed)", async () => {
+    const { p } = provider(new Response("{}", { status: 503 }));
+    const err = await p.transcribe(input, { diarize: true }).catch((e) => e);
+    expect(err).toMatchObject({ kind: "retryable", rejected: true });
+  });
+
+  it("a connection that never opened is not billed; a timeout may be", async () => {
+    const refused = Object.assign(new TypeError("fetch failed"), {
+      cause: Object.assign(new Error("connect"), { code: "ECONNREFUSED" }),
+    });
+    const a = await provider(refused)
+      .p.transcribe(input, { diarize: true })
+      .catch((e) => e);
+    expect(a).toMatchObject({ kind: "retryable", rejected: true });
+    const timeout = Object.assign(new TypeError("fetch failed"), {
+      cause: Object.assign(new Error("headers"), { code: "UND_ERR_HEADERS_TIMEOUT" }),
+    });
+    const b = await provider(timeout)
+      .p.transcribe(input, { diarize: true })
+      .catch((e) => e);
+    expect(b).toMatchObject({ kind: "retryable", rejected: false });
+  });
+
+  it("estimates exactly what it bills, with the glossary surcharge", () => {
+    const { p } = provider(new Error("unused"));
+    expect(p.estimateCostEur(3600)).toBeCloseTo(0.2, 6);
+    expect(p.estimateCostEur(3600, { glossary: true })).toBeCloseTo(0.25, 6);
+  });
+});

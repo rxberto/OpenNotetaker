@@ -1,6 +1,8 @@
 /**
  * Queue names. Each pipeline job carries `{ recordingId }` and is sent with
- * `singletonKey = recordingId:step`, so a step is never enqueued twice.
+ * `singletonKey = recordingId:step`. On the "standard" queue policy pg-boss does NOT
+ * deduplicate by that key, so every step is idempotent on its own and the paid one
+ * (transcribe) also takes a per-recording lock (stt_locks).
  */
 export const QUEUES = {
   ping: "system.ping",

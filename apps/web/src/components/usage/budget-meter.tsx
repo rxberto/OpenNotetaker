@@ -8,10 +8,13 @@ export function BudgetMeter({
   spent,
   budget,
   projected,
+  unconfirmed = 0,
 }: {
   spent: number;
   budget: number | null;
   projected: number;
+  /** Part of `spent`: transcription requests that may have been billed without a transcript. */
+  unconfirmed?: number;
 }) {
   const t = useTranslations("usage.budget");
   const lc = useIntlLocale();
@@ -72,6 +75,12 @@ export function BudgetMeter({
       <p className="mt-3 text-sm text-muted-foreground">
         {share == null ? t("noBudget") : null} {t("projected", { value: formatEur(projected, lc) })}
       </p>
+      {unconfirmed > 0 && (
+        <p className="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
+          <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
+          {t("unconfirmed", { value: formatEur(unconfirmed, lc) })}
+        </p>
+      )}
     </section>
   );
 }

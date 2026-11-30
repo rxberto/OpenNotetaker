@@ -1,10 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { NORMALIZED_MIME, normalizeAudio, probeAudio } from "@opennotetaker/audio";
+import { NORMALIZED_MIME, normalizeAudio, probeAudio, speechProfile } from "@opennotetaker/audio";
 import { PipelineError, type RecordingStatus } from "@opennotetaker/core";
 import { schema } from "@opennotetaker/db";
 import type { TranscriptionProvider } from "@opennotetaker/providers";
-import { and, eq } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { adminUserIds } from "../backup/admins";
 import { QUEUES, singletonKeyFor } from "../queues";
 import { nameOwnerByVoice } from "../voice/voiceprint";
@@ -12,6 +13,7 @@ import { assertWithinBudget } from "./budget";
 import type { PipelineContext } from "./context";
 import { setStatus } from "./status";
 import {
+  type AttemptLog,
   type ChunkStore,
   runEngine,
   type SttEngine,
@@ -19,6 +21,30 @@ import {
 } from "./stt-orchestrator";
 
 const TMP_ROOT = "/tmp/opennotetaker";
+/** Possibly-billed failures older than this no longer block a chunk (a later manual retry). */
+const ATTEMPT_WINDOW_MS = 12 * 60 * 60 * 1000;
+/** Same as the transcribe job's expiry: a crashed holder never blocks a recording for longer. */
+const LOCK_TTL_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * Takes the per-recording transcription lock (pg-boss singleton keys don't deduplicate on the
+ * "standard" queue policy, so two jobs for one recording could otherwise both pay). Returns
+ * false when another live job holds it.
+ */
+async function claimSttLock(ctx: PipelineContext, recordingId: string, holder: string) {
+  const L = schema.sttLocks;
+  const expiresAt = new Date(Date.now() + LOCK_TTL_MS);
+  const rows = await ctx.db
+    .insert(L)
+    .values({ recordingId, holder, expiresAt })
+    .onConflictDoUpdate({
+      target: L.recordingId,
+      set: { holder, expiresAt },
+      setWhere: sql`${L.expiresAt} < now()`,
+    })
+    .returning({ holder: L.holder });
+  return rows[0]?.holder === holder;
+}
 
 export async function enqueueAnalyze(ctx: PipelineContext, recordingId: string) {
   await ctx.boss.send(
@@ -96,40 +122,101 @@ export async function transcribeStep(
     await nameOwnerByVoice(ctx, recordingId);
     return enqueueAnalyze(ctx, recordingId);
   }
-  await setStatus(db, recordingId, status, "transcribing");
-  const settings = await db.query.userSettings.findFirst({
-    where: eq(schema.userSettings.userId, recording.userId),
-  });
-
+  const holder = randomUUID();
+  if (!(await claimSttLock(ctx, recordingId, holder))) {
+    // Another job is transcribing this recording right now and will enqueue the analysis.
+    // A manual request retries later (it then reuses that transcript or pays for its own).
+    if (manual)
+      throw new PipelineError("retryable", "Another transcription of this recording is running");
+    return log.warn({ recordingId }, "transcribe: already running in another job, skipped");
+  }
   const workDir = path.join(TMP_ROOT, recordingId);
-  await mkdir(workDir, { recursive: true });
+  // Everything after the claim is inside try/finally, so the lock is always released.
   try {
+    await setStatus(db, recordingId, status, "transcribing");
+    const settings = await db.query.userSettings.findFirst({
+      where: eq(schema.userSettings.userId, recording.userId),
+    });
+    await mkdir(workDir, { recursive: true });
+    const glossary = settings?.glossary ?? [];
     const original = providers.storage.resolve(recording.audioRef);
     const { durationS } = await probeAudio(original, env.FFPROBE_PATH);
     const started = Date.now();
 
-    const engine = (provider: TranscriptionProvider): SttEngine => ({
-      id: provider.id,
-      model: provider.model,
-      ...(provider.maxDurationS ? { maxDurationS: provider.maxDurationS } : {}),
-      async transcribeChunk(chunk, single) {
-        const file = path.join(workDir, `${provider.id}-${chunk.index}.mp3`);
-        await normalizeAudio(original, file, {
-          ffmpeg: env.FFMPEG_PATH,
-          ...(single ? {} : { start: chunk.start, duration: chunk.duration }),
-        });
-        const r = await provider.transcribe(
-          { path: file, mime: NORMALIZED_MIME, durationS: chunk.duration },
-          {
-            diarize: true,
-            glossary: settings?.glossary ?? [],
-            ...(recording.language ? { language: recording.language } : {}),
-          },
-        );
-        await rm(file, { force: true });
-        return { segments: r.segments, language: r.language, costEur: r.usage.costEur };
+    const estimates = new Map<string, (seconds: number) => number>();
+    const engine = (provider: TranscriptionProvider): SttEngine => {
+      estimates.set(`${provider.id}/${provider.model}`, (seconds) =>
+        provider.estimateCostEur
+          ? provider.estimateCostEur(seconds, { glossary: glossary.length > 0 })
+          : 0,
+      );
+      return {
+        id: provider.id,
+        model: provider.model,
+        ...(provider.maxDurationS ? { maxDurationS: provider.maxDurationS } : {}),
+        async transcribeChunk(chunk, single) {
+          const file = path.join(workDir, `${provider.id}-${chunk.index}.mp3`);
+          await normalizeAudio(original, file, {
+            ffmpeg: env.FFMPEG_PATH,
+            ...(single ? {} : { start: chunk.start, duration: chunk.duration }),
+          });
+          const r = await provider.transcribe(
+            { path: file, mime: NORMALIZED_MIME, durationS: chunk.duration },
+            {
+              diarize: true,
+              glossary,
+              ...(recording.language ? { language: recording.language } : {}),
+            },
+          );
+          await rm(file, { force: true });
+          return { segments: r.segments, language: r.language, costEur: r.usage.costEur };
+        },
+      };
+    };
+
+    const A = schema.sttAttempts;
+    const attempts: AttemptLog = {
+      async unconfirmed(e, c) {
+        const [row] = await db
+          .select({ n: sql<number>`count(*)::int` })
+          .from(A)
+          .where(
+            and(
+              eq(A.recordingId, recordingId),
+              eq(A.provider, e.id),
+              eq(A.model, e.model),
+              eq(A.startS, c.start),
+              eq(A.durationS, c.duration),
+              inArray(A.status, ["started", "lost"]),
+              gte(A.createdAt, new Date(Date.now() - ATTEMPT_WINDOW_MS)),
+            ),
+          );
+        return row?.n ?? 0;
       },
-    });
+      async start(e, c) {
+        const estimate = estimates.get(`${e.id}/${e.model}`)?.(c.duration) ?? 0;
+        const [row] = await db
+          .insert(A)
+          .values({
+            recordingId,
+            userId: recording.userId,
+            provider: e.id,
+            model: e.model,
+            startS: c.start,
+            durationS: c.duration,
+            estimatedCostEur: estimate,
+          })
+          .returning({ id: A.id });
+        return row?.id ?? "";
+      },
+      async finish(id, end, error) {
+        if (!id) return;
+        await db
+          .update(A)
+          .set({ status: end, finishedAt: new Date(), error: error?.slice(0, 200) ?? null })
+          .where(eq(A.id, id));
+      },
+    };
 
     const T = schema.transcriptChunks;
     const where = (e: SttEngine, c: { start: number; duration: number }) =>
@@ -180,7 +267,7 @@ export async function transcribeStep(
     };
 
     const outcome = manual
-      ? await runEngine(engine(manual), durationS, store, "manual")
+      ? await runEngine(engine(manual), durationS, store, "manual", attempts)
       : await transcribeRecording({
           mode: plan.mode,
           durationS,
@@ -188,6 +275,8 @@ export async function transcribeStep(
           secondary: plan.secondary ? engine(plan.secondary) : null,
           retryCount: meta.retryCount ?? 0,
           store,
+          attempts,
+          speech: () => speechProfile(original, durationS, env.FFMPEG_PATH),
           beforeSecondProvider: () => assertWithinBudget(ctx),
           onFailover: async (err, from, to) => {
             log.warn(
@@ -261,5 +350,9 @@ export async function transcribeStep(
     await enqueueAnalyze(ctx, recordingId);
   } finally {
     await rm(workDir, { recursive: true, force: true });
+    await db
+      .delete(schema.sttLocks)
+      .where(and(eq(schema.sttLocks.recordingId, recordingId), eq(schema.sttLocks.holder, holder)))
+      .catch(() => {});
   }
 }

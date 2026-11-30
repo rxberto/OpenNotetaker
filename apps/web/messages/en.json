@@ -736,7 +736,7 @@
       "other": "I'm Robert, I work at… People and names that come up often: …"
     },
     "glossaryTitle": "Glossary",
-    "glossaryHelp": "Proper names, acronyms or terms that must be spelled correctly. Separated by commas.",
+    "glossaryHelp": "Proper names, acronyms or terms that must be spelled correctly. Separated by commas. With ElevenLabs, a glossary makes transcription 25% more expensive ($0.25/h instead of $0.20/h); with Mistral the price doesn't change.",
     "glossaryPlaceholder": "Acme, ERP, Jus Cogens, Dr. Garcia",
     "languageTitle": "Analysis language",
     "languageHelp": "Which language you want your summaries in.",
@@ -888,14 +888,16 @@
         "none": ""
       },
       "noBudget": "No monthly cap.",
-      "projected": "At the current pace, you'll end the month at {value}."
+      "projected": "At the current pace, you'll end the month at {value}.",
+      "unconfirmed": "Includes {value} for transcription requests that returned no text (timeout or crash) and may have been billed. Each part of the audio is retried at most twice."
     },
     "tiles": {
       "lastMonth": "Last month",
       "vsLastMonth": "{pct}% this month vs. last",
-      "perHour": "Cost per hour of audio",
+      "perHour": "Total cost per hour of audio",
       "audio": "Audio processed this month",
-      "recordings": "Recordings this month"
+      "recordings": "Recordings this month",
+      "perHourStt": "Transcription only: {value}/h"
     },
     "series": {
       "stt": "Speech",
@@ -925,7 +927,7 @@
       "claudeWaiting": "Claude: real spend connected; waiting for Anthropic's first figures (4–24 h). Meanwhile, billed tokens × official price.",
       "claudeEstimate": "Claude: the tokens Anthropic bills on every response × its official price.",
       "connect": "Connect real spend",
-      "stt": "Transcription: the audio seconds Mistral or ElevenLabs bill on every response × their official price (they don't offer billing data to regular accounts).",
+      "stt": "Transcription: the audio seconds Mistral or ElevenLabs bill on every response × their official price (they don't offer billing data to regular accounts). A request that returns no text counts at list price as possible spend.",
       "fxEcb": "Euros: $1 = €{rate} (ECB reference rate of {day}). Your bank may apply a slightly different rate.",
       "fxFixed": "Euros: $1 = €{rate} (fixed rate; the ECB one loads on the next sync)."
     }

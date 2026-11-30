@@ -52,7 +52,12 @@ export default async function UsagePage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-        <BudgetMeter spent={u.spentThisMonth} budget={u.budget} projected={u.projectedThisMonth} />
+        <BudgetMeter
+          spent={u.spentThisMonth}
+          budget={u.budget}
+          projected={u.projectedThisMonth}
+          unconfirmed={u.unconfirmedSttEur}
+        />
         <div className="grid grid-cols-2 gap-3">
           <StatTile
             label={t("tiles.lastMonth")}
@@ -71,6 +76,11 @@ export default async function UsagePage() {
           <StatTile
             label={t("tiles.perHour")}
             value={u.costPerAudioHour == null ? "—" : formatEur(u.costPerAudioHour, lc)}
+            hint={
+              u.sttCostPerAudioHour == null
+                ? null
+                : t("tiles.perHourStt", { value: formatEur(u.sttCostPerAudioHour, lc) })
+            }
           />
           <StatTile label={t("tiles.audio")} value={formatDuration(u.audioHoursThisMonth * 3600)} />
           <StatTile label={t("tiles.recordings")} value={String(u.recordingsThisMonth)} />

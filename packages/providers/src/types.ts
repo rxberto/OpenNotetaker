@@ -34,6 +34,8 @@ export interface TranscriptionProvider {
   readonly model: string;
   /** Max audio length the provider accepts; longer audio is chunked by ffmpeg. */
   maxDurationS?: number;
+  /** List price in EUR for `durationS` seconds (logged before each paid request). */
+  estimateCostEur?(durationS: number, opts?: { glossary?: boolean }): number;
   transcribe(
     input: AudioInput,
     opts: { language?: string; diarize: boolean; glossary?: string[] },

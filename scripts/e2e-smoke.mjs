@@ -118,6 +118,17 @@ for (let i = 0; i < 60 && status !== "done" && status !== "failed"; i++) {
   status = sql(`select status from recordings where id = '${recordingId}'`);
 }
 assert(status === "done", `pipeline finished (status: ${status})`);
+// Spend safety: every paid request is logged and closed, and the per-recording lock is released.
+assert(
+  sql(
+    `select string_agg(status::text, ',') from stt_attempts where recording_id = '${recordingId}'`,
+  ) === "ok",
+  "transcription request logged and closed as ok",
+);
+assert(
+  Number(sql(`select count(*) from stt_locks where recording_id = '${recordingId}'`)) === 0,
+  "transcription lock released",
+);
 assert(
   Number(sql(`select count(*) from transcripts where recording_id = '${recordingId}'`)) === 1,
   "one transcript stored",

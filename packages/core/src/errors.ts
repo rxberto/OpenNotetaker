@@ -8,13 +8,20 @@ export const ERROR_KINDS = ["retryable", "quota", "fatal"] as const;
 export type ErrorKind = (typeof ERROR_KINDS)[number];
 
 export class PipelineError extends Error {
+  /**
+   * The provider answered with an error status (it refused the request, so it bills nothing).
+   * False for timeouts, dropped connections and unreadable answers: those may have been billed.
+   */
+  readonly rejected: boolean;
+
   constructor(
     readonly kind: ErrorKind,
     message: string,
-    options?: { cause?: unknown },
+    options?: { cause?: unknown; rejected?: boolean },
   ) {
-    super(message, options);
+    super(message, options?.cause === undefined ? undefined : { cause: options.cause });
     this.name = "PipelineError";
+    this.rejected = options?.rejected ?? false;
   }
 }
 

@@ -2,6 +2,7 @@ import type { Chunk } from "@opennotetaker/audio";
 import { PipelineError } from "@opennotetaker/core";
 import { describe, expect, it, vi } from "vitest";
 import {
+  type AttemptLog,
   type ChunkResult,
   type ChunkStore,
   type SttEngine,
@@ -215,5 +216,121 @@ describe("transcribeRecording", () => {
     });
     expect(out.provider).toBe("mistral");
     expect(eleven.calls).toHaveLength(0);
+  });
+
+  it("a silent tail is not a defect: no second provider pays for the silence", async () => {
+    // 10 min of talk in an 18 min recording (recorder left on in an empty room).
+    const talk = (chunk: Chunk) => speech({ ...chunk, duration: 600 });
+    const run = (speechProfile?: () => Promise<{ speechS: number; lastSpeechEndS: number }>) => {
+      const mistral = engine("mistral", 1200, talk);
+      const eleven = engine("elevenlabs", 2700);
+      return transcribeRecording({
+        ...base(),
+        durationS: 1080,
+        primary: mistral,
+        secondary: eleven,
+        ...(speechProfile ? { speech: speechProfile } : {}),
+      }).then((out) => ({ out, eleven }));
+    };
+    const withSilence = await run(async () => ({ speechS: 600, lastSpeechEndS: 600 }));
+    expect(withSilence.out.route).toBe("primary");
+    expect(withSilence.eleven.calls).toHaveLength(0);
+    // Without measuring silence, the same transcript looked truncated and paid twice.
+    const blind = await run();
+    expect(blind.eleven.calls).toHaveLength(1);
+  });
+});
+
+function memoryAttempts(): AttemptLog & { rows: { key: string; end?: string }[] } {
+  const rows: { key: string; end?: string }[] = [];
+  const key = (e: SttEngine, c: Chunk) => `${e.id}/${c.start}/${c.duration}`;
+  return {
+    rows,
+    unconfirmed: async (e, c) =>
+      rows.filter((r) => r.key === key(e, c) && (r.end === undefined || r.end === "lost")).length,
+    start: async (e, c) => {
+      rows.push({ key: key(e, c) });
+      return String(rows.length - 1);
+    },
+    finish: async (id, end) => {
+      const row = rows[Number(id)];
+      if (row) row.end = end;
+    },
+  };
+}
+
+describe("paid-attempt guard", () => {
+  it("logs every request and closes it as ok", async () => {
+    const attempts = memoryAttempts();
+    await transcribeRecording({
+      ...base(),
+      mode: "single",
+      durationS: 600,
+      primary: engine("mistral", 1200),
+      secondary: null,
+      attempts,
+    });
+    expect(attempts.rows).toEqual([{ key: "mistral/0/600", end: "ok" }]);
+  });
+
+  it("a timeout counts as maybe billed; the third try for the same chunk never pays", async () => {
+    const attempts = memoryAttempts();
+    const timeout = engine("elevenlabs", 2700, () => {
+      throw new PipelineError("retryable", "ElevenLabs: network error");
+    });
+    const run = () =>
+      transcribeRecording({
+        ...base(),
+        mode: "single",
+        durationS: 600,
+        primary: timeout,
+        secondary: null,
+        attempts,
+      });
+    await expect(run()).rejects.toMatchObject({ kind: "retryable" });
+    await expect(run()).rejects.toMatchObject({ kind: "retryable" });
+    await expect(run()).rejects.toMatchObject({ kind: "fatal" });
+    expect(timeout.calls).toHaveLength(2);
+    expect(attempts.rows.map((r) => r.end)).toEqual(["lost", "lost"]);
+  });
+
+  it("a provider refusal (HTTP error) is not billed and does not use up the cap", async () => {
+    const attempts = memoryAttempts();
+    let n = 0;
+    const flaky = engine("mistral", 1200, (chunk) => {
+      if (n++ < 3) throw new PipelineError("retryable", "HTTP 503", { rejected: true });
+      return speech(chunk);
+    });
+    const run = () =>
+      transcribeRecording({
+        ...base(),
+        mode: "single",
+        durationS: 600,
+        primary: flaky,
+        secondary: null,
+        attempts,
+      });
+    for (let i = 0; i < 3; i++) await expect(run()).rejects.toMatchObject({ kind: "retryable" });
+    await expect(run()).resolves.toMatchObject({ provider: "mistral" });
+    expect(attempts.rows.map((r) => r.end)).toEqual(["rejected", "rejected", "rejected", "ok"]);
+  });
+
+  it("hybrid: when one provider hits the cap, the other one gets its chance", async () => {
+    const attempts = memoryAttempts();
+    attempts.rows.push(
+      { key: "mistral/0/600", end: "lost" },
+      { key: "mistral/0/600", end: "lost" },
+    );
+    const mistral = engine("mistral", 1200);
+    const eleven = engine("elevenlabs", 2700);
+    const out = await transcribeRecording({
+      ...base(),
+      durationS: 600,
+      primary: mistral,
+      secondary: eleven,
+      attempts,
+    });
+    expect(mistral.calls).toHaveLength(0);
+    expect(out).toMatchObject({ provider: "elevenlabs", route: "failover" });
   });
 });

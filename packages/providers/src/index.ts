@@ -9,5 +9,7 @@ export * from "./storage/google";
 export * from "./storage/local";
 export * from "./transcription/elevenlabs";
 export * from "./transcription/mistral";
+export * from "./transcription/net";
+export * from "./transcription/pricing";
 export type * from "./types";
 export * from "./verify";

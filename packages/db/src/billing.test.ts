@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { monthSpendEur, rotateMasterKey } from "./ai-config";
+import { monthSpendEur, rotateMasterKey, unconfirmedSttSpendEur } from "./ai-config";
 import { deleteBillingKey, openBillingKey, realAnthropicSpend, saveBillingKey } from "./billing";
 import { createDb } from "./client";
 import { runMigrations } from "./migrate";
@@ -93,6 +93,30 @@ describe.skipIf(!url)("real spend (Postgres)", () => {
 
     // 0.5 + 0.2 + 0.1 estimated → 0.36 billed + 0.2 + 0.1
     expect(await monthSpendEur(db, now)).toBeCloseTo(0.66, 6);
+
+    // A transcription request that never returned may be billed: it counts (unfinished or
+    // lost), a provider refusal or a confirmed call (already in the ledger) does not.
+    const attempt = (status: "started" | "ok" | "rejected" | "lost", eur: number) => ({
+      userId,
+      provider: "elevenlabs",
+      model: "scribe_v3",
+      startS: 0,
+      durationS: 3600,
+      status,
+      estimatedCostEur: eur,
+      createdAt: at("2026-11-10T10:00:00Z"),
+    });
+    await db
+      .insert(schema.sttAttempts)
+      .values([
+        attempt("lost", 0.2),
+        attempt("started", 0.05),
+        attempt("rejected", 9),
+        attempt("ok", 9),
+      ]);
+    expect(await unconfirmedSttSpendEur(db, monthStart)).toBeCloseTo(0.25, 6);
+    expect(await monthSpendEur(db, now)).toBeCloseTo(0.91, 6);
+    await db.delete(schema.sttAttempts);
   });
 
   it("re-seals the admin key when the master key rotates", async () => {

@@ -3,10 +3,13 @@ export function StatTile({
   label,
   value,
   delta,
+  hint,
 }: {
   label: string;
   value: string;
   delta?: { text: string; good: boolean } | null;
+  /** Secondary line (e.g. a breakdown), muted. */
+  hint?: string | null;
 }) {
   return (
     <div className="ont-card rounded-2xl p-4">
@@ -23,6 +26,7 @@ export function StatTile({
           {delta.text}
         </p>
       )}
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }

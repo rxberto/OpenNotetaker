@@ -9,6 +9,7 @@ import { syncBilling } from "./billing/sync";
 import { archiveRecording } from "./drive/archive";
 import { ensureVapidKeys, notifyUsers } from "./notify";
 import type { PipelineContext } from "./pipeline/context";
+import { recoverInterrupted } from "./pipeline/recover";
 import { markExhausted, runStep } from "./pipeline/run";
 import { createProviders } from "./providers";
 import { type PipelineJob, QUEUES } from "./queues";
@@ -47,6 +48,11 @@ await boss.createQueue(QUEUES.archive, {
   retryBackoff: true,
   expireInSeconds: 30 * 60,
 });
+
+// Before picking up jobs: clean up what a killed/redeployed worker left mid-request.
+await recoverInterrupted(ctx).catch((err) =>
+  log.error({ err: { name: err.name, message: err.message } }, "recovery failed"),
+);
 
 await boss.work<{ userId?: string }>(QUEUES.poll, async ([job]) => {
   await pollSources(ctx, job?.data?.userId);
@@ -157,7 +163,9 @@ async function shutdown(signal: string) {
   if (stopping) return;
   stopping = true;
   log.info({ signal }, "shutting down");
-  await boss.stop({ graceful: true, timeout: 30_000 });
+  // Let an in-flight transcription finish (each request is ≤ ~5 min) instead of paying it twice;
+  // docker-compose.yml gives the worker a matching stop_grace_period.
+  await boss.stop({ graceful: true, timeout: 5 * 60_000 });
   await close();
   process.exit(0);
 }
