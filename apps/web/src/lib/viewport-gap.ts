@@ -23,3 +23,20 @@ export function viewportGap(opts: {
   const gap = Math.round(screenH - opts.fixedBottom);
   return gap > 0 && gap <= MAX_VIEWPORT_GAP ? gap : 0;
 }
+
+/**
+ * Height for full-screen overlays in an installed app: never shorter than the physical screen
+ * (iOS can report a short viewport on cold launch), never shorter than the dynamic viewport.
+ */
+export function appHeight(opts: {
+  standalone: boolean;
+  screenW: number;
+  screenH: number;
+  landscape: boolean;
+}): string {
+  if (!opts.standalone) return "100dvh";
+  const screenH = opts.landscape
+    ? Math.min(opts.screenW, opts.screenH)
+    : Math.max(opts.screenW, opts.screenH);
+  return screenH > 0 ? `max(100dvh, ${Math.round(screenH)}px)` : "100dvh";
+}

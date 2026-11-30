@@ -1,9 +1,18 @@
 "use client";
 
 import { useEffect } from "react";
-import { viewportGap } from "@/lib/viewport-gap";
+import { appHeight, viewportGap } from "@/lib/viewport-gap";
 
-/** Publishes `--ios-gap` (see lib/viewport-gap) so bottom-anchored UI reaches the real screen edge. */
+/**
+ * Installed iPhone apps: iOS sometimes lays out a cold start on a viewport shorter than the
+ * screen (fixed elements stop ~60pt above the bottom edge; the next launch is fine). Two
+ * defences, both no-ops outside installed apps:
+ * - `--app-h`: full-height overlays (side menu, backdrops) size themselves from the physical
+ *   screen, which iOS always reports right, instead of from the viewport;
+ * - `--ios-gap` (see lib/viewport-gap): bottom-anchored UI is pushed to the real edge. It is
+ *   re-measured whenever iOS may have settled: on every frame for the first seconds, on resize,
+ *   when the app comes back to the foreground and on page show.
+ */
 export function ViewportFix() {
   useEffect(() => {
     const root = document.documentElement;
@@ -11,29 +20,47 @@ export function ViewportFix() {
       window.matchMedia("(display-mode: standalone)").matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
     if (!standalone) return;
-    // Where does `position: fixed; bottom: 0` actually land?
     const probe = document.createElement("div");
     probe.setAttribute("aria-hidden", "true");
     probe.style.cssText = "position:fixed;left:0;bottom:0;width:0;height:0;pointer-events:none;";
     document.body.appendChild(probe);
     const update = () => {
-      const gap = viewportGap({
+      const screen = {
         standalone,
         screenW: window.screen.width,
         screenH: window.screen.height,
         landscape: window.matchMedia("(orientation: landscape)").matches,
-        fixedBottom: probe.getBoundingClientRect().top,
-      });
+      };
+      const gap = viewportGap({ ...screen, fixedBottom: probe.getBoundingClientRect().top });
       root.style.setProperty("--ios-gap", `${gap}px`);
+      root.style.setProperty("--app-h", appHeight(screen));
     };
     update();
-    const later = window.setTimeout(update, 400);
-    window.addEventListener("resize", update);
-    window.addEventListener("orientationchange", update);
+    // iOS settles its viewport some time after a cold launch: keep checking for a few seconds.
+    let frames = 0;
+    let raf = 0;
+    const tick = () => {
+      update();
+      if (++frames < 180) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") update();
+    };
+    const events: [EventTarget, string][] = [
+      [window, "resize"],
+      [window, "orientationchange"],
+      [window, "pageshow"],
+      [window, "focus"],
+      [document, "visibilitychange"],
+    ];
+    if (window.visualViewport) events.push([window.visualViewport, "resize"]);
+    for (const [target, name] of events)
+      target.addEventListener(name, name === "visibilitychange" ? onVisible : update);
     return () => {
-      window.clearTimeout(later);
-      window.removeEventListener("resize", update);
-      window.removeEventListener("orientationchange", update);
+      cancelAnimationFrame(raf);
+      for (const [target, name] of events)
+        target.removeEventListener(name, name === "visibilitychange" ? onVisible : update);
       probe.remove();
     };
   }, []);

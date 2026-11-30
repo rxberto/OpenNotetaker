@@ -2,10 +2,10 @@
 
 import {
   ChevronsUpDown,
-  FileAudio,
   ListChecks,
   LogOut,
   MessageSquare,
+  Mic,
   Search,
   Settings,
   SquarePen,
@@ -51,7 +51,7 @@ type NavItem = {
 };
 
 const NAV: NavItem[] = [
-  { key: "recordings", href: "/", icon: FileAudio },
+  { key: "recordings", href: "/", icon: Mic },
   { key: "tasks", href: "/tasks", icon: ListChecks },
   { key: "chat", href: "/chat", icon: MessageSquare },
   { key: "search", href: "/search", icon: Search },

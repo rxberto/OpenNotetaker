@@ -171,6 +171,17 @@
   --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.04), 0 18px 36px -18px rgb(0 0 0 / 0.22);
   --glass-bg: color-mix(in oklab, var(--background) 68%, transparent);
   --glass-border: color-mix(in oklab, var(--foreground) 9%, transparent);
+  /* Glass, subtle: a soft ambient light behind everything, translucent cards on top of it and
+     real frosted glass (blur) only on floating layers, where something moves behind them. */
+  --ambient:
+    radial-gradient(56rem 40rem at -6% -10%, oklch(0.9 0.07 250 / 0.85), transparent 64%),
+    radial-gradient(46rem 36rem at 106% 2%, oklch(0.91 0.06 295 / 0.65), transparent 62%),
+    radial-gradient(64rem 42rem at 45% 112%, oklch(0.92 0.06 215 / 0.7), transparent 64%);
+  --surface: color-mix(in oklab, var(--card) 66%, transparent);
+  --surface-border: color-mix(in oklab, white 55%, var(--border));
+  --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 0.75);
+  --frost-bg: color-mix(in oklab, var(--popover) 84%, transparent);
+  --pane-bg: color-mix(in oklab, var(--sidebar) 52%, transparent);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -178,7 +189,28 @@
     --shadow-lift: 0 2px 8px rgb(0 0 0 / 0.35), 0 22px 40px -18px rgb(0 0 0 / 0.75);
     --glass-bg: color-mix(in oklab, var(--background) 62%, transparent);
     --glass-border: color-mix(in oklab, var(--foreground) 10%, transparent);
+    --ambient:
+      radial-gradient(56rem 38rem at -8% -12%, oklch(0.32 0.08 255 / 0.55), transparent 62%),
+      radial-gradient(46rem 34rem at 108% 4%, oklch(0.3 0.07 295 / 0.4), transparent 60%),
+      radial-gradient(60rem 40rem at 45% 115%, oklch(0.3 0.06 220 / 0.45), transparent 62%);
+    --surface: color-mix(in oklab, var(--card) 62%, transparent);
+    --surface-border: color-mix(in oklab, white 9%, transparent);
+    --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 0.06);
+    --frost-bg: color-mix(in oklab, var(--popover) 86%, transparent);
+    --pane-bg: color-mix(in oklab, var(--sidebar) 50%, transparent);
   }
+}
+
+/* The ambient light: one fixed layer behind the whole app (cheap: never repaints on scroll). */
+body::before {
+  content: "";
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: var(--app-h, 100lvh);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ambient);
 }
 
 @keyframes ont-fade {
@@ -203,9 +235,9 @@
 @layer components {
   /* Soft card: hairline border + gentle shadow instead of a heavy outline. */
   .ont-card {
-    border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
-    background: var(--card);
-    box-shadow: var(--shadow-soft);
+    border: 1px solid var(--surface-border);
+    background: var(--surface);
+    box-shadow: var(--shadow-soft), var(--surface-highlight);
     transition:
       transform 0.28s var(--ease-out-soft),
       box-shadow 0.28s var(--ease-out-soft),
@@ -241,8 +273,19 @@
   .ont-glass {
     background: var(--glass-bg);
     border: 1px solid var(--glass-border);
-    backdrop-filter: blur(20px) saturate(170%);
     -webkit-backdrop-filter: blur(20px) saturate(170%);
+    backdrop-filter: blur(20px) saturate(170%);
+  }
+  /* Frosted glass for popups (menus, dialogs, the phone side menu): denser, so text stays crisp. */
+  .ont-frost {
+    background: var(--frost-bg);
+    box-shadow: var(--shadow-lift), var(--surface-highlight);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+  }
+  /* Translucent pane (desktop sidebar): only the ambient light behind it, so no blur needed. */
+  .ont-pane {
+    background: var(--pane-bg);
   }
   /* Page fade (opacity only: a transform would break position:fixed children mid-animation). */
   .ont-page {
@@ -272,6 +315,36 @@
   }
   .ont-stagger > :nth-child(n + 7) {
     animation-delay: 240ms;
+  }
+}
+
+/* No blur support, or the person asks their OS for less transparency: solid surfaces. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ont-frost,
+  .ont-glass {
+    background: var(--popover);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  body::before {
+    display: none;
+  }
+  .ont-card {
+    background: var(--card);
+  }
+  .ont-frost,
+  .ont-glass {
+    background: var(--popover);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .ont-pane {
+    background: var(--sidebar);
+  }
+  [data-mobile="true"][data-slot="sidebar"] {
+    background: var(--sidebar);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
