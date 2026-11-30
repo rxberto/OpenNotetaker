@@ -2,6 +2,7 @@
 
 import { schema } from "@opennotetaker/db";
 import { and, eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { currentUserId } from "@/lib/server/session";
@@ -11,7 +12,14 @@ import {
   ownerShareState,
   rotatedLink,
 } from "@/lib/server/sharing";
-import { normalizeParts, SHARE_PARTS, shareEmail } from "@/lib/sharing";
+import {
+  expiryFromNow,
+  normalizeParts,
+  SHARE_EXPIRY_DAYS,
+  SHARE_PARTS,
+  type ShareExpiryDays,
+  shareEmail,
+} from "@/lib/sharing";
 
 const uuid = z.uuid();
 const MAX_PEOPLE = 50;
@@ -138,6 +146,28 @@ export async function setShareParts(
   return done(userId, recordingId);
 }
 
+/** Link expiry: 1, 7 or 30 days from now, or none. Choosing again extends it. */
+export async function setShareExpiry(
+  recordingId: string,
+  days: ShareExpiryDays,
+): Promise<ShareResult> {
+  const userId = await owner(recordingId);
+  if (!userId || !(SHARE_EXPIRY_DAYS as readonly unknown[]).includes(days))
+    return { ok: false, error: "notFound" };
+  const share = await ensure(userId, recordingId);
+  if (!share) return { ok: false, error: "notFound" };
+  await getDb()
+    .update(schema.recordingShares)
+    .set({ expiresAt: expiryFromNow(days) })
+    .where(eq(schema.recordingShares.id, share.id));
+  await audit(
+    userId,
+    days === null ? "share.expiry_removed" : `share.expiry_${days}d`,
+    recordingId,
+  );
+  return done(userId, recordingId);
+}
+
 /** New link: whoever has the old one loses access (people added keep theirs via the new link). */
 export async function resetShareLink(recordingId: string): Promise<ShareResult> {
   const userId = await owner(recordingId);
@@ -166,4 +196,19 @@ export async function stopSharing(recordingId: string): Promise<ShareResult> {
     );
   await audit(userId, "share.deleted", recordingId);
   return done(userId, recordingId);
+}
+
+/** Settings → Sharing → "Stop sharing everything": every link, person and views log, at once. */
+export async function stopAllSharing(): Promise<{ ok: boolean; count: number }> {
+  const userId = await currentUserId();
+  if (!userId) return { ok: false, count: 0 };
+  const removed = await getDb()
+    .delete(schema.recordingShares)
+    .where(eq(schema.recordingShares.userId, userId))
+    .returning({ recordingId: schema.recordingShares.recordingId });
+  await getDb()
+    .insert(schema.auditLog)
+    .values({ userId, action: "share.deleted_all", target: String(removed.length) });
+  revalidatePath("/", "layout");
+  return { ok: true, count: removed.length };
 }

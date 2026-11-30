@@ -14,6 +14,7 @@ import { IngestTokens } from "@/components/settings/ingest-tokens";
 import { NotificationsSettings } from "@/components/settings/notifications";
 import { PlaudConnect } from "@/components/settings/plaud-connect";
 import { SettingsShell } from "@/components/settings/settings-shell";
+import { SharesCard } from "@/components/settings/shares-card";
 import { VoiceCard } from "@/components/settings/voice-card";
 import { formatBytes, formatDateTime } from "@/lib/format";
 import { isAdmin } from "@/lib/server/admin";
@@ -25,6 +26,7 @@ import { getIntlLocale } from "@/lib/server/locale";
 import { getPlaudStatus } from "@/lib/server/plaud";
 import { getUserSettings, listIngestTokens } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
+import { listOwnerShares } from "@/lib/server/sharing";
 
 export const dynamic = "force-dynamic";
 
@@ -32,8 +34,8 @@ export default async function SettingsPage() {
   const userId = await currentUserId();
   if (!userId) redirect("/login");
   const t = await getTranslations("settings");
-  const [tokens, settings, admin, plaud, calendarFeed, drive, google, calLinks] = await Promise.all(
-    [
+  const [tokens, settings, admin, plaud, calendarFeed, drive, google, calLinks, shares] =
+    await Promise.all([
       listIngestTokens(userId),
       getUserSettings(userId),
       isAdmin(userId),
@@ -42,8 +44,8 @@ export default async function SettingsPage() {
       getDriveStatus(userId),
       googleServices(userId),
       listCalendarLinks(userId),
-    ],
-  );
+      listOwnerShares(userId),
+    ]);
   const [backupRuns, backupToDrive] = admin
     ? await Promise.all([listBackupRuns(), getBackupToDrive(userId)])
     : [[], false];
@@ -154,6 +156,19 @@ export default async function SettingsPage() {
               <NotificationsSettings notifyOnDone={settings?.notifyOnDone ?? true} />
               <CalendarFeed active={calendarFeed} />
             </>
+          ),
+          sharing: (
+            <SharesCard
+              initial={shares.map((x) => ({
+                recordingId: x.recordingId,
+                title: x.title,
+                access: x.access,
+                expiresAt: x.expiresAt?.toISOString() ?? null,
+                people: x.people,
+                views: x.views,
+                lastView: x.lastView?.toISOString() ?? null,
+              }))}
+            />
           ),
           api: (
             <IngestTokens

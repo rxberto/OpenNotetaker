@@ -23,7 +23,7 @@ import { getIntlLocale } from "@/lib/server/locale";
 import { getRecordingDetail } from "@/lib/server/recordings";
 import { resolveShare } from "@/lib/server/sharing";
 import { redactForShare } from "@/lib/share-redact";
-import { canViewShare } from "@/lib/sharing";
+import { shareDecision } from "@/lib/sharing";
 import { ViewBeacon } from "./view-beacon";
 
 export const dynamic = "force-dynamic";
@@ -64,7 +64,21 @@ export default async function SharedRecordingPage({
   const viewer = { userId: session?.user?.id ?? null, email: session?.user?.email ?? null };
   const t = await getTranslations();
 
-  if (!canViewShare(share, sharedWith, viewer)) {
+  const decision = shareDecision(share, sharedWith, viewer);
+  if (decision === "expired") {
+    return (
+      <Shell>
+        <main className="mx-auto flex max-w-sm flex-col items-center gap-4 px-4 py-24 text-center">
+          <span className="flex size-12 items-center justify-center rounded-full bg-muted">
+            <Clock3 className="size-5" />
+          </span>
+          <h1 className="text-xl font-semibold tracking-tight">{t("shared.expired.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("shared.expired.description")}</p>
+        </main>
+      </Shell>
+    );
+  }
+  if (decision !== "ok") {
     return (
       <Shell>
         <main className="mx-auto flex max-w-sm flex-col items-center gap-4 px-4 py-24 text-center">

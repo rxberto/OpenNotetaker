@@ -39,16 +39,34 @@ export const isShareTokenShape = (token: string) => /^[A-Za-z0-9_-]{43}$/.test(t
 
 export type ShareViewer = { userId: string | null; email: string | null };
 
-/** Owner always; anyone with the link when it's public; otherwise only the people added. */
-export function canViewShare(
-  share: { userId: string; access: "restricted" | "anyone" },
+export type ShareDecision = "ok" | "expired" | "denied";
+
+/**
+ * Owner always. Anyone else: not after the expiry date; then anyone with the link when it's
+ * public, otherwise only the people added.
+ */
+export function shareDecision(
+  share: { userId: string; access: "restricted" | "anyone"; expiresAt?: Date | null },
   people: string[],
   viewer: ShareViewer,
-): boolean {
-  if (viewer.userId && viewer.userId === share.userId) return true;
-  if (share.access === "anyone") return true;
+  now = new Date(),
+): ShareDecision {
+  if (viewer.userId && viewer.userId === share.userId) return "ok";
+  if (share.expiresAt && share.expiresAt.getTime() <= now.getTime()) return "expired";
+  if (share.access === "anyone") return "ok";
   const email = viewer.email?.trim().toLowerCase();
-  return !!email && people.includes(email);
+  return email && people.includes(email) ? "ok" : "denied";
+}
+
+export const canViewShare = (...args: Parameters<typeof shareDecision>) =>
+  shareDecision(...args) === "ok";
+
+/** Expiry choices offered to the owner, in days (null = no expiry). */
+export const SHARE_EXPIRY_DAYS = [null, 1, 7, 30] as const;
+export type ShareExpiryDays = (typeof SHARE_EXPIRY_DAYS)[number];
+
+export function expiryFromNow(days: ShareExpiryDays, now = new Date()): Date | null {
+  return days === null ? null : new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
 }
 
 export type ShareViewRow = { email: string | null; visitorId: string; createdAt: Date };

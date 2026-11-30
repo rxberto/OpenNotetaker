@@ -1,0 +1,1 @@
+ALTER TABLE "recording_shares" ADD COLUMN "expires_at" timestamp with time zone;

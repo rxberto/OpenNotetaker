@@ -1,7 +1,7 @@
 import "server-only";
 import { loadWebEnv } from "@opennotetaker/config";
 import { schema } from "@opennotetaker/db";
-import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import {
   DEFAULT_SHARE_PARTS,
@@ -36,6 +36,7 @@ export type OwnerShareState = {
   shared: boolean;
   access: "restricted" | "anyone";
   parts: ShareParts;
+  expiresAt: Date | null;
   people: { email: string; views: number; last: Date | null }[];
   url: string | null;
   views: { total: number; viewers: ShareViewerSummary[] };
@@ -45,6 +46,7 @@ const EMPTY: OwnerShareState = {
   shared: false,
   access: "restricted",
   parts: DEFAULT_SHARE_PARTS,
+  expiresAt: null,
   people: [],
   url: null,
   views: { total: 0, viewers: [] },
@@ -80,6 +82,7 @@ export async function ownerShareState(
     shared: true,
     access: share.access,
     parts: normalizeParts(share.parts),
+    expiresAt: share.expiresAt,
     people: people.map(({ email }) => {
       const v = summary.viewers.find((x) => x.email === email);
       return { email, views: v?.count ?? 0, last: v?.last ?? null };
@@ -203,4 +206,75 @@ export async function sharedWithEmail(email: string) {
     owner: r.owner,
     sharedAt: r.sharedAt,
   }));
+}
+
+export type OwnerShareRow = {
+  recordingId: string;
+  title: string | null;
+  access: "restricted" | "anyone";
+  expiresAt: Date | null;
+  people: number;
+  views: number;
+  lastView: Date | null;
+  createdAt: Date;
+};
+
+/** Everything the user is sharing (Settings → Sharing), newest first. */
+export async function listOwnerShares(userId: string): Promise<OwnerShareRow[]> {
+  const db = getDb();
+  const shares = await db
+    .select({
+      id: S.id,
+      recordingId: S.recordingId,
+      access: S.access,
+      expiresAt: S.expiresAt,
+      createdAt: S.createdAt,
+      title: schema.recordings.title,
+    })
+    .from(S)
+    .innerJoin(schema.recordings, eq(schema.recordings.id, S.recordingId))
+    .where(eq(S.userId, userId))
+    .orderBy(desc(S.createdAt));
+  if (shares.length === 0) return [];
+  const ids = shares.map((x) => x.id);
+  const recIds = shares.map((x) => x.recordingId);
+  const [people, views, analyses] = await Promise.all([
+    db
+      .select({ id: P.shareId, n: count() })
+      .from(P)
+      .where(inArray(P.shareId, ids))
+      .groupBy(P.shareId),
+    db
+      .select({ id: V.shareId, n: count(), last: sql<Date | null>`max(${V.createdAt})` })
+      .from(V)
+      .where(inArray(V.shareId, ids))
+      .groupBy(V.shareId),
+    db
+      .select({ recordingId: schema.analyses.recordingId, data: schema.analyses.data })
+      .from(schema.analyses)
+      .where(inArray(schema.analyses.recordingId, recIds)),
+  ]);
+  return shares.map((x) => {
+    const v = views.find((r) => r.id === x.id);
+    return {
+      recordingId: x.recordingId,
+      title:
+        x.title ??
+        (analyses.find((a) => a.recordingId === x.recordingId)?.data as { title?: string } | null)
+          ?.title ??
+        null,
+      access: x.access,
+      expiresAt: x.expiresAt,
+      people: people.find((r) => r.id === x.id)?.n ?? 0,
+      views: v?.n ?? 0,
+      lastView: v?.last ? new Date(v.last) : null,
+      createdAt: x.createdAt,
+    };
+  });
+}
+
+/** Ids of the recordings this user shares (for the "Shared" badge in lists). */
+export async function sharedRecordingIds(userId: string): Promise<Set<string>> {
+  const rows = await getDb().select({ id: S.recordingId }).from(S).where(eq(S.userId, userId));
+  return new Set(rows.map((r) => r.id));
 }

@@ -217,6 +217,8 @@ export const recordingShares = pgTable("recording_shares", {
   tokenHash: text().notNull().unique(),
   access: shareAccess().notNull().default("restricted"),
   parts: jsonb().$type<SharePartsValue>().notNull(),
+  /** After this moment nobody but the owner can open it (null = no expiry). */
+  expiresAt: timestamp({ withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

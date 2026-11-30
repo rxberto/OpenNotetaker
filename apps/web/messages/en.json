@@ -427,6 +427,14 @@
         "invalidEmail": "That email isn't valid.",
         "tooMany": "50 people per recording at most.",
         "nothing": "Keep at least one part besides audio."
+      },
+      "badge": "Shared",
+      "expiry": {
+        "title": "Link expiry",
+        "never": "No expiry",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "until": "Expires on {date}. Choosing another option extends it.",
+        "expired": "Expired on {date}: nobody can open it. Choose an option to reactivate it."
       }
     }
   },
@@ -630,7 +638,8 @@
       "api": "Shortcut & API",
       "apiHint": "Send audio from the iOS Shortcut or other apps with a private token.",
       "admin": "Administration",
-      "adminHint": "AI providers, spending cap and backups."
+      "adminHint": "AI providers, spending cap and backups.",
+      "sharing": "Sharing"
     },
     "voice": {
       "title": "Recognise my voice",
@@ -640,6 +649,28 @@
       "deleted": "Voiceprint deleted. Names already given stay as they are.",
       "howTo": "To turn it on, open a recording where you speak, tap your name in the transcript and tick “This is me: remember my voice”.",
       "privacy": "Your voiceprint is biometric data: it's computed and used only on your server (no external services, no cost), stored encrypted, and you can delete it any time. It's never created for other people."
+    },
+    "sharing": {
+      "title": "Shared",
+      "description": "Everything you share, who has access and how many times it was opened.",
+      "empty": "You aren't sharing any recording.",
+      "untitled": "Untitled",
+      "access": {
+        "restricted": "Restricted",
+        "anyone": "Anyone with the link"
+      },
+      "people": "{count, plural, =0 {No people} one {# person} other {# people}}",
+      "views": "{count, plural, =0 {No views} one {# view} other {# views}}",
+      "expires": "Expires on {date}",
+      "expired": "Expired",
+      "stop": "Stop sharing",
+      "stopped": "No longer shared.",
+      "stopAll": "Stop sharing everything",
+      "confirmAll": "Sure? Every link and access is cut.",
+      "stopAllConfirm": "Yes, stop sharing everything",
+      "stoppedAll": "{count, plural, one {Stopped sharing # recording.} other {Stopped sharing # recordings.}}",
+      "cancel": "Cancel",
+      "error": "Couldn't save."
     }
   },
   "profile": {
@@ -1040,6 +1071,10 @@
     "withMeHint": "Recordings shared with {email}.",
     "withMeEmpty": "Nobody has shared anything with you yet.",
     "untitled": "Untitled",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "expired": {
+      "title": "This link has expired",
+      "description": "Ask whoever shared it with you to renew it."
+    }
   }
 }

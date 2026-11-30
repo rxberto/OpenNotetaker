@@ -12,6 +12,7 @@ import {
   resetShareLink,
   type ShareResult,
   setShareAccess,
+  setShareExpiry,
   setShareParts,
   stopSharing,
 } from "@/app/(app)/share-actions";
@@ -27,6 +28,9 @@ import {
 import { Input } from "@/components/ui/input";
 import type { OwnerShareState } from "@/lib/server/sharing";
 import { SHARE_PARTS, type SharePart } from "@/lib/share-parts";
+
+const EXPIRY_CHOICES = [null, 1, 7, 30] as const;
+
 import { cn } from "@/lib/utils";
 
 function Avatar({ label, muted }: { label: string; muted?: boolean }) {
@@ -222,6 +226,54 @@ export function ShareButton({
                     );
                   })}
                 </div>
+              </section>
+
+              <section className="space-y-3">
+                <h3 className="text-sm font-medium">{t("expiry.title")}</h3>
+                <div className="flex flex-wrap gap-2">
+                  {EXPIRY_CHOICES.map((d) => {
+                    const active = d === null && !state.expiresAt;
+                    return (
+                      <button
+                        key={String(d)}
+                        type="button"
+                        disabled={pending}
+                        aria-pressed={active}
+                        onClick={() => apply(setShareExpiry(recordingId, d))}
+                        className={cn(
+                          "rounded-full border px-3 py-1.5 text-sm transition-colors hover:bg-muted",
+                          active && "border-foreground bg-muted font-medium",
+                        )}
+                      >
+                        {d === null ? t("expiry.never") : t("expiry.days", { count: d })}
+                      </button>
+                    );
+                  })}
+                </div>
+                {state.expiresAt && (
+                  <p
+                    className={cn(
+                      "text-xs",
+                      new Date(state.expiresAt) <= new Date()
+                        ? "font-medium text-destructive"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {new Date(state.expiresAt) <= new Date()
+                      ? t("expiry.expired", {
+                          date: format.dateTime(new Date(state.expiresAt), {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }),
+                        })
+                      : t("expiry.until", {
+                          date: format.dateTime(new Date(state.expiresAt), {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }),
+                        })}
+                  </p>
+                )}
               </section>
 
               <section className="space-y-3">

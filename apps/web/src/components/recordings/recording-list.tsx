@@ -1,4 +1,4 @@
-import { Clock3, ListChecks } from "lucide-react";
+import { Clock3, ListChecks, Share2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { plainText } from "@/lib/emphasis";
@@ -40,6 +40,12 @@ export function RecordingList({
                     <span className="inline-flex items-center gap-1">
                       <ListChecks className="size-3" aria-hidden />
                       {t("recording.openTasks", { count: r.openTasks })}
+                    </span>
+                  )}
+                  {r.shared && (
+                    <span className="inline-flex items-center gap-1">
+                      <Share2 className="size-3" aria-hidden />
+                      {t("recording.share.badge")}
                     </span>
                   )}
                 </p>

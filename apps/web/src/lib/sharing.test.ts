@@ -4,9 +4,11 @@ import {
   canViewShare,
   clientIp,
   DEFAULT_SHARE_PARTS,
+  expiryFromNow,
   hashShareToken,
   isShareTokenShape,
   normalizeParts,
+  shareDecision,
   shareEmail,
   shareToken,
   summarizeViews,
@@ -108,5 +110,36 @@ describe("anonymous visitors (no cookie, no stored IP)", () => {
       "198.51.100.1",
     );
     expect(clientIp(new Headers())).toBe("unknown");
+  });
+});
+
+describe("expiring links", () => {
+  const now = new Date("2026-11-30T12:00:00Z");
+  const past = new Date("2026-11-30T11:59:59Z");
+  const future = new Date("2026-12-07T12:00:00Z");
+  const share = { userId: "owner", access: "anyone" as const };
+  it("nobody but the owner gets in once it has expired", () => {
+    const anon = { userId: null, email: null };
+    expect(shareDecision({ ...share, expiresAt: future }, [], anon, now)).toBe("ok");
+    expect(shareDecision({ ...share, expiresAt: past }, [], anon, now)).toBe("expired");
+    expect(shareDecision({ ...share, expiresAt: now }, [], anon, now)).toBe("expired");
+    expect(
+      shareDecision(
+        { ...share, access: "restricted", expiresAt: past },
+        ["ana@x.com"],
+        {
+          userId: null,
+          email: "ana@x.com",
+        },
+        now,
+      ),
+    ).toBe("expired");
+    expect(
+      shareDecision({ ...share, expiresAt: past }, [], { userId: "owner", email: null }, now),
+    ).toBe("ok");
+  });
+  it("computes expiry from the chosen number of days", () => {
+    expect(expiryFromNow(null, now)).toBeNull();
+    expect(expiryFromNow(7, now)?.toISOString()).toBe("2026-12-07T12:00:00.000Z");
   });
 });

@@ -1,18 +1,26 @@
 "use client";
 
-import { Bell, KeyRound, Plug, ShieldCheck, UserRound } from "lucide-react";
+import { Bell, KeyRound, Plug, Share2, ShieldCheck, UserRound } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 
-export const SETTINGS_TABS = ["profile", "connections", "alerts", "api", "admin"] as const;
+export const SETTINGS_TABS = [
+  "profile",
+  "connections",
+  "alerts",
+  "sharing",
+  "api",
+  "admin",
+] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 const ICONS: Record<SettingsTab, typeof Bell> = {
   profile: UserRound,
   connections: Plug,
   alerts: Bell,
+  sharing: Share2,
   api: KeyRound,
   admin: ShieldCheck,
 };
@@ -27,6 +35,7 @@ const ALIASES: Record<string, SettingsTab> = {
   calendar: "alerts",
   notifications: "alerts",
   ingest: "api",
+  shares: "sharing",
   backups: "admin",
   providers: "admin",
 };

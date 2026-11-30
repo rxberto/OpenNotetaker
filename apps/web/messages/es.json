@@ -427,6 +427,14 @@
         "invalidEmail": "Ese email no es válido.",
         "tooMany": "Máximo 50 personas por grabación.",
         "nothing": "Deja al menos una parte marcada además del audio."
+      },
+      "badge": "Compartido",
+      "expiry": {
+        "title": "Caducidad del enlace",
+        "never": "Sin caducidad",
+        "days": "{count, plural, one {# día} other {# días}}",
+        "until": "Caduca el {date}. Elegir otra opción lo amplía.",
+        "expired": "Caducó el {date}: nadie puede abrirlo. Elige una opción para reactivarlo."
       }
     }
   },
@@ -630,7 +638,8 @@
       "api": "Atajo y API",
       "apiHint": "Envía audios desde el Atajo de iOS u otras apps con un token privado.",
       "admin": "Administración",
-      "adminHint": "Proveedores de IA, tope de gasto y copias de seguridad."
+      "adminHint": "Proveedores de IA, tope de gasto y copias de seguridad.",
+      "sharing": "Compartir"
     },
     "voice": {
       "title": "Reconocer mi voz",
@@ -640,6 +649,28 @@
       "deleted": "Huella de voz borrada. Los nombres que ya estaban puestos se mantienen.",
       "howTo": "Para activarlo, abre una grabación en la que hables tú, toca tu nombre en la transcripción y marca «Este soy yo: recordar mi voz».",
       "privacy": "Tu huella de voz es un dato biométrico: se calcula y se usa solo en tu servidor (sin servicios externos, sin coste), se guarda cifrada y puedes borrarla cuando quieras. Nunca se crea para otras personas."
+    },
+    "sharing": {
+      "title": "Compartidos",
+      "description": "Todo lo que compartes, quién tiene acceso y cuántas veces se ha abierto.",
+      "empty": "No compartes ninguna grabación.",
+      "untitled": "Sin título",
+      "access": {
+        "restricted": "Restringido",
+        "anyone": "Cualquiera con el enlace"
+      },
+      "people": "{count, plural, =0 {Sin personas} one {# persona} other {# personas}}",
+      "views": "{count, plural, =0 {Sin aperturas} one {# apertura} other {# aperturas}}",
+      "expires": "Caduca el {date}",
+      "expired": "Caducado",
+      "stop": "Dejar de compartir",
+      "stopped": "Ya no se comparte.",
+      "stopAll": "Dejar de compartir todo",
+      "confirmAll": "¿Seguro? Se cortan todos los enlaces y accesos.",
+      "stopAllConfirm": "Sí, dejar de compartir todo",
+      "stoppedAll": "{count, plural, one {Se ha dejado de compartir # grabación.} other {Se han dejado de compartir # grabaciones.}}",
+      "cancel": "Cancelar",
+      "error": "No se ha podido guardar."
     }
   },
   "profile": {
@@ -1064,6 +1095,10 @@
     "withMeHint": "Grabaciones que han compartido con {email}.",
     "withMeEmpty": "Nadie ha compartido nada contigo todavía.",
     "untitled": "Sin título",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "expired": {
+      "title": "Este enlace ha caducado",
+      "description": "Pide a quien te lo compartió que lo renueve."
+    }
   }
 }

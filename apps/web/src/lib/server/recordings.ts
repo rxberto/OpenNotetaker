@@ -29,6 +29,8 @@ export interface RecordingSummary {
   meetingType: AnalysisV1["meeting_type"] | null;
   openTasks: number;
   pinned: boolean;
+  /** Has a share (link and/or people). */
+  shared: boolean;
 }
 
 export interface RecordingFilters {
@@ -78,6 +80,8 @@ export async function listRecordings(
       createdAt: schema.recordings.createdAt,
       durationS: schema.recordings.durationS,
       pinnedAt: schema.recordings.pinnedAt,
+      // Column refs in a select list aren't table-qualified by Drizzle: spell it out.
+      shared: sql<boolean>`exists (select 1 from ${schema.recordingShares} s where s.recording_id = "recordings"."id")`,
     })
     .from(schema.recordings)
     .where(and(...conditions))
@@ -120,6 +124,7 @@ export async function listRecordings(
       meetingType: a?.meeting_type ?? null,
       openTasks: openTasks.get(r.id) ?? 0,
       pinned: r.pinnedAt !== null,
+      shared: !!r.shared,
     };
   });
 }
