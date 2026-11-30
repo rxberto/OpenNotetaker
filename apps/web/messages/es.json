@@ -176,6 +176,7 @@
     },
     "tabs": {
       "summary": "Resumen",
+      "report": "Informe",
       "transcript": "Transcripción",
       "tasks": "Tareas",
       "infographic": "Infografía",
@@ -218,7 +219,8 @@
         "thisIsMe": "Este soy yo: recordar mi voz",
         "voiceConsent": "Doy mi consentimiento para que se cree mi huella de voz (dato biométrico) a partir de esta grabación, cifrada y solo en mi servidor, para reconocerme en las próximas. Puedo borrarla en Ajustes → Perfil.",
         "voiceQueued": "Aprendiendo tu voz… En las próximas grabaciones te reconocerá."
-      }
+      },
+      "chapters": "Capítulos"
     },
     "tasks": {
       "actionItems": "Tareas",
@@ -364,6 +366,17 @@
       },
       "unresolved": "Queda pendiente",
       "disclaimer": "Se basa solo en lo que se dice (el texto), no en el tono de voz ni en la cara: describe lo dicho, nunca el estado de ánimo de las personas."
+    },
+    "report": {
+      "contents": "Índice",
+      "tasks": "Tareas pendientes",
+      "unassigned": "Sin asignar",
+      "emptyTitle": "Sin informe",
+      "emptyDescription": "No había material suficiente para un informe por temas (por ejemplo, una nota muy corta).",
+      "outdatedTitle": "Informe completo disponible",
+      "outdatedDescription": "Este análisis se hizo con una versión anterior. Actualízalo para leer la conversación entera por temas, con cada detalle enlazado a su minuto y las tareas por persona. Cuesta una llamada más al modelo (unos céntimos).",
+      "reanalyze": "Actualizar análisis",
+      "queued": "En cola…"
     }
   },
   "settings": {

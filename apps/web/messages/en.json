@@ -176,6 +176,7 @@
     },
     "tabs": {
       "summary": "Summary",
+      "report": "Report",
       "transcript": "Transcript",
       "tasks": "Tasks",
       "infographic": "Infographic",
@@ -218,7 +219,8 @@
         "thisIsMe": "This is me: remember my voice",
         "voiceConsent": "I consent to creating my voiceprint (biometric data) from this recording, encrypted and only on my server, to recognise me in future ones. I can delete it in Settings → Profile.",
         "voiceQueued": "Learning your voice… It'll recognise you in the next recordings."
-      }
+      },
+      "chapters": "Chapters"
     },
     "tasks": {
       "actionItems": "Tasks",
@@ -364,6 +366,17 @@
       },
       "unresolved": "Still open",
       "disclaimer": "Based only on what is said (the text), not on tone of voice or faces: it describes what was said, never people's mood."
+    },
+    "report": {
+      "contents": "Contents",
+      "tasks": "Open tasks",
+      "unassigned": "Unassigned",
+      "emptyTitle": "No report",
+      "emptyDescription": "There wasn't enough material for a report by topic (for example, a very short note).",
+      "outdatedTitle": "Full report available",
+      "outdatedDescription": "This analysis was made with an earlier version. Update it to read the whole conversation by topic, every detail linked to its minute and the tasks by person. It costs one more model call (a few cents).",
+      "reanalyze": "Update analysis",
+      "queued": "Queued…"
     }
   },
   "settings": {

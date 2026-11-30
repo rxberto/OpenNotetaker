@@ -118,3 +118,17 @@ describe("conversation climate (from what was said, never emotions)", () => {
     expect(system).toContain("Prohibido inferir emociones");
   });
 });
+
+describe("report (the long read, by theme)", () => {
+  it("is part of the analysis schema and the sample validates", () => {
+    const parsed = AnalysisV2.parse(sampleAnalysis);
+    expect(parsed.report.sections.length).toBeGreaterThan(1);
+    expect(parsed.report.sections.every((s) => s.points.length > 0)).toBe(true);
+  });
+
+  it("asks for themed sections with labelled, timestamped points and topics as chapters", () => {
+    const system = analysisSystemPrompt({ analysisLanguage: "es", contextProfile: "" });
+    expect(system).toContain("report (informe)");
+    expect(system).toContain("topics: son los capítulos");
+  });
+});

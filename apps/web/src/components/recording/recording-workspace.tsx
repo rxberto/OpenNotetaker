@@ -8,6 +8,7 @@ import { type ChatMessage, ChatPanel } from "./chat-panel";
 
 export type TabKey =
   | "summary"
+  | "report"
   | "insights"
   | "tasks"
   | "infographic"
@@ -68,6 +69,7 @@ export function RecordingWorkspace({
       <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="gap-5">
         <TabsList className="w-full max-w-full touch-pan-x justify-start overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] max-md:py-1 max-md:group-data-horizontal/tabs:h-auto sm:w-auto [&::-webkit-scrollbar]:hidden">
           {trigger("summary", t("tabs.summary"))}
+          {trigger("report", t("tabs.report"))}
           {trigger(
             "insights",
             <>

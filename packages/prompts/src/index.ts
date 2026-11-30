@@ -7,5 +7,5 @@ export * from "./personas";
 export * from "./search-text";
 
 export const PROMPT_VERSIONS = {
-  analysis: "analysis.v2.2",
+  analysis: "analysis.v2.3",
 } as const;

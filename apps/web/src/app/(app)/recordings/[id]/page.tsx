@@ -13,6 +13,7 @@ import { AudioPlayer, PlayerProvider } from "@/components/recording/player";
 import { ProcessingState } from "@/components/recording/processing-state";
 import { PdfButton, RecordingMenu } from "@/components/recording/recording-actions";
 import { RecordingWorkspace } from "@/components/recording/recording-workspace";
+import { ReportView } from "@/components/recording/report-view";
 import { buildSpeakers } from "@/components/recording/speakers";
 import { SummaryView } from "@/components/recording/summary-view";
 import { TasksView } from "@/components/recording/tasks-view";
@@ -156,6 +157,20 @@ export default async function RecordingPage({
             chat={chat.map((m) => ({ id: m.id, role: m.role, content: m.content }))}
             tabs={{
               summary: <SummaryView analysis={analysis} />,
+              report: (
+                <ReportView
+                  recordingId={recording.id}
+                  report={analysis.report}
+                  outdated={analysisOutdated}
+                  speakers={speakers}
+                  items={actionItems.map((a) => ({
+                    id: a.id,
+                    text: a.text,
+                    owner: a.owner,
+                    status: a.status,
+                  }))}
+                />
+              ),
               insights: (
                 <InsightsView
                   recordingId={recording.id}
@@ -193,6 +208,7 @@ export default async function RecordingPage({
                   recordingId={recording.id}
                   userNames={recording.speakerNames}
                   me={me}
+                  chapters={analysis.topics.map((c) => ({ name: c.name, start: c.start }))}
                 />
               ),
               analytics: (

@@ -74,6 +74,9 @@ describe("report builders", () => {
     expect(md).toContain("- [x] Llamar a soporte");
     expect(md).toContain("## Plazos");
     expect(md).toContain("## Transcripción");
+    // The full report, by theme, each point with its minute.
+    expect(md).toContain("## Piloto — tres semanas antes de ampliar");
+    expect(md).toContain("- **Formato:** Piloto de 3 semanas con 2 departamentos. _(08:14)_");
     expect(md).toMatch(/\*\*\[\d\d:\d\d\] [^*]+:\*\* /);
   });
 });

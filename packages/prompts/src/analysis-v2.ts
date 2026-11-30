@@ -106,10 +106,32 @@ export const ConversationClimate = z.object({
   unresolved: z.array(z.string()).max(5),
 });
 
+/**
+ * "Report": the long read of the conversation, by theme, for someone who wasn't there. Each
+ * point keeps its minute so the reader can jump to where it was said.
+ */
+export const ReportPoint = z.object({
+  /** Short bold lead ("Pago", "Plazo"), or null for a plain point. */
+  label: z.string().nullable(),
+  text: z.string(),
+  t: z.number().min(0).nullable(),
+});
+
+export const ReportSection = z.object({
+  title: z.string(),
+  intro: z.string().nullable(),
+  points: z.array(ReportPoint).max(8),
+});
+
+export const ConversationReport = z.object({
+  sections: z.array(ReportSection).max(8),
+});
+
 export const AnalysisV2 = AnalysisV1.extend({
   executive_summary: ExecutiveSummary.nullable(),
   insights: z.array(InsightBlock).max(6),
   climate: ConversationClimate,
+  report: ConversationReport,
 });
 
 export type InsightItem = z.infer<typeof InsightItem>;
@@ -121,6 +143,9 @@ export type ExecutiveSummary = z.infer<typeof ExecutiveSummary>;
 export type ConversationClimate = z.infer<typeof ConversationClimate>;
 export type ClimateTone = (typeof CLIMATE_TONES)[number];
 export type ClimateMoment = (typeof CLIMATE_MOMENTS)[number];
+export type ReportPoint = z.infer<typeof ReportPoint>;
+export type ReportSection = z.infer<typeof ReportSection>;
+export type ConversationReport = z.infer<typeof ConversationReport>;
 
 /** What the UI reads: older v1 analyses simply have no insights. */
 export type StoredAnalysis = AnalysisV1 & {
@@ -128,4 +153,6 @@ export type StoredAnalysis = AnalysisV1 & {
   executive_summary?: ExecutiveSummary | null;
   /** Analyses before analysis.v2.2 don't have it. */
   climate?: ConversationClimate;
+  /** Analyses before analysis.v2.3 don't have it. */
+  report?: ConversationReport;
 };

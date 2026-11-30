@@ -162,6 +162,15 @@ export function recordingMarkdown(
       a.summary.bullets.map((b) => `- ${md(b)}`),
     );
   }
+  for (const sec of a?.report?.sections ?? []) {
+    section(md(sec.title), [
+      ...(sec.intro ? [md(sec.intro), ""] : []),
+      ...sec.points.map(
+        (p) =>
+          `- ${p.label ? `**${md(p.label)}:** ` : ""}${md(p.text)}${p.t != null ? ` _(${formatClock(p.t)})_` : ""}`,
+      ),
+    ]);
+  }
   section(
     L.tasks,
     src.tasks.map((t) => {

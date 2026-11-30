@@ -220,6 +220,11 @@ interface RecordingSource {
 - **Suscripción:** `GET /api/calendar/<token>.ics` (RFC 5545, eventos de día completo, `UID` estables para que las apps actualicen en vez de duplicar, `REFRESH-INTERVAL` 6 h). Incluye tareas abiertas con fecha y plazos del análisis (si coinciden en fecha con una tarea de la misma grabación, una sola vez). Solo título, fecha y enlace: nunca la transcripción.
 - **Token:** `cal_…` aleatorio, solo se guarda su SHA-256 (`user_settings.calendar_feed_hash`), se muestra una vez, se puede regenerar o desactivar (auditado). Límite de 60 peticiones/hora por token.
 
+## Informe y capítulos
+
+- **Informe** (`analysis.v2.3`, campo `report`): la conversación entera por temas, para quien no estuvo. De 2 a 8 secciones ("Tema — matiz"), cada una con una entrada opcional y de 2 a 8 puntos con etiqueta corta en negrita ("Pago:", "Plazo:"), texto con **énfasis** y el minuto donde se dijo (enlazado al audio). Sale en la misma llamada al LLM, sin coste extra de llamadas. En la web es la pestaña "Informe": índice fijo a la derecha que sigue la lectura (desplegable en móvil) y, al final, las tareas abiertas agrupadas por persona (@Nombre) con casillas. También va en el PDF ("Informe completo") y en la exportación a Markdown. Los análisis anteriores muestran un botón para actualizar el análisis.
+- **Capítulos de la transcripción:** son los `topics` del análisis (tramos consecutivos con nombre corto). Índice a la derecha (fila de chips en móvil) que marca el capítulo que suena, separadores en el texto y salto al minuto al pulsarlo.
+
 ## Clima de la conversación
 
 - Parte del análisis (`analysis.v2.2`, campo `climate`): tramos consecutivos con el tono de lo que se dice (acuerdo, avance, información, dudas, fricción), hasta 10 momentos clave (objeción, preocupación expresada, interés, decisión, acuerdo, pregunta abierta) con quién, qué dijo, cita literal y minuto, y lo que queda pendiente. Sin llamadas extra: sale en la misma respuesta del LLM.

@@ -25,6 +25,7 @@ const labels = {
   dynamicsFillers: "Muletillas",
   dynamicsNote: "Métricas objetivas.",
   executive: "Informe ejecutivo",
+  report: "Informe completo",
   outcomes: "Resultados",
   risks: "Riesgos",
   recommendation: "Recomendación",

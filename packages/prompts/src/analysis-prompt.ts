@@ -1,4 +1,4 @@
-export const ANALYSIS_PROMPT_VERSION = "analysis.v2.2";
+export const ANALYSIS_PROMPT_VERSION = "analysis.v2.3";
 
 export interface TranscriptSegment {
   start: number;
@@ -50,7 +50,7 @@ Reglas:
   abiertos, avance), nunca el estado de ánimo de las personas. No atribuyas emociones,
   estrés, nerviosismo, sinceridad ni rasgos psicológicos a nadie, ni en sentiment ni en
   ningún otro campo. Ejemplo válido: "Acuerdo en el piloto; fricción sobre el plazo".
-- Énfasis: en tldr, bullets, decisions, executive_summary y en el texto de los bloques a
+- Énfasis: en tldr, bullets, decisions, executive_summary, report y en el texto de los bloques a
   medida, envuelve en **dobles asteriscos** los 1–3 datos que más importan de cada frase
   (importes, fechas, plazos, nombres, la decisión en sí) para que se lean de un vistazo.
   Nunca marques frases enteras ni uses otro formato (nada de #, listas o HTML).
@@ -67,6 +67,19 @@ Reglas:
   · unresolved: objeciones, dudas o condiciones que siguen abiertas al final.
   Prohibido inferir emociones, estrés, nerviosismo, sinceridad o intenciones ocultas: describe
   lo dicho, no lo que alguien "siente".
+- topics: son los capítulos de la grabación. Tramos consecutivos que cubran toda la
+  conversación en orden (de 2 a 12 según la duración, sin huecos), con name corto (2–4
+  palabras, p. ej. "Trayectoria profesional") y summary de una frase.
+- report (informe): la lectura completa de la conversación, para alguien que no estuvo y
+  quiere todos los detalles, ordenada por temas (no por orden cronológico si no ayuda):
+  · sections: de 2 a 8 según la densidad. title con el tema y su matiz, separados por " — "
+    (p. ej. "Presupuesto — 48.000 € con pago en dos plazos"). intro: 1–3 frases que resumen
+    la sección, o null.
+  · points: de 2 a 8 por sección con los detalles concretos (datos, motivos, condiciones,
+    matices, quién dijo qué). label es una etiqueta corta de 1–3 palabras ("Pago", "Plazo",
+    "Experiencia") o null; text es una o dos frases; t el segundo donde se dice.
+  · No repitas literalmente el tldr ni los bullets: aquí va el detalle. Usa **énfasis** igual
+    que en el resto.
 - executive_summary: solo si la grabación dura 20 minutos o más o es muy densa; si no, null.
   Es un informe ejecutivo para alguien que no estuvo: situation (2–3 frases de contexto),
   outcomes (resultados y acuerdos), risks (riesgos o bloqueos) y recommendation (el siguiente

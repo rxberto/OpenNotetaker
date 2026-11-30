@@ -302,6 +302,85 @@ export const sampleAnalysis: AnalysisV2 = {
       "El precio se revisará en febrero con los datos del piloto.",
     ],
   },
+  report: {
+    sections: [
+      {
+        title: "Estado del proyecto — pedidos cerrado, informes en marcha",
+        intro: "Se repasó dónde está cada módulo antes de hablar del siguiente paso.",
+        points: [
+          {
+            label: "Pedidos",
+            text: "El módulo de pedidos está **terminado** y ya lo usa el equipo de Acme.",
+            t: 120,
+          },
+          {
+            label: "Informes",
+            text: "Los informes siguen **en curso**; no se dio fecha de cierre.",
+            t: 240,
+          },
+        ],
+      },
+      {
+        title: "Piloto — tres semanas antes de ampliar",
+        intro:
+          "Laura prefiere probar antes de comprometer el contrato anual y pidió una propuesta concreta.",
+        points: [
+          {
+            label: "Formato",
+            text: "Piloto de **3 semanas** con **2 departamentos**.",
+            t: 494,
+          },
+          {
+            label: "Ampliación",
+            text: "Si sale bien, el contrato pasa a **12 meses**, unos **48.000 €**.",
+            t: 751,
+          },
+          {
+            label: "Propuesta",
+            text: "Hay que enviar alcance y fechas antes del **5 de diciembre**.",
+            t: 790,
+          },
+        ],
+      },
+      {
+        title: "Integración con el ERP — la condición para ampliar",
+        intro: "Marcos lleva el ERP y la integración es lo que más le interesa.",
+        points: [
+          {
+            label: "Condición",
+            text: "La integración tiene que estar entregada **antes del 15 de enero**.",
+            t: 1985,
+          },
+          {
+            label: "Compromiso",
+            text: "Se aceptó la fecha **con el equipo actual**, sin ampliar recursos.",
+            t: 2004,
+          },
+          {
+            label: "Documentación",
+            text: "Marcos compartirá la **documentación de la API** del ERP.",
+            t: 1300,
+          },
+        ],
+      },
+      {
+        title: "Precio y soporte — lo que queda abierto",
+        intro: null,
+        points: [
+          {
+            label: "Precio",
+            text: "Se revisa en **febrero** con los datos del piloto.",
+            t: 2472,
+          },
+          {
+            label: "Soporte",
+            text: "**Nadie** tiene asignado aún el soporte durante el piloto.",
+            t: 2820,
+          },
+        ],
+      },
+    ],
+  },
   insights: [
     {
       key: "follow_up_email",

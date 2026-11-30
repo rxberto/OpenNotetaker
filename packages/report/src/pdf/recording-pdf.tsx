@@ -160,6 +160,7 @@ export interface PdfLabels {
   dynamicsFillers: string;
   dynamicsNote: string;
   executive: string;
+  report: string;
   outcomes: string;
   risks: string;
   recommendation: string;
@@ -673,6 +674,34 @@ export function RecordingPdf({ data, labels }: { data: PdfData; labels: PdfLabel
               </Section>
             ) : null}
           </>
+        ) : null}
+
+        {a?.report && a.report.sections.length > 0 ? (
+          <View break>
+            <Text style={s.h2}>{labels.report}</Text>
+            {a.report.sections.map((sec) => (
+              <View key={sec.title} style={{ marginBottom: 12 }}>
+                <Text style={[s.cardTitle, { color: C.fg, marginBottom: 4 }]} minPresenceAhead={40}>
+                  {sec.title}
+                </Text>
+                {sec.intro ? (
+                  <Text style={{ marginBottom: 4 }}>
+                    <Rich text={sec.intro} />
+                  </Text>
+                ) : null}
+                {sec.points.map((p) => (
+                  <View key={`${p.label}-${p.text}`} style={s.row} wrap={false}>
+                    <View style={[s.dot, { backgroundColor: C.muted }]} />
+                    <Text style={{ flex: 1 }}>
+                      {p.label ? <Text style={{ fontWeight: 600 }}>{p.label}: </Text> : null}
+                      <Rich text={p.text} />
+                      {p.t != null ? <Text style={s.muted}> · {formatClock(p.t)}</Text> : null}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
         ) : null}
 
         {turns.length > 0 ? (
