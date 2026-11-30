@@ -201,6 +201,23 @@
   }
 }
 
+/* Phones: the desktop glows are far bigger than the screen and read as bands. A gentler light
+   sized to the screen: one soft wash from the top corner, a whisper at the opposite corner. */
+@media (max-width: 767px) {
+  :root {
+    --ambient:
+      radial-gradient(140% 55% at 0% 0%, oklch(0.95 0.03 250 / 0.7), transparent 75%),
+      radial-gradient(120% 50% at 100% 100%, oklch(0.96 0.025 290 / 0.4), transparent 75%);
+  }
+}
+@media (max-width: 767px) and (prefers-color-scheme: dark) {
+  :root {
+    --ambient:
+      radial-gradient(140% 55% at 0% 0%, oklch(0.28 0.06 255 / 0.5), transparent 75%),
+      radial-gradient(120% 50% at 100% 100%, oklch(0.26 0.05 290 / 0.35), transparent 75%);
+  }
+}
+
 /* The ambient light: one fixed layer behind the whole app (cheap: never repaints on scroll). */
 body::before {
   content: "";
