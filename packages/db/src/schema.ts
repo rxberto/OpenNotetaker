@@ -185,6 +185,73 @@ export const recordings = pgTable(
   ],
 );
 
+// ── Sharing (like Google Drive: people and/or anyone with the link) ─────────
+
+/** What a shared recording shows. Audio is off unless the owner turns it on. */
+export type SharePartsValue = {
+  summary: boolean;
+  report: boolean;
+  tasks: boolean;
+  infographic: boolean;
+  transcript: boolean;
+  audio: boolean;
+};
+
+export const shareAccess = pgEnum("share_access", ["restricted", "anyone"]);
+
+/**
+ * One share per recording. The link token is never stored: it is an HMAC of `linkNonce` with
+ * a key derived from APP_ENCRYPTION_KEY, and only its SHA-256 is kept to look it up. New link
+ * = new nonce (the old link stops working).
+ */
+export const recordingShares = pgTable("recording_shares", {
+  id: id(),
+  recordingId: uuid()
+    .notNull()
+    .unique()
+    .references(() => recordings.id, { onDelete: "cascade" }),
+  userId: uuid()
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  linkNonce: text().notNull(),
+  tokenHash: text().notNull().unique(),
+  access: shareAccess().notNull().default("restricted"),
+  parts: jsonb().$type<SharePartsValue>().notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** People the owner added (they sign in with Google to prove who they are; no account). */
+export const recordingSharePeople = pgTable(
+  "recording_share_people",
+  {
+    shareId: uuid()
+      .notNull()
+      .references(() => recordingShares.id, { onDelete: "cascade" }),
+    email: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.shareId, t.email] }), index().on(t.email)],
+);
+
+/**
+ * Who opened the shared page and when: the email when the viewer signed in, otherwise an
+ * anonymous random visitor id (cookie). No IP addresses or user agents are stored.
+ */
+export const recordingShareViews = pgTable(
+  "recording_share_views",
+  {
+    id: id(),
+    shareId: uuid()
+      .notNull()
+      .references(() => recordingShares.id, { onDelete: "cascade" }),
+    email: text(),
+    visitorId: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.shareId, t.createdAt.desc())],
+);
+
 export type Segment = { start: number; end: number; speaker: string; text: string };
 
 export const transcripts = pgTable(

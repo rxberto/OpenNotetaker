@@ -67,7 +67,10 @@ export function TasksView({
   analysis,
   timeZone,
   recording,
+  readOnly = false,
 }: {
+  /** Shared view: nothing can be ticked or added to a calendar. */
+  readOnly?: boolean;
   items: Item[];
   analysis: AnalysisV1;
   timeZone: string;
@@ -105,6 +108,7 @@ export function TasksView({
                 >
                   <Checkbox
                     checked={done}
+                    disabled={readOnly}
                     className="mt-0.5"
                     onCheckedChange={(checked) =>
                       startTransition(async () => {
@@ -129,7 +133,7 @@ export function TasksView({
                       <Timestamp t={source?.t} />
                     </div>
                   </div>
-                  {item.dueDate && !done && (
+                  {item.dueDate && !done && !readOnly && (
                     <AddToCalendar
                       item={{
                         uid: `task-${item.id}`,
@@ -160,7 +164,7 @@ export function TasksView({
                     <span>{d.text}</span>
                     <span className="flex shrink-0 items-center gap-1">
                       <DueBadge iso={d.date} fallback={d.date_text} timeZone={timeZone} />
-                      {d.date && (
+                      {d.date && !readOnly && (
                         <AddToCalendar
                           item={{
                             uid: `deadline-${recording.id}-${i}`,

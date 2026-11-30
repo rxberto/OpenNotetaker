@@ -19,19 +19,17 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
   if (!session?.user) redirect("/login");
+  // Guests (signed in only to open something shared with them) never see the app.
+  if (!session.user.id) redirect("/shared");
   const { name = null, email = null } = session.user;
   const userId = session.user.id;
-  if (userId) {
-    const settings = await getUserSettings(userId);
-    if (!settings?.onboardedAt) redirect("/welcome");
-  }
-  const [recent, google, calLinks] = userId
-    ? await Promise.all([
-        listRecordings(userId, 12),
-        googleServices(userId),
-        listCalendarLinks(userId),
-      ])
-    : [[], null, {}];
+  const settings = await getUserSettings(userId);
+  if (!settings?.onboardedAt) redirect("/welcome");
+  const [recent, google, calLinks] = await Promise.all([
+    listRecordings(userId, 12),
+    googleServices(userId),
+    listCalendarLinks(userId),
+  ]);
   const calendarConnected = !!google?.calendar && google.status === "active";
 
   return (

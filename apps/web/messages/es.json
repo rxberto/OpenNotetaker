@@ -377,6 +377,57 @@
       "outdatedDescription": "Este análisis se hizo con una versión anterior. Actualízalo para leer la conversación entera por temas, con cada detalle enlazado a su minuto y las tareas por persona. Cuesta una llamada más al modelo (unos céntimos).",
       "reanalyze": "Actualizar análisis",
       "queued": "En cola…"
+    },
+    "share": {
+      "button": "Compartir",
+      "title": "Compartir «{title}»",
+      "description": "Elige con quién y qué compartes de esta grabación.",
+      "addPlaceholder": "Añadir personas por email",
+      "add": "Añadir",
+      "peopleWithAccess": "Personas con acceso",
+      "you": "(tú)",
+      "owner": "Propietario",
+      "viewer": "Lector",
+      "openedTimes": "{count, plural, one {Lo abrió # vez} other {Lo abrió # veces}} · {when}",
+      "notOpened": "Aún no lo ha abierto",
+      "remove": "Quitar a {email}",
+      "generalAccess": "Acceso general",
+      "access": {
+        "restricted": "Restringido",
+        "restrictedHint": "Solo las personas añadidas, tras entrar con Google",
+        "anyone": "Cualquiera con el enlace",
+        "anyoneHint": "Sin iniciar sesión, solo lectura"
+      },
+      "whatIsShared": "Qué se comparte",
+      "parts": {
+        "summary": "Resumen",
+        "report": "Informe",
+        "tasks": "Tareas",
+        "infographic": "Infografía",
+        "transcript": "Transcripción",
+        "audio": "Audio"
+      },
+      "audioNote": "El audio incluye las voces de quienes hablan: compártelo solo si están de acuerdo.",
+      "activity": "Quién lo ha visto",
+      "noViews": "Nadie lo ha abierto todavía.",
+      "viewsSummary": "{total, plural, one {# apertura} other {# aperturas}} · {people, plural, one {# persona} other {# personas}}",
+      "anonymous": "Visitante anónimo {n}",
+      "times": "{count, plural, one {# vez} other {# veces}}",
+      "resetLink": "Crear un enlace nuevo",
+      "linkReset": "Enlace nuevo creado: el anterior ya no funciona.",
+      "stop": "Dejar de compartir",
+      "stopConfirm": "¿Seguro? Pulsa para dejar de compartir",
+      "stopped": "Ya no se comparte.",
+      "copyLink": "Copiar enlace",
+      "copiedAnyone": "Enlace copiado: cualquiera con él puede verlo.",
+      "copiedRestricted": "Enlace copiado: solo lo abren las personas añadidas.",
+      "done": "Hecho",
+      "errors": {
+        "notFound": "No se ha podido guardar.",
+        "invalidEmail": "Ese email no es válido.",
+        "tooMany": "Máximo 50 personas por grabación.",
+        "nothing": "Deja al menos una parte marcada además del audio."
+      }
     }
   },
   "settings": {
@@ -996,5 +1047,23 @@
       "slow_down": "Demasiadas peticiones seguidas. Espera un momento.",
       "failed": "Google Calendar no respondió. Inténtalo de nuevo."
     }
+  },
+  "shared": {
+    "gate": {
+      "title": "Grabación compartida",
+      "description": "Entra con la cuenta de Google del email con el que te la compartieron.",
+      "wrongAccount": "Has entrado como {email}, que no tiene acceso a esta grabación.",
+      "switch": "Usar otra cuenta",
+      "noAccount": "No hace falta crear ninguna cuenta: Google solo confirma tu email."
+    },
+    "byOwner": "Compartido por {name} · solo lectura",
+    "readOnly": "Compartido · solo lectura",
+    "restricted": "acceso restringido",
+    "nothing": "No hay nada que mostrar todavía.",
+    "withMe": "Compartido conmigo",
+    "withMeHint": "Grabaciones que han compartido con {email}.",
+    "withMeEmpty": "Nadie ha compartido nada contigo todavía.",
+    "untitled": "Sin título",
+    "signOut": "Cerrar sesión"
   }
 }

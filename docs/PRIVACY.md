@@ -28,6 +28,15 @@ OpenNotetaker no tiene servidores propios: el proyecto open source no recibe nin
 - **Nunca se crea la huella de otras personas.** Para identificar tu voz se compara cada hablante de la grabación con la tuya sin guardar nada de ellos. A los demás se les nombra por el contexto o a mano.
 - **Sin reconocimiento de emociones.** OpenNotetaker no infiere emociones de la voz ni de la cara: el Reglamento de IA de la UE (art. 5.1.f) lo prohíbe en el trabajo y la educación, ser open source no lo exime (art. 2.12) y analizar la voz de terceros exige su consentimiento (RGPD art. 9). El «tono de la conversación» describe lo que se dice (acuerdo, fricción, avance), nunca el estado de ánimo de las personas.
 
+## Compartir una grabación (opcional)
+
+- **Nada se comparte por defecto.** El propietario abre "Compartir" en una grabación y elige: personas por email, acceso general ("Restringido" o "Cualquiera con el enlace") y qué partes se ven (resumen, informe, tareas, infografía, transcripción y audio). El **audio va desmarcado** porque contiene las voces de quienes hablan: compártelo solo si están de acuerdo.
+- **Las personas añadidas no crean cuenta.** Entran con Google solo para confirmar su email; no se les crea usuario y no ven nada más de la aplicación (solo "Compartido conmigo").
+- **El enlace no se guarda.** Es un HMAC de un valor aleatorio con una clave derivada de `APP_ENCRYPTION_KEY`; la base de datos solo tiene su SHA-256. "Crear un enlace nuevo" invalida el anterior al momento, y "Dejar de compartir" borra el enlace, las personas y el registro de visitas. Rotar `APP_ENCRYPTION_KEY` cambia todos los enlaces.
+- **Registro de visitas (quién lo ha visto).** Se guarda la fecha y el email de quien entró con Google o, si es anónimo, un identificador aleatorio en una cookie propia (`ont_visitor`, solo en `/s`). **No se guardan IP ni datos del navegador.** Las recargas en 30 minutos no cuentan. Solo lo ve el propietario.
+- Las páginas compartidas son de solo lectura, sin chat (no gastan tu dinero), no se indexan (`noindex`, sin `Referer`) y responden 404 a cualquier enlace desconocido. Cada cambio queda en el registro de auditoría (`share.*`).
+- **Google OAuth en modo "Testing":** solo pueden entrar los usuarios de prueba de tu proyecto de Google. Para compartir con personas concretas, publica la app de OAuth o añádelas como usuarios de prueba; "Cualquiera con el enlace" no necesita nada de esto.
+
 ## Retención y derechos
 
 - Ajustes → Retención: borrado automático del audio tras N días, conservando el texto (desactivado por defecto).

@@ -72,8 +72,11 @@ export function ReportView({
   outdated,
   items,
   speakers,
+  readOnly = false,
 }: {
   recordingId: string;
+  /** Shared view: tasks can't be ticked and there's no "update analysis". */
+  readOnly?: boolean;
   report: ConversationReport | undefined;
   outdated: boolean;
   items: Item[];
@@ -110,11 +113,13 @@ export function ReportView({
     return (
       <div className="ont-card flex flex-col items-center gap-2 rounded-2xl p-8 text-center">
         <FileText className="size-6 text-muted-foreground" />
-        <p className="font-medium">{outdated ? t("outdatedTitle") : t("emptyTitle")}</p>
-        <p className="max-w-md text-sm text-muted-foreground">
-          {outdated ? t("outdatedDescription") : t("emptyDescription")}
+        <p className="font-medium">
+          {outdated && !readOnly ? t("outdatedTitle") : t("emptyTitle")}
         </p>
-        {outdated && (
+        <p className="max-w-md text-sm text-muted-foreground">
+          {outdated && !readOnly ? t("outdatedDescription") : t("emptyDescription")}
+        </p>
+        {outdated && !readOnly && (
           <Button
             className="mt-2"
             disabled={pending}
@@ -196,6 +201,7 @@ export function ReportView({
                       <li key={item.id} className="flex items-start gap-3 text-[15px]">
                         <Checkbox
                           checked={done}
+                          disabled={readOnly}
                           className="mt-1"
                           aria-label={item.text}
                           onCheckedChange={(checked) =>

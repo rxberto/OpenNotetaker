@@ -377,6 +377,57 @@
       "outdatedDescription": "This analysis was made with an earlier version. Update it to read the whole conversation by topic, every detail linked to its minute and the tasks by person. It costs one more model call (a few cents).",
       "reanalyze": "Update analysis",
       "queued": "Queued…"
+    },
+    "share": {
+      "button": "Share",
+      "title": "Share “{title}”",
+      "description": "Choose who you share this recording with and what they see.",
+      "addPlaceholder": "Add people by email",
+      "add": "Add",
+      "peopleWithAccess": "People with access",
+      "you": "(you)",
+      "owner": "Owner",
+      "viewer": "Viewer",
+      "openedTimes": "{count, plural, one {Opened # time} other {Opened # times}} · {when}",
+      "notOpened": "Hasn't opened it yet",
+      "remove": "Remove {email}",
+      "generalAccess": "General access",
+      "access": {
+        "restricted": "Restricted",
+        "restrictedHint": "Only the people added, after signing in with Google",
+        "anyone": "Anyone with the link",
+        "anyoneHint": "No sign-in, read-only"
+      },
+      "whatIsShared": "What is shared",
+      "parts": {
+        "summary": "Summary",
+        "report": "Report",
+        "tasks": "Tasks",
+        "infographic": "Infographic",
+        "transcript": "Transcript",
+        "audio": "Audio"
+      },
+      "audioNote": "The audio contains the speakers' voices: share it only if they agree.",
+      "activity": "Who has seen it",
+      "noViews": "Nobody has opened it yet.",
+      "viewsSummary": "{total, plural, one {# view} other {# views}} · {people, plural, one {# person} other {# people}}",
+      "anonymous": "Anonymous visitor {n}",
+      "times": "{count, plural, one {# time} other {# times}}",
+      "resetLink": "Create a new link",
+      "linkReset": "New link created: the old one no longer works.",
+      "stop": "Stop sharing",
+      "stopConfirm": "Sure? Click to stop sharing",
+      "stopped": "No longer shared.",
+      "copyLink": "Copy link",
+      "copiedAnyone": "Link copied: anyone with it can view.",
+      "copiedRestricted": "Link copied: only the people added can open it.",
+      "done": "Done",
+      "errors": {
+        "notFound": "Couldn't save.",
+        "invalidEmail": "That email isn't valid.",
+        "tooMany": "50 people per recording at most.",
+        "nothing": "Keep at least one part besides audio."
+      }
     }
   },
   "settings": {
@@ -972,5 +1023,23 @@
       "slow_down": "Too many requests in a row. Wait a moment.",
       "failed": "Google Calendar didn't respond. Please try again."
     }
+  },
+  "shared": {
+    "gate": {
+      "title": "Shared recording",
+      "description": "Sign in with the Google account of the email it was shared with.",
+      "wrongAccount": "You're signed in as {email}, which doesn't have access to this recording.",
+      "switch": "Use another account",
+      "noAccount": "No account needed: Google only confirms your email."
+    },
+    "byOwner": "Shared by {name} · read-only",
+    "readOnly": "Shared · read-only",
+    "restricted": "restricted access",
+    "nothing": "Nothing to show yet.",
+    "withMe": "Shared with me",
+    "withMeHint": "Recordings shared with {email}.",
+    "withMeEmpty": "Nobody has shared anything with you yet.",
+    "untitled": "Untitled",
+    "signOut": "Sign out"
   }
 }

@@ -225,6 +225,13 @@ interface RecordingSource {
 - **Informe** (`analysis.v2.3`, campo `report`): la conversación entera por temas, para quien no estuvo. De 2 a 8 secciones ("Tema — matiz"), cada una con una entrada opcional y de 2 a 8 puntos con etiqueta corta en negrita ("Pago:", "Plazo:"), texto con **énfasis** y el minuto donde se dijo (enlazado al audio). Sale en la misma llamada al LLM, sin coste extra de llamadas. En la web es la pestaña "Informe": índice fijo a la derecha que sigue la lectura (desplegable en móvil) y, al final, las tareas abiertas agrupadas por persona (@Nombre) con casillas. También va en el PDF ("Informe completo") y en la exportación a Markdown. Los análisis anteriores muestran un botón para actualizar el análisis.
 - **Capítulos de la transcripción:** son los `topics` del análisis (tramos consecutivos con nombre corto). Índice a la derecha (fila de chips en móvil) que marca el capítulo que suena, separadores en el texto y salto al minuto al pulsarlo.
 
+## Compartir (como Google Drive)
+
+- Tablas `recording_shares` (una por grabación: `access` restricted/anyone, `parts`, `link_nonce`, `token_hash`), `recording_share_people` (emails) y `recording_share_views` (email o visitante anónimo + fecha). Migración `0015_sharing`.
+- **Enlace** `/s/<token>`: `token = HMAC-SHA256(HKDF(APP_ENCRYPTION_KEY, "opennotetaker:share-link:v1"), link_nonce)`; se busca por `sha256(token)`. Lógica pura y testeada en `apps/web/src/lib/sharing.ts`.
+- **Invitados:** el callback `signIn` de Auth.js acepta, además de `ALLOWED_EMAILS`, emails con algo compartido. A esos no se les crea usuario ni `userId`, así que el layout de la app los manda a `/shared` y la API y las acciones les responden 401.
+- **Página compartida** (`app/s/[token]`): solo lectura con las pestañas elegidas, sin chat; el audio sale de `/api/s/<token>/audio` (Range, solo si `parts.audio`). Una acción registra la visita (deduplicada 30 min; las del propietario no cuentan). Acciones del propietario en `app/(app)/share-actions.ts`, todas auditadas.
+
 ## Clima de la conversación
 
 - Parte del análisis (`analysis.v2.2`, campo `climate`): tramos consecutivos con el tono de lo que se dice (acuerdo, avance, información, dudas, fricción), hasta 10 momentos clave (objeción, preocupación expresada, interés, decisión, acuerdo, pregunta abierta) con quién, qué dijo, cita literal y minuto, y lo que queda pendiente. Sin llamadas extra: sale en la misma respuesta del LLM.

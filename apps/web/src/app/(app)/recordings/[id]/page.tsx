@@ -14,6 +14,7 @@ import { ProcessingState } from "@/components/recording/processing-state";
 import { PdfButton, RecordingMenu } from "@/components/recording/recording-actions";
 import { RecordingWorkspace } from "@/components/recording/recording-workspace";
 import { ReportView } from "@/components/recording/report-view";
+import { ShareButton } from "@/components/recording/share-dialog";
 import { buildSpeakers } from "@/components/recording/speakers";
 import { SummaryView } from "@/components/recording/summary-view";
 import { TasksView } from "@/components/recording/tasks-view";
@@ -40,7 +41,8 @@ export default async function RecordingPage({
   const startAt = Number(startParam);
   const userId = await currentUserId();
   if (!userId) redirect("/login");
-  const me = (await auth())?.user?.name ?? null;
+  const session = await auth();
+  const me = session?.user?.name ?? null;
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const [detail, chat] = await Promise.all([
@@ -129,6 +131,13 @@ export default async function RecordingPage({
             </h1>
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            {recording.status === "done" && (
+              <ShareButton
+                recordingId={recording.id}
+                title={title}
+                me={{ name: me, email: session?.user?.email ?? null }}
+              />
+            )}
             {analysis && <PdfButton id={recording.id} />}
             <RecordingMenu id={recording.id} title={title} retranscribe={retranscribe} />
           </div>

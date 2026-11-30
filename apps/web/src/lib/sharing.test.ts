@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import {
+  canViewShare,
+  DEFAULT_SHARE_PARTS,
+  hashShareToken,
+  isShareTokenShape,
+  normalizeParts,
+  shareEmail,
+  shareToken,
+  summarizeViews,
+} from "./sharing";
+
+const key = Buffer.alloc(32, 7).toString("base64");
+const otherKey = Buffer.alloc(32, 9).toString("base64");
+
+describe("share links", () => {
+  it("derives a stable, URL-safe token that depends on the nonce and the key", () => {
+    const t = shareToken("nonce-a", key);
+    expect(isShareTokenShape(t)).toBe(true);
+    expect(shareToken("nonce-a", key)).toBe(t);
+    expect(shareToken("nonce-b", key)).not.toBe(t);
+    expect(shareToken("nonce-a", otherKey)).not.toBe(t);
+    expect(hashShareToken(t)).toMatch(/^[0-9a-f]{64}$/);
+    expect(hashShareToken(t)).not.toContain(t);
+  });
+
+  it("rejects malformed tokens before any lookup", () => {
+    expect(isShareTokenShape("short")).toBe(false);
+    expect(isShareTokenShape(`${"a".repeat(42)}/`)).toBe(false);
+  });
+});
+
+describe("who can open a share", () => {
+  const share = { userId: "owner", access: "restricted" as const };
+  it("restricted: the owner and the people added, nobody else", () => {
+    expect(canViewShare(share, [], { userId: "owner", email: null })).toBe(true);
+    expect(canViewShare(share, ["ana@x.com"], { userId: null, email: "Ana@X.com" })).toBe(true);
+    expect(canViewShare(share, ["ana@x.com"], { userId: null, email: "eve@x.com" })).toBe(false);
+    expect(canViewShare(share, ["ana@x.com"], { userId: null, email: null })).toBe(false);
+    expect(canViewShare(share, [], { userId: "someone-else", email: null })).toBe(false);
+  });
+  it("anyone with the link: no sign-in needed", () => {
+    expect(canViewShare({ ...share, access: "anyone" }, [], { userId: null, email: null })).toBe(
+      true,
+    );
+  });
+});
+
+describe("share settings", () => {
+  it("normalizes stored parts and keeps audio off by default", () => {
+    expect(normalizeParts(null)).toEqual(DEFAULT_SHARE_PARTS);
+    expect(normalizeParts({ audio: true, evil: true, summary: "yes" })).toEqual({
+      ...DEFAULT_SHARE_PARTS,
+      audio: true,
+    });
+    expect(DEFAULT_SHARE_PARTS.audio).toBe(false);
+  });
+  it("validates and lower-cases emails", () => {
+    expect(shareEmail.parse("Ana@Example.COM")).toBe("ana@example.com");
+    expect(shareEmail.safeParse("not-an-email").success).toBe(false);
+  });
+});
+
+describe("views log", () => {
+  it("groups by person (email) or anonymous visitor, most recent first", () => {
+    const at = (m: number) => new Date(Date.UTC(2026, 10, 30, 10, m));
+    const s = summarizeViews([
+      { email: "ana@x.com", visitorId: "v1", createdAt: at(0) },
+      { email: null, visitorId: "v2", createdAt: at(5) },
+      { email: "ana@x.com", visitorId: "v3", createdAt: at(40) },
+      { email: null, visitorId: "v4", createdAt: at(20) },
+    ]);
+    expect(s.total).toBe(4);
+    expect(s.viewers.map((v) => [v.email, v.anonymous, v.count])).toEqual([
+      ["ana@x.com", null, 2],
+      [null, 2, 1],
+      [null, 1, 1],
+    ]);
+  });
+});

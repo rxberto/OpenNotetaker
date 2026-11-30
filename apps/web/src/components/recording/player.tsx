@@ -8,6 +8,8 @@ import { formatClock } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type PlayerApi = {
+  /** False on a shared view without audio: minute links hide, seeking does nothing. */
+  enabled: boolean;
   currentTime: number;
   playing: boolean;
   /** Jumps to `t` and plays (loads this recording into the app-wide player if needed). */
@@ -19,6 +21,7 @@ type PlayerApi = {
 };
 
 const PlayerContext = createContext<PlayerApi>({
+  enabled: true,
   currentTime: 0,
   playing: false,
   seek: () => {},
@@ -47,9 +50,12 @@ function bars(seed: string, count: number) {
 export function PlayerProvider({
   track,
   startAt,
+  audio = true,
   children,
 }: {
   track: Track;
+  /** False when there's no audio to play (shared without audio). */
+  audio?: boolean;
   /** Seconds to position the audio at (e.g. /recordings/:id?t=751, from a chat citation). */
   startAt?: number;
   children: ReactNode;
@@ -68,15 +74,18 @@ export function PlayerProvider({
 
   const api = useMemo<PlayerApi>(
     () => ({
+      enabled: audio,
       currentTime: isCurrent ? g.currentTime : (cue ?? 0),
       playing: isCurrent && g.playing,
       seek: (t) => {
+        if (!audio) return;
         setCue(null);
         if (isCurrent)
           g.seek(Math.max(0, t - 1), true); // a beat earlier for context
         else g.load(track, { startAt: Math.max(0, t - 1), autoplay: true });
       },
       toggle: () => {
+        if (!audio) return;
         if (isCurrent) g.toggle();
         else g.load(track, { startAt: cue ?? undefined, autoplay: true });
       },
@@ -86,7 +95,7 @@ export function PlayerProvider({
       rate: g.rate,
       setRate: g.setRate,
     }),
-    [g, isCurrent, cue, track],
+    [g, isCurrent, cue, track, audio],
   );
   return <PlayerContext.Provider value={api}>{children}</PlayerContext.Provider>;
 }
@@ -206,8 +215,8 @@ export function AudioPlayer({ durationS, seed }: { durationS: number; seed: stri
 
 /** Clickable `[mm:ss]` that jumps the player to that moment. */
 export function Timestamp({ t, className }: { t: number | null | undefined; className?: string }) {
-  const { seek } = usePlayer();
-  if (t == null) return null;
+  const { seek, enabled } = usePlayer();
+  if (t == null || !enabled) return null;
   return (
     <button
       type="button"

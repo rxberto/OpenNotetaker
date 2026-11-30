@@ -29,17 +29,23 @@ export function RecordingWorkspace({
 }: {
   recordingId: string;
   initialTab?: TabKey;
-  tabs: Record<Exclude<TabKey, "chat">, ReactNode>;
+  /** Only the tabs given are shown (a shared view may hide some). */
+  tabs: Partial<Record<Exclude<TabKey, "chat">, ReactNode>>;
   taskCount: number;
-  chat: ChatMessage[];
+  /** Omitted on shared (read-only) views: no "Ask" tab, no "ask about this" bubble. */
+  chat?: ChatMessage[];
 }) {
   const t = useTranslations("recording");
-  const [tab, setTab] = useState<TabKey>(initialTab);
+  const first = (Object.keys(tabs)[0] as TabKey | undefined) ?? "summary";
+  const [tab, setTab] = useState<TabKey>(
+    initialTab in tabs || (initialTab === "chat" && chat) ? initialTab : first,
+  );
   const [quote, setQuote] = useState<string | null>(null);
   const [bubble, setBubble] = useState<{ x: number; y: number; text: string } | null>(null);
   const area = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!chat) return;
     const onSelection = () => {
       const sel = window.getSelection();
       const text = sel?.toString().trim() ?? "";
@@ -52,7 +58,7 @@ export function RecordingWorkspace({
     };
     document.addEventListener("selectionchange", onSelection);
     return () => document.removeEventListener("selectionchange", onSelection);
-  }, []);
+  }, [chat]);
 
   const ask = () => {
     if (!bubble) return;
@@ -62,7 +68,12 @@ export function RecordingWorkspace({
     setTab("chat");
   };
 
-  const trigger = (key: TabKey, label: ReactNode) => <TabsTrigger value={key}>{label}</TabsTrigger>;
+  const trigger = (key: TabKey, label: ReactNode) =>
+    key === "chat" ? (
+      chat && <TabsTrigger value={key}>{label}</TabsTrigger>
+    ) : key in tabs ? (
+      <TabsTrigger value={key}>{label}</TabsTrigger>
+    ) : null;
 
   return (
     <>
@@ -94,23 +105,25 @@ export function RecordingWorkspace({
           {trigger("analytics", t("tabs.analytics"))}
         </TabsList>
         <div ref={area}>
-          {(Object.keys(tabs) as (keyof typeof tabs)[]).map((k) => (
+          {(Object.keys(tabs) as Exclude<TabKey, "chat">[]).map((k) => (
             <TabsContent key={k} value={k}>
               {tabs[k]}
             </TabsContent>
           ))}
         </div>
-        <TabsContent value="chat">
-          <ChatPanel
-            endpoint={`/api/recordings/${recordingId}/chat`}
-            initial={chat}
-            quote={quote}
-            onClearQuote={() => setQuote(null)}
-            onClear={async () => {
-              await fetch(`/api/recordings/${recordingId}/chat`, { method: "DELETE" });
-            }}
-          />
-        </TabsContent>
+        {chat && (
+          <TabsContent value="chat">
+            <ChatPanel
+              endpoint={`/api/recordings/${recordingId}/chat`}
+              initial={chat}
+              quote={quote}
+              onClearQuote={() => setQuote(null)}
+              onClear={async () => {
+                await fetch(`/api/recordings/${recordingId}/chat`, { method: "DELETE" });
+              }}
+            />
+          </TabsContent>
+        )}
       </Tabs>
 
       {bubble && (

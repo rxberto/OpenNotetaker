@@ -4,10 +4,15 @@ import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import { isEmailAllowed } from "@/lib/allowlist";
 import { getDb } from "@/lib/db";
+import { emailHasShares } from "@/lib/server/sharing";
 
 /**
  * Google login restricted to ALLOWED_EMAILS. JWT sessions, no Auth.js adapter tables:
  * OAuth tokens for Drive/Calendar are stored later, encrypted, in `integrations`.
+ *
+ * Guests: someone a recording was shared with can also sign in with Google, only to prove
+ * their email. They get no user row and no userId, so the app, its API and its actions stay
+ * closed to them; they only see the shared pages (/s/…, /shared).
  */
 export const { handlers, auth, signIn, signOut } = NextAuth(() => {
   const env = loadWebEnv();
@@ -19,12 +24,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
     pages: { signIn: "/login", error: "/login" },
     providers: [Google({ clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET })],
     callbacks: {
-      signIn({ profile }) {
+      async signIn({ profile }) {
+        if (profile?.email_verified !== true || !profile.email) return false;
         return (
-          profile?.email_verified === true && isEmailAllowed(profile.email, env.ALLOWED_EMAILS)
+          isEmailAllowed(profile.email, env.ALLOWED_EMAILS) || (await emailHasShares(profile.email))
         );
       },
       async jwt({ token, profile }) {
+        if (profile?.email && !isEmailAllowed(profile.email, env.ALLOWED_EMAILS)) {
+          // Guest: verified email only (see above).
+          token.email = profile.email.toLowerCase();
+          token.guest = true;
+          return token;
+        }
         if (profile?.email) {
           const email = profile.email.toLowerCase();
           const [user] = await getDb()
