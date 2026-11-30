@@ -22,6 +22,7 @@ import { formatDateTime, formatDuration } from "@/lib/format";
 import { getIntlLocale } from "@/lib/server/locale";
 import { getRecordingDetail } from "@/lib/server/recordings";
 import { resolveShare } from "@/lib/server/sharing";
+import { redactForShare } from "@/lib/share-redact";
 import { canViewShare } from "@/lib/sharing";
 import { ViewBeacon } from "./view-beacon";
 
@@ -111,22 +112,27 @@ export default async function SharedRecordingPage({
     where: eq(schema.users.id, share.userId),
     columns: { name: true },
   });
-  const { recording, analysis, segments, stats, actionItems } = detail;
+  const { recording, analysis: full, segments, stats, actionItems } = detail;
+  // Only the ticked parts ever reach the browser (client props end up in the page payload).
+  const analysis = full ? redactForShare(full, parts) : null;
   const tz = loadWebEnv().DEFAULT_TIMEZONE;
   const lc = await getIntlLocale();
-  const title = recording.title ?? analysis?.title ?? t("recording.untitled");
+  const title = recording.title ?? full?.title ?? t("recording.untitled");
+  // Names and colours only: the AI's guessed roles are not shared.
   const speakers = Object.fromEntries(
-    buildSpeakers(
-      [...new Set(segments.map((s) => s.speaker))],
-      analysis,
-      await getLocale(),
-      recording.speakerNames,
-    ),
+    [
+      ...buildSpeakers(
+        [...new Set(segments.map((s) => s.speaker))],
+        full,
+        await getLocale(),
+        recording.speakerNames,
+      ),
+    ].map(([label, info]) => [label, { ...info, role: null }]),
   );
   const people = new Set(Object.values(speakers).map((s) => s.name)).size;
   const dateLabel = formatDateTime(recording.recordedAt, tz, lc);
-  const typeLabel = t(`meetingType.${analysis?.meeting_type ?? "other"}`);
-  const items = actionItems.map((a) => ({
+  const typeLabel = t(`meetingType.${full?.meeting_type ?? "other"}`);
+  const items = (parts.tasks ? actionItems : []).map((a) => ({
     id: a.id,
     text: a.text,
     owner: a.owner,
@@ -142,7 +148,7 @@ export default async function SharedRecordingPage({
         recordingId=""
         report={analysis.report}
         outdated={false}
-        items={parts.tasks ? items : []}
+        items={items}
         speakers={speakers}
         readOnly
       />
@@ -161,7 +167,7 @@ export default async function SharedRecordingPage({
     tabs.infographic = (
       <Infographic
         analysis={analysis}
-        stats={stats}
+        stats={parts.infographic ? stats : null}
         speakers={speakers}
         meta={{ date: dateLabel, durationS: recording.durationS, type: typeLabel }}
       />
@@ -171,7 +177,7 @@ export default async function SharedRecordingPage({
       <TranscriptView
         segments={segments}
         speakers={speakers}
-        chapters={analysis?.topics.map((c) => ({ name: c.name, start: c.start })) ?? []}
+        chapters={full?.topics.map((c) => ({ name: c.name, start: c.start })) ?? []}
       />
     );
 

@@ -37,6 +37,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Shared recordings: never indexed, never leak the link via Referer, never cached.
+      ...["/s/:path*", "/api/s/:path*", "/shared"].map((source) => ({
+        source,
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      })),
       {
         source: "/sw.js",
         headers: [

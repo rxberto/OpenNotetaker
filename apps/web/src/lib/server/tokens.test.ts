@@ -25,3 +25,17 @@ describe("RateLimiter", () => {
     expect(rl.allow("other", 20)).toBe(true);
   });
 });
+
+describe("RateLimiter memory bound", () => {
+  it("never keeps more than maxKeys keys, even with endless random keys", () => {
+    const l = new RateLimiter(5, 60_000, 100);
+    for (let i = 0; i < 10_000; i++) l.allow(`random-${i}`, 1000);
+    expect(l.size).toBeLessThanOrEqual(100);
+  });
+  it("still limits a key that keeps coming back", () => {
+    const l = new RateLimiter(3, 60_000, 100);
+    const results = Array.from({ length: 5 }, () => l.allow("same", 1000));
+    expect(results).toEqual([true, true, true, false, false]);
+    expect(l.allow("same", 62_000)).toBe(true); // next window
+  });
+});

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  anonymousVisitorId,
   canViewShare,
+  clientIp,
   DEFAULT_SHARE_PARTS,
   hashShareToken,
   isShareTokenShape,
@@ -76,5 +78,35 @@ describe("views log", () => {
       [null, 2, 1],
       [null, 1, 1],
     ]);
+  });
+});
+
+describe("anonymous visitors (no cookie, no stored IP)", () => {
+  const base = {
+    shareId: "s1",
+    ip: "203.0.113.7",
+    userAgent: "UA",
+    now: new Date("2026-11-30T10:00:00Z"),
+  };
+  it("is stable within a day for the same person and share", () => {
+    expect(anonymousVisitorId(base, key)).toBe(
+      anonymousVisitorId({ ...base, now: new Date("2026-11-30T23:00:00Z") }, key),
+    );
+  });
+  it("changes with the day, the share, the person or the key, and never contains the IP", () => {
+    const id = anonymousVisitorId(base, key);
+    expect(anonymousVisitorId({ ...base, now: new Date("2026-12-01T10:00:00Z") }, key)).not.toBe(
+      id,
+    );
+    expect(anonymousVisitorId({ ...base, shareId: "s2" }, key)).not.toBe(id);
+    expect(anonymousVisitorId({ ...base, ip: "203.0.113.8" }, key)).not.toBe(id);
+    expect(anonymousVisitorId(base, otherKey)).not.toBe(id);
+    expect(id).not.toContain("203");
+  });
+  it("reads the first hop of the proxy chain", () => {
+    expect(clientIp(new Headers({ "x-forwarded-for": "198.51.100.1, 10.0.0.1" }))).toBe(
+      "198.51.100.1",
+    );
+    expect(clientIp(new Headers())).toBe("unknown");
   });
 });

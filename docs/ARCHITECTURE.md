@@ -230,7 +230,7 @@ interface RecordingSource {
 - Tablas `recording_shares` (una por grabación: `access` restricted/anyone, `parts`, `link_nonce`, `token_hash`), `recording_share_people` (emails) y `recording_share_views` (email o visitante anónimo + fecha). Migración `0015_sharing`.
 - **Enlace** `/s/<token>`: `token = HMAC-SHA256(HKDF(APP_ENCRYPTION_KEY, "opennotetaker:share-link:v1"), link_nonce)`; se busca por `sha256(token)`. Lógica pura y testeada en `apps/web/src/lib/sharing.ts`.
 - **Invitados:** el callback `signIn` de Auth.js acepta, además de `ALLOWED_EMAILS`, emails con algo compartido. A esos no se les crea usuario ni `userId`, así que el layout de la app los manda a `/shared` y la API y las acciones les responden 401.
-- **Página compartida** (`app/s/[token]`): solo lectura con las pestañas elegidas, sin chat; el audio sale de `/api/s/<token>/audio` (Range, solo si `parts.audio`). Una acción registra la visita (deduplicada 30 min; las del propietario no cuentan). Acciones del propietario en `app/(app)/share-actions.ts`, todas auditadas.
+- **Página compartida** (`app/s/[token]`): solo lectura con las pestañas elegidas, sin chat; el audio sale de `/api/s/<token>/audio` (Range, solo si `parts.audio`). Antes de renderizar, `redactForShare` (`lib/share-redact.ts`) recorta el análisis a las partes marcadas: todo lo que reciben los componentes de cliente acaba en el HTML. Una acción registra la visita (deduplicada 30 min; las del propietario no cuentan; anónimos por hash diario sin cookie). Los límites (`RateLimiter`, acotado en memoria) van por visitante. Acciones del propietario en `app/(app)/share-actions.ts`, todas auditadas.
 
 ## Clima de la conversación
 

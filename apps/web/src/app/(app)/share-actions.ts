@@ -2,7 +2,6 @@
 
 import { schema } from "@opennotetaker/db";
 import { and, eq } from "drizzle-orm";
-import { headers } from "next/headers";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { currentUserId } from "@/lib/server/session";
@@ -17,14 +16,9 @@ import { normalizeParts, SHARE_PARTS, shareEmail } from "@/lib/sharing";
 const uuid = z.uuid();
 const MAX_PEOPLE = 50;
 
-async function origin() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  return host ? `${h.get("x-forwarded-proto") ?? "https"}://${host}` : undefined;
-}
-
 async function owner(recordingId: string) {
   const userId = await currentUserId();
+  // Server actions are public endpoints: every argument is untrusted.
   if (!userId || !uuid.safeParse(recordingId).success) return null;
   return userId;
 }
@@ -45,7 +39,7 @@ async function ensure(userId: string, recordingId: string) {
 }
 
 async function state(userId: string, recordingId: string) {
-  return ownerShareState(userId, recordingId, await origin());
+  return ownerShareState(userId, recordingId);
 }
 
 export type ShareResult = { ok: true; state: OwnerShareState } | { ok: false; error: string };
@@ -93,7 +87,8 @@ export async function addSharePerson(recordingId: string, email: string): Promis
 
 export async function removeSharePerson(recordingId: string, email: string): Promise<ShareResult> {
   const userId = await owner(recordingId);
-  if (!userId) return { ok: false, error: "notFound" };
+  if (!userId || typeof email !== "string" || email.length > 254)
+    return { ok: false, error: "notFound" };
   const share = await ensure(userId, recordingId);
   if (!share) return { ok: false, error: "notFound" };
   await getDb()

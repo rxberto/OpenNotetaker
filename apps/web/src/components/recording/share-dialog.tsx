@@ -83,11 +83,12 @@ export function ShareButton({
   const copy = () =>
     apply(createShareLink(recordingId), async (s) => {
       if (!s.url) return;
+      const url = new URL(s.url, window.location.origin).href;
       try {
-        await navigator.clipboard.writeText(s.url);
+        await navigator.clipboard.writeText(url);
         toast.success(s.access === "anyone" ? t("copiedAnyone") : t("copiedRestricted"));
       } catch {
-        toast.message(s.url);
+        toast.message(url);
       }
     });
 

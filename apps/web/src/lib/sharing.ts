@@ -94,5 +94,31 @@ export function summarizeViews(rows: ShareViewRow[]): {
   };
 }
 
+/**
+ * Anonymous visitor id WITHOUT cookies and WITHOUT storing the IP: a keyed hash of the day, the
+ * share, the IP and the browser string. The key is derived from APP_ENCRYPTION_KEY and the day
+ * is part of the input, so the id can't be reversed and changes every day (counts of anonymous
+ * visitors are approximate on purpose).
+ */
+export function anonymousVisitorId(
+  input: { shareId: string; ip: string; userAgent: string; now?: Date },
+  masterKey: string,
+): string {
+  const key = Buffer.from(
+    hkdfSync("sha256", Buffer.from(masterKey, "base64"), "", "opennotetaker:share-visitor:v1", 32),
+  );
+  const day = (input.now ?? new Date()).toISOString().slice(0, 10);
+  return createHmac("sha256", key)
+    .update(`${day}\n${input.shareId}\n${input.ip}\n${input.userAgent.slice(0, 300)}`)
+    .digest("base64url")
+    .slice(0, 32);
+}
+
+/** Best-effort client IP from the proxy chain (only ever used inside the hash above). */
+export function clientIp(headers: Headers): string {
+  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || headers.get("x-real-ip") || "unknown";
+}
+
 /** A reload within this window doesn't count as a new view. */
 export const VIEW_DEDUPE_MS = 30 * 60 * 1000;

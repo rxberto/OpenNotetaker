@@ -22,9 +22,13 @@ const V = schema.recordingShareViews;
 
 const masterKey = () => loadWebEnv().APP_ENCRYPTION_KEY;
 
-/** Public base URL for links. AUTH_URL wins over the request host, which a proxy may rewrite. */
-export function shareUrl(token: string, origin?: string) {
-  const base = (process.env.AUTH_URL ?? origin ?? "").replace(/\/$/, "");
+/**
+ * Link for the owner to copy. Absolute only with AUTH_URL (the configured public address);
+ * otherwise a path that the owner's browser completes with its own origin. Never built from
+ * request headers.
+ */
+export function shareUrl(token: string) {
+  const base = (process.env.AUTH_URL ?? "").replace(/\/$/, "");
   return `${base}/s/${token}`;
 }
 
@@ -57,7 +61,6 @@ async function ownedRecording(userId: string, recordingId: string) {
 export async function ownerShareState(
   userId: string,
   recordingId: string,
-  origin?: string,
 ): Promise<OwnerShareState | null> {
   if (!(await ownedRecording(userId, recordingId))) return null;
   const db = getDb();
@@ -81,7 +84,7 @@ export async function ownerShareState(
       const v = summary.viewers.find((x) => x.email === email);
       return { email, views: v?.count ?? 0, last: v?.last ?? null };
     }),
-    url: shareUrl(shareToken(share.linkNonce, masterKey()), origin),
+    url: shareUrl(shareToken(share.linkNonce, masterKey())),
     views: summary,
   };
 }
@@ -162,7 +165,7 @@ export async function emailHasShares(email: string) {
 }
 
 /** "Shared with me": recordings other people shared with this email. */
-export async function sharedWithEmail(email: string, origin?: string) {
+export async function sharedWithEmail(email: string) {
   const db = getDb();
   const rows = await db
     .select({
@@ -189,7 +192,7 @@ export async function sharedWithEmail(email: string, origin?: string) {
     : [];
   const key = masterKey();
   return rows.map((r) => ({
-    url: shareUrl(shareToken(r.nonce, key), origin).replace(/^https?:\/\/[^/]+/, ""),
+    url: `/s/${shareToken(r.nonce, key)}`,
     title:
       r.title ??
       (analyses.find((a) => a.recordingId === r.recordingId)?.data as { title?: string } | null)

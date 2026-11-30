@@ -1,41 +1,37 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
-import { cookies } from "next/headers";
+import { loadWebEnv } from "@opennotetaker/config";
+import { headers } from "next/headers";
 import { auth } from "@/auth";
 import { recordShareView, resolveShare } from "@/lib/server/sharing";
 import { RateLimiter } from "@/lib/server/tokens";
-import { canViewShare } from "@/lib/sharing";
+import { anonymousVisitorId, canViewShare, clientIp, isShareTokenShape } from "@/lib/sharing";
 
-const VISITOR_COOKIE = "ont_visitor";
-let limiter: RateLimiter | undefined;
+let perVisitor: RateLimiter | undefined;
+let perLink: RateLimiter | undefined;
 
 /**
  * Logs that the shared page was opened (the owner sees who and how many times). Signed-in
- * viewers are logged by email; anonymous ones by a random id kept in a first-party cookie.
- * No IP or browser details are stored.
+ * viewers are logged by email; anonymous ones by a daily-rotating keyed hash (no cookie, no IP
+ * stored). The owner's own visits don't count; reloads within 30 minutes don't either.
  */
-export async function logShareView(token: string): Promise<void> {
-  limiter ??= new RateLimiter(120, 60 * 60 * 1000);
-  if (!limiter.allow(token.slice(0, 16))) return;
+export async function logShareView(token: unknown): Promise<void> {
+  if (typeof token !== "string" || !isShareTokenShape(token)) return;
   const resolved = await resolveShare(token);
   if (!resolved) return;
+  const h = await headers();
+  const visitor = anonymousVisitorId(
+    { shareId: resolved.share.id, ip: clientIp(h), userAgent: h.get("user-agent") ?? "" },
+    loadWebEnv().APP_ENCRYPTION_KEY,
+  );
+  perVisitor ??= new RateLimiter(30, 60 * 60 * 1000);
+  perLink ??= new RateLimiter(1000, 60 * 60 * 1000);
+  if (!perVisitor.allow(`${resolved.share.id}:${visitor}`) || !perLink.allow(resolved.share.id))
+    return;
   const session = await auth();
   const viewer = { userId: session?.user?.id ?? null, email: session?.user?.email ?? null };
   if (!canViewShare(resolved.share, resolved.people, viewer)) return;
-  if (viewer.userId === resolved.share.userId) return; // the owner's own visits don't count
-  const jar = await cookies();
-  let visitor = jar.get(VISITOR_COOKIE)?.value;
-  if (!visitor || !/^[0-9a-f-]{36}$/.test(visitor)) {
-    visitor = randomUUID();
-    jar.set(VISITOR_COOKIE, visitor, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: (process.env.AUTH_URL ?? "").startsWith("https://"),
-      path: "/s",
-      maxAge: 365 * 24 * 60 * 60,
-    });
-  }
+  if (viewer.userId === resolved.share.userId) return;
   await recordShareView(
     resolved.share.id,
     viewer.email ? viewer.email.toLowerCase() : null,
