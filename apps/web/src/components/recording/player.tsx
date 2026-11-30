@@ -100,7 +100,16 @@ export function PlayerProvider({
   return <PlayerContext.Provider value={api}>{children}</PlayerContext.Provider>;
 }
 
-export function AudioPlayer({ durationS, seed }: { durationS: number; seed: string }) {
+export function AudioPlayer({
+  durationS,
+  seed,
+  extra,
+}: {
+  durationS: number;
+  seed: string;
+  /** Extra control after the speed button (e.g. "Highlight"). */
+  extra?: ReactNode;
+}) {
   const t = useTranslations("recording.player");
   const { currentTime, playing, toggle, jump: skip, seek, rate, setRate } = usePlayer();
   const waveform = useMemo(() => bars(seed, 96), [seed]);
@@ -209,6 +218,7 @@ export function AudioPlayer({ durationS, seed }: { durationS: number; seed: stri
       >
         {rate}×
       </button>
+      {extra}
     </div>
   );
 }

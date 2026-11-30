@@ -86,3 +86,9 @@ export async function sendVoiceEnroll(userId: string, recordingId: string, label
   const b = await getBoss();
   await b.send("voice.enroll", { userId, recordingId, label }, { singletonKey: `voice:${userId}` });
 }
+
+/** "Remove a stretch" (one job per request; the worker serialises work on a recording). */
+export async function sendTrim(recordingId: string, start: number, end: number) {
+  const b = await getBoss();
+  await b.send("pipeline.trim", { recordingId, start, end });
+}

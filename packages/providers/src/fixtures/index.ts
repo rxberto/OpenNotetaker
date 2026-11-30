@@ -1,4 +1,9 @@
-import { SAMPLE_DURATION_S, sampleAnalysis, sampleSegments } from "@opennotetaker/prompts/fixtures";
+import {
+  SAMPLE_DURATION_S,
+  sampleAnalysis,
+  sampleHighlight,
+  sampleSegments,
+} from "@opennotetaker/prompts/fixtures";
 import type { ZodType } from "zod";
 import type { AudioInput, ChatChunk, LlmProvider, Msg, TranscriptionProvider } from "../types";
 
@@ -27,8 +32,10 @@ export class FixtureLlmProvider implements LlmProvider {
   readonly model = "sample-analysis";
 
   async generateStructured<T>(schema: ZodType<T>, _messages: Msg[]) {
+    // The sample that fits the requested schema: the meeting analysis or a highlight.
+    const fits = schema.safeParse(sampleAnalysis);
     return {
-      data: schema.parse(sampleAnalysis),
+      data: fits.success ? fits.data : schema.parse(sampleHighlight),
       usage: { units: 0, unit: "tokens" as const, costEur: 0 },
     };
   }

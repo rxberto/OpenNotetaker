@@ -448,6 +448,40 @@
         "until": "Caduca el {date}. Elegir otra opción lo amplía.",
         "expired": "Caducó el {date}: nadie puede abrirlo. Elige una opción para reactivarlo."
       }
+    },
+    "highlights": {
+      "button": "Destacar",
+      "hint": "Marca lo que estás escuchando: la IA busca dónde empezó esa idea y la resume",
+      "saved": "Destacado: {title}",
+      "title": "Destacados",
+      "empty": "Pulsa «Destacar» en el reproductor cuando oigas algo importante: la IA busca hacia atrás dónde empezó y lo resume.",
+      "delete": "Quitar destacado",
+      "errors": {
+        "not_ready": "Todavía no se puede destacar: falta la transcripción.",
+        "budget": "Se ha alcanzado el tope de gasto mensual.",
+        "not_configured": "Falta configurar la IA en Ajustes → Proveedores de IA.",
+        "rate_limited": "Demasiados destacados seguidos. Espera un momento.",
+        "limit": "Esta grabación ya tiene el máximo de destacados.",
+        "failed": "No se pudo crear el destacado. Inténtalo de nuevo."
+      }
+    },
+    "trim": {
+      "menu": "Quitar un tramo",
+      "title": "Quitar un tramo de la grabación",
+      "description": "Por ejemplo, cuando alguien sale de la sala y se habla de otra cosa. Elige desde dónde hasta dónde.",
+      "from": "Desde",
+      "to": "Hasta",
+      "useCurrent": "Usar la posición actual ({time})",
+      "summary": "Se quitarán {length} de audio (de {from} a {to}).",
+      "effects": {
+        "audio": "Desaparece del audio y de la transcripción; lo de después se adelanta.",
+        "analysis": "El resumen, el informe y las tareas se rehacen sin ese tramo (una llamada a la IA).",
+        "chat": "Se borra el chat de esta grabación y los destacados de ese tramo.",
+        "outside": "No se puede deshacer. Las copias fuera de la app (Plaud, Drive, copias de seguridad) no cambian."
+      },
+      "cancel": "Cancelar",
+      "confirm": "Quitar tramo",
+      "failed": "No se pudo quitar el tramo. Revisa los tiempos."
     }
   },
   "settings": {

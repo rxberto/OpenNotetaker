@@ -614,3 +614,12 @@ export const sampleAnalysis: AnalysisV2 = {
     },
   ],
 };
+
+/** What the offline LLM returns for "Highlight" (start/end are clamped around the tap). */
+export const sampleHighlight = {
+  start: 0,
+  end: 1e9,
+  title: "La condición para ampliar el contrato",
+  summary:
+    "Marcos condiciona la ampliación a que la **integración con el ERP** esté **antes del 15 de enero**, con el equipo actual.",
+};

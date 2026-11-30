@@ -38,6 +38,7 @@ export function TranscriptView({
   userNames = {},
   me = null,
   chapters: rawChapters = [],
+  highlights = [],
 }: {
   segments: TimedSegment[];
   speakers: Record<string, SpeakerInfo>;
@@ -50,6 +51,8 @@ export function TranscriptView({
   me?: string | null;
   /** The analysis topics, shown as chapters (index + dividers in the text). */
   chapters?: Chapter[];
+  /** The user's highlights: their spans are marked in the text. */
+  highlights?: { start: number; end: number }[];
 }) {
   const t = useTranslations("recording.transcript");
   const { currentTime, seek } = usePlayer();
@@ -209,6 +212,7 @@ export function TranscriptView({
                   <p className="text-[15px] leading-relaxed">
                     {turn.segments.map((s) => {
                       const active = currentTime >= s.start && currentTime < s.end;
+                      const marked = highlights.some((h) => s.end > h.start && s.start < h.end);
                       return (
                         <button
                           type="button"
@@ -217,6 +221,7 @@ export function TranscriptView({
                           data-active={active || undefined}
                           className={cn(
                             "rounded px-0.5 text-left transition-colors hover:bg-muted",
+                            marked && "bg-amber-200/50 dark:bg-amber-400/20",
                             active && "bg-foreground/10",
                           )}
                         >

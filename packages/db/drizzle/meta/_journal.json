@@ -127,6 +127,13 @@
       "when": 1796056605294,
       "tag": "0017_stt_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796072575534,
+      "tag": "0018_highlights",
+      "breakpoints": true
     }
   ]
 }

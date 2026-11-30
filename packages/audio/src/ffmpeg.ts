@@ -118,3 +118,30 @@ export async function speechProfile(
   const { stderr } = await run(ffmpeg, args, { timeout: 15 * 60_000, maxBuffer: 32 * 1024 * 1024 });
   return parseSilence(stderr, durationS);
 }
+
+/**
+ * Removes [start, end) from the audio and joins the rest (AAC in .m4a, re-encoded so the cut is
+ * exact and no audio from the stretch survives in the file).
+ */
+export async function cutAudio(
+  input: string,
+  output: string,
+  span: { start: number; end: number; durationS: number },
+  ffmpeg = "ffmpeg",
+): Promise<void> {
+  const head = span.start > 0.05;
+  const tail = span.end < span.durationS - 0.05;
+  const parts: string[] = [];
+  if (head) parts.push(`[0:a]atrim=end=${span.start.toFixed(3)},asetpts=PTS-STARTPTS[a0]`);
+  if (tail) parts.push(`[0:a]atrim=start=${span.end.toFixed(3)},asetpts=PTS-STARTPTS[a1]`);
+  const join =
+    head && tail ? "[a0][a1]concat=n=2:v=0:a=1[out]" : head ? "[a0]anull[out]" : "[a1]anull[out]";
+  const args = ["-hide_banner", "-loglevel", "error", "-y", "-i", input, "-vn"];
+  args.push("-filter_complex", [...parts, join].join(";"), "-map", "[out]");
+  args.push("-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", output);
+  try {
+    await run(ffmpeg, args, { timeout: 30 * 60_000 });
+  } catch {
+    throw new UnsupportedAudioError("ffmpeg could not cut the audio");
+  }
+}

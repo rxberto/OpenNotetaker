@@ -12,6 +12,8 @@ export const QUEUES = {
   download: "pipeline.download",
   transcribe: "pipeline.transcribe",
   analyze: "pipeline.analyze",
+  /** "Remove a stretch": cuts it out of the audio, transcript and everything derived. */
+  trim: "pipeline.trim",
   /** Jobs that exhausted their retries land here and mark the recording as failed. */
   failed: "pipeline.failed",
   /** Optional copy of a finished recording to the user's Google Drive. */

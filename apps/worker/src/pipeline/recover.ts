@@ -21,7 +21,7 @@ export async function recoverInterrupted(ctx: PipelineContext) {
     .where(eq(schema.sttAttempts.status, "started"))
     .returning({ id: schema.sttAttempts.id });
 
-  const queues = [QUEUES.download, QUEUES.transcribe, QUEUES.analyze];
+  const queues = [QUEUES.download, QUEUES.transcribe, QUEUES.analyze, QUEUES.trim];
   const stuck = await db.execute<{ id: string; name: string }>(
     sql`select id::text as id, name from pgboss.job where state = 'active' and name in (${sql.join(
       queues.map((q) => sql`${q}`),

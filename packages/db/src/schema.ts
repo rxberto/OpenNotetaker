@@ -347,6 +347,31 @@ export const sttLocks = pgTable("stt_locks", {
   expiresAt: timestamp({ withTimezone: true }).notNull(),
 });
 
+/**
+ * "Highlight": a moment the user marked while listening; the model found where that idea started
+ * and ended and summed it up. Private to the owner (never shared, never in another user's view).
+ */
+export const highlights = pgTable(
+  "highlights",
+  {
+    id: id(),
+    recordingId: uuid()
+      .notNull()
+      .references(() => recordings.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The second the user tapped. */
+    t: real().notNull(),
+    startS: real().notNull(),
+    endS: real().notNull(),
+    title: text().notNull(),
+    summary: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.recordingId, t.startS)],
+);
+
 export const analyses = pgTable(
   "analyses",
   {

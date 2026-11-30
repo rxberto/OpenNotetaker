@@ -11,6 +11,7 @@ import { ensureVapidKeys, notifyUsers } from "./notify";
 import type { PipelineContext } from "./pipeline/context";
 import { recoverInterrupted } from "./pipeline/recover";
 import { markExhausted, runStep } from "./pipeline/run";
+import { type TrimJob, trimStep } from "./pipeline/trim";
 import { createProviders } from "./providers";
 import { type PipelineJob, QUEUES } from "./queues";
 import { pollSources } from "./sources/plaud";
@@ -82,6 +83,11 @@ await boss.work<PipelineJob>(
 );
 await boss.work<PipelineJob>(QUEUES.analyze, { localConcurrency: 2 }, async ([job]) => {
   if (job) await runStep(ctx, "analyze", job.data.recordingId);
+});
+// Removing a stretch is user-initiated and irreversible: one retry at most, no dead letter.
+await boss.createQueue(QUEUES.trim, { retryLimit: 2, retryDelay: 20, expireInSeconds: 30 * 60 });
+await boss.work<TrimJob>(QUEUES.trim, { localConcurrency: 1 }, async ([job]) => {
+  if (job) await trimStep(ctx, job.data);
 });
 await boss.work<PipelineJob>(QUEUES.archive, { localConcurrency: 1 }, async ([job]) => {
   if (job) await archiveRecording(ctx, job.data.recordingId);

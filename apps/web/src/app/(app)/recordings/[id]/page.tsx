@@ -6,6 +6,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { auth } from "@/auth";
 import { AnalyticsView } from "@/components/recording/analytics-view";
 import { EditableTitle } from "@/components/recording/editable-title";
+import { HighlightButton, HighlightsList } from "@/components/recording/highlights";
 import { Infographic } from "@/components/recording/infographic";
 import { InsightsView } from "@/components/recording/insights-view";
 import { AudioPlayer, PlayerProvider } from "@/components/recording/player";
@@ -21,6 +22,7 @@ import { TranscriptView } from "@/components/recording/transcript-view";
 import { AutoRefresh } from "@/components/recordings/auto-refresh";
 import { StatusBadge } from "@/components/recordings/status-badge";
 import { formatDateTime, formatDuration, formatEur } from "@/lib/format";
+import { listHighlights } from "@/lib/server/highlights";
 import { getIntlLocale } from "@/lib/server/locale";
 import { ACTIVE_STATUSES, getRecordingChat, getRecordingDetail } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
@@ -43,9 +45,10 @@ export default async function RecordingPage({
   const me = session?.user?.name ?? null;
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const [detail, chat] = await Promise.all([
+  const [detail, chat, highlights] = await Promise.all([
     getRecordingDetail(userId, id),
     getRecordingChat(userId, id),
+    listHighlights(userId, id),
   ]);
   if (!detail) notFound();
 
@@ -135,13 +138,26 @@ export default async function RecordingPage({
               />
             )}
             {analysis && <PdfButton id={recording.id} />}
-            <RecordingMenu id={recording.id} title={title} retranscribe={retranscribe} />
+            <RecordingMenu
+              id={recording.id}
+              title={title}
+              retranscribe={retranscribe}
+              trimDurationS={recording.status === "done" ? recording.durationS : null}
+            />
           </div>
         </header>
 
         {recording.durationS ? (
           <div className="z-20 border-b border-(--glass-border) bg-(--glass-bg) backdrop-blur-xl backdrop-saturate-150 max-md:fixed max-md:mb-0 max-md:inset-x-0 max-md:bottom-[calc(0px-var(--ios-gap,0px))] max-md:border-t max-md:border-b-0 max-md:px-3 max-md:pt-2 max-md:pb-[max(8px,env(safe-area-inset-bottom))] md:sticky md:top-0 md:-mx-8 md:px-8 md:py-2">
-            <AudioPlayer durationS={recording.durationS} seed={recording.id} />
+            <AudioPlayer
+              durationS={recording.durationS}
+              seed={recording.id}
+              extra={
+                recording.status === "done" && segments.length > 0 ? (
+                  <HighlightButton recordingId={recording.id} />
+                ) : null
+              }
+            />
           </div>
         ) : null}
 
@@ -161,7 +177,12 @@ export default async function RecordingPage({
             taskCount={actionItems.length}
             chat={chat.map((m) => ({ id: m.id, role: m.role, content: m.content }))}
             tabs={{
-              summary: <SummaryView analysis={analysis} />,
+              summary: (
+                <div className="space-y-5">
+                  <HighlightsList items={highlights} />
+                  <SummaryView analysis={analysis} />
+                </div>
+              ),
               report: (
                 <ReportView
                   recordingId={recording.id}
@@ -213,6 +234,7 @@ export default async function RecordingPage({
                   recordingId={recording.id}
                   userNames={recording.speakerNames}
                   me={me}
+                  highlights={highlights}
                   chapters={analysis.topics.map((c) => ({ name: c.name, start: c.start }))}
                 />
               ),

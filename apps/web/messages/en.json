@@ -448,6 +448,40 @@
         "until": "Expires on {date}. Choosing another option extends it.",
         "expired": "Expired on {date}: nobody can open it. Choose an option to reactivate it."
       }
+    },
+    "highlights": {
+      "button": "Highlight",
+      "hint": "Mark what you're hearing: the AI finds where that idea began and sums it up",
+      "saved": "Highlighted: {title}",
+      "title": "Highlights",
+      "empty": "Tap “Highlight” in the player when you hear something important: the AI looks back to where it began and sums it up.",
+      "delete": "Remove highlight",
+      "errors": {
+        "not_ready": "Can't highlight yet: the transcript isn't ready.",
+        "budget": "The monthly spending cap has been reached.",
+        "not_configured": "Set up the AI in Settings → AI providers.",
+        "rate_limited": "Too many highlights in a row. Wait a moment.",
+        "limit": "This recording already has the maximum number of highlights.",
+        "failed": "Couldn't create the highlight. Try again."
+      }
+    },
+    "trim": {
+      "menu": "Remove a stretch",
+      "title": "Remove a stretch of the recording",
+      "description": "For example, when someone leaves the room and the talk goes elsewhere. Choose where it starts and ends.",
+      "from": "From",
+      "to": "To",
+      "useCurrent": "Use the current position ({time})",
+      "summary": "{length} of audio will be removed ({from} to {to}).",
+      "effects": {
+        "audio": "It disappears from the audio and the transcript; what follows moves up.",
+        "analysis": "Summary, report and tasks are redone without it (one AI call).",
+        "chat": "This recording's chat and the highlights in that stretch are deleted.",
+        "outside": "This can't be undone. Copies outside the app (Plaud, Drive, backups) don't change."
+      },
+      "cancel": "Cancel",
+      "confirm": "Remove stretch",
+      "failed": "Couldn't remove the stretch. Check the times."
     }
   },
   "settings": {

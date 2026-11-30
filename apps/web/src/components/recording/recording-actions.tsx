@@ -8,6 +8,7 @@ import {
   MoreHorizontal,
   Pencil,
   RotateCw,
+  Scissors,
   Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -45,6 +46,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { usePdfDownload } from "./pdf-download";
+import { TrimDialog } from "./trim-dialog";
 
 /** Prominent PDF download, next to the title. */
 export function PdfButton({ id }: { id: string }) {
@@ -88,14 +90,18 @@ export function RecordingMenu({
   id,
   title,
   retranscribe = null,
+  trimDurationS = null,
 }: {
   id: string;
   title: string;
+  /** "Remove a stretch": the recording's length when it can be trimmed (finished), else null. */
+  trimDurationS?: number | null;
   /** Re-transcribe with the other provider (only when it has a key). */
   retranscribe?: { provider: "mistral" | "elevenlabs"; costLabel: string } | null;
 }) {
   const t = useTranslations("recording");
   const [confirmStt, setConfirmStt] = useState(false);
+  const [trimming, setTrimming] = useState(false);
   const pdf = usePdfDownload(id);
   const [confirm, setConfirm] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -128,6 +134,11 @@ export function RecordingMenu({
               })}
             </DropdownMenuItem>
           )}
+          {trimDurationS ? (
+            <DropdownMenuItem onClick={() => setTrimming(true)}>
+              <Scissors /> {t("trim.menu")}
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onClick={() => setConfirm(true)}>
             <Trash2 /> {t("delete")}
@@ -135,6 +146,9 @@ export function RecordingMenu({
         </DropdownMenuContent>
       </DropdownMenu>
       {pdf.overlay}
+      {trimDurationS ? (
+        <TrimDialog id={id} durationS={trimDurationS} open={trimming} onOpenChange={setTrimming} />
+      ) : null}
       {retranscribe && (
         <AlertDialog open={confirmStt} onOpenChange={setConfirmStt}>
           <AlertDialogContent>

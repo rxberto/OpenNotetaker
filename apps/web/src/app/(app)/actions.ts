@@ -1,6 +1,7 @@
 "use server";
 
 import path from "node:path";
+import { validSpan } from "@opennotetaker/audio";
 import { schema } from "@opennotetaker/db";
 import { ANALYSIS_PROMPT_VERSION, PERSONAS } from "@opennotetaker/prompts";
 import { and, eq } from "drizzle-orm";
@@ -8,7 +9,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { enqueue, sendRetranscribe, sendVoiceEnroll } from "@/lib/server/queue";
+import { createHighlight } from "@/lib/server/highlights";
+import { enqueue, sendRetranscribe, sendTrim, sendVoiceEnroll } from "@/lib/server/queue";
 import { currentUserId } from "@/lib/server/session";
 import { getStorage } from "@/lib/server/storage";
 import { sttProviderAvailable } from "@/lib/server/stt";
@@ -239,4 +241,52 @@ export async function setNotifyOnDone(enabled: boolean) {
     .set({ notifyOnDone: enabled })
     .where(eq(schema.userSettings.userId, userId));
   revalidatePath("/settings");
+}
+
+const Second = z
+  .number()
+  .finite()
+  .min(0)
+  .max(24 * 3600);
+
+/** "Highlight" at the current second of the player (see lib/server/highlights.ts). */
+export async function highlightMoment(id: string, t: number) {
+  const userId = await requireUser();
+  const rec = await ownRecording(userId, id);
+  const sec = Second.safeParse(t);
+  if (!rec || !sec.success || rec.status !== "done") return { error: "not_ready" as const };
+  const result = await createHighlight(userId, rec, sec.data);
+  if ("ok" in result) revalidatePath(`/recordings/${rec.id}`);
+  return result;
+}
+
+export async function deleteHighlight(highlightId: string) {
+  const userId = await requireUser();
+  if (!uuid.safeParse(highlightId).success) return;
+  const H = schema.highlights;
+  const [row] = await getDb()
+    .delete(H)
+    .where(and(eq(H.id, highlightId), eq(H.userId, userId)))
+    .returning({ recordingId: H.recordingId });
+  if (row) revalidatePath(`/recordings/${row.recordingId}`);
+}
+
+/**
+ * "Remove a stretch" [start, end) from a finished recording: the worker cuts it out of the audio,
+ * the transcript and everything derived, then redoes the analysis. Irreversible.
+ */
+export async function removeStretch(id: string, start: number, end: number) {
+  const userId = await requireUser();
+  const rec = await ownRecording(userId, id);
+  const a = Second.safeParse(start);
+  const b = Second.safeParse(end);
+  if (!rec || !a.success || !b.success || rec.status !== "done" || !rec.durationS) return false;
+  if (!validSpan(a.data, b.data, rec.durationS)) return false;
+  await getDb()
+    .update(schema.recordings)
+    .set({ status: "analyzing" })
+    .where(eq(schema.recordings.id, rec.id));
+  await sendTrim(rec.id, a.data, b.data);
+  revalidatePath(`/recordings/${rec.id}`);
+  return true;
 }

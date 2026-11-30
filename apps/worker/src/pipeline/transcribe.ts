@@ -31,7 +31,7 @@ const LOCK_TTL_MS = 2 * 60 * 60 * 1000;
  * "standard" queue policy, so two jobs for one recording could otherwise both pay). Returns
  * false when another live job holds it.
  */
-async function claimSttLock(ctx: PipelineContext, recordingId: string, holder: string) {
+export async function claimSttLock(ctx: PipelineContext, recordingId: string, holder: string) {
   const L = schema.sttLocks;
   const expiresAt = new Date(Date.now() + LOCK_TTL_MS);
   const rows = await ctx.db
