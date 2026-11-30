@@ -22,7 +22,7 @@ const V = schema.recordingShareViews;
 
 const masterKey = () => loadWebEnv().APP_ENCRYPTION_KEY;
 
-/** Public base URL for links (AUTH_URL when set: tunnels/proxies rewrite the host). */
+/** Public base URL for links. AUTH_URL wins over the request host, which a proxy may rewrite. */
 export function shareUrl(token: string, origin?: string) {
   const base = (process.env.AUTH_URL ?? origin ?? "").replace(/\/$/, "");
   return `${base}/s/${token}`;
