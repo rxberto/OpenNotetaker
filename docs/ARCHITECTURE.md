@@ -205,7 +205,8 @@ interface RecordingSource {
 
 ## Infografía
 
-- El LLM devuelve un `InfographicSpec` (JSON) dentro del análisis: titular, 3–6 cifras clave, línea de tiempo de temas, decisiones, siguientes pasos y reparto de tiempo de habla (este último calculado en local).
+- Desde `analysis.v2.4` el LLM devuelve `visual` (JSON) dentro del análisis: etiqueta, título, subtítulo y de 3 a 6 bloques de una lista cerrada (`cards`, `steps`, `bullets`, `quote`, `status`, `figures`), cada uno con tono (6 colores suaves), icono (lista cerrada), ancho (`full`/`wide`/`narrow`) y hasta 8 elementos con la misma forma. La forma única mantiene pequeño el esquema (los structured outputs lo compilan en una gramática). La web lo dibuja como un póster de bloques tintados (en móvil, pasos y tabla de estados pasan a lista) y el PDF añade una página «Infografía». El reparto en filas (`layoutSpans`, en `packages/prompts`) es el mismo en web y PDF. Debajo siguen la línea de temas y el tiempo de habla (calculado en local). Al compartir, `visual` solo va si se marca la infografía.
+- Los análisis anteriores conservan el `InfographicSpec` breve (titular, cifras, destacados y siguientes pasos), que sigue usándose en la portada del PDF.
 - La web lo dibuja con componentes React y gráficos propios. Para exportarlo a PNG se renderiza la misma vista en el servidor (Playwright headless en el worker, solo en el paso `export`; **VERIFICAR** el consumo de memoria en un VPS de 4 GB, y si no cabe, usar `satori`).
 - Nunca se inyecta HTML del modelo.
 
@@ -225,7 +226,7 @@ interface RecordingSource {
 
 ## Informe y capítulos
 
-- **Informe** (`analysis.v2.3`, campo `report`): la conversación entera por temas, para quien no estuvo. De 2 a 8 secciones ("Tema — matiz"), cada una con una entrada opcional y de 2 a 8 puntos con etiqueta corta en negrita ("Pago:", "Plazo:"), texto con **énfasis** y el minuto donde se dijo (enlazado al audio). Sale en la misma llamada al LLM, sin coste extra de llamadas. En la web es la pestaña "Informe": índice fijo a la derecha que sigue la lectura (desplegable en móvil) y, al final, las tareas abiertas agrupadas por persona (@Nombre) con casillas. También va en el PDF ("Informe completo") y en la exportación a Markdown. Los análisis anteriores muestran un botón para actualizar el análisis.
+- **Informe** (`analysis.v2.3`, ampliado en `v2.4`; campo `report`): la conversación entera por temas, para quien no estuvo. Desde `v2.4` empieza con un `overview` de 2–4 frases y es más detallado: de 3 a 10 secciones ("Tema — matiz"), cada una con una entrada opcional y de 3 a 8 puntos (1–3 frases: quién dijo qué, cifras, matices y lo que quedó sin decidir) con etiqueta corta en negrita ("Pago:", "Plazo:"), texto con **énfasis** y el minuto donde se dijo (enlazado al audio). Sale en la misma llamada al LLM, sin coste extra de llamadas. En la web es la pestaña "Informe": índice fijo a la derecha que sigue la lectura (desplegable en móvil) y, al final, las tareas abiertas agrupadas por persona (@Nombre) con casillas. También va en el PDF ("Informe completo") y en la exportación a Markdown. Los análisis anteriores muestran un botón para actualizar el análisis.
 - **Capítulos de la transcripción:** son los `topics` del análisis (tramos consecutivos con nombre corto). Índice a la derecha (fila de chips en móvil) que marca el capítulo que suena, separadores en el texto y salto al minuto al pulsarlo.
 
 ## Compartir (como Google Drive)

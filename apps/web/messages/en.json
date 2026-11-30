@@ -259,7 +259,19 @@
       "highlights": "Highlights",
       "nextSteps": "Next steps",
       "talkTime": "Who spoke",
-      "generatedWith": "Generated with OpenNotetaker"
+      "generatedWith": "Generated with OpenNotetaker",
+      "status": {
+        "topic": "Topic",
+        "state": "Status",
+        "detail": "Detail",
+        "agreed": "Agreed",
+        "done": "Done",
+        "in_progress": "In progress",
+        "pending": "Pending",
+        "postponed": "Postponed",
+        "undecided": "Undecided",
+        "blocked": "Blocked"
+      }
     },
     "player": {
       "play": "Play",

@@ -4,6 +4,16 @@ import { describe, expect, it } from "vitest";
 import { pdfFileName, renderRecordingPdf } from "./render";
 
 const labels = {
+  infographic: "Infografía",
+  visualStatus: {
+    agreed: "Acordado",
+    done: "Hecho",
+    in_progress: "En marcha",
+    pending: "Pendiente",
+    postponed: "Aplazado",
+    undecided: "Sin decidir",
+    blocked: "Bloqueado",
+  },
   generatedWith: "Generado con OpenNotetaker",
   tldr: "En 30 segundos",
   keyPoints: "Puntos clave",

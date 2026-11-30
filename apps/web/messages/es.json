@@ -259,7 +259,19 @@
       "highlights": "Lo más importante",
       "nextSteps": "Siguientes pasos",
       "talkTime": "Quién habló",
-      "generatedWith": "Generado con OpenNotetaker"
+      "generatedWith": "Generado con OpenNotetaker",
+      "status": {
+        "topic": "Tema",
+        "state": "Estado",
+        "detail": "Detalle",
+        "agreed": "Acordado",
+        "done": "Hecho",
+        "in_progress": "En marcha",
+        "pending": "Pendiente",
+        "postponed": "Aplazado",
+        "undecided": "Sin decidir",
+        "blocked": "Bloqueado"
+      }
     },
     "player": {
       "play": "Reproducir",

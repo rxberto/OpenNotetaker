@@ -162,6 +162,7 @@ export function recordingMarkdown(
       a.summary.bullets.map((b) => `- ${md(b)}`),
     );
   }
+  if (a?.report?.overview) section(L.report, [md(a.report.overview)]);
   for (const sec of a?.report?.sections ?? []) {
     section(md(sec.title), [
       ...(sec.intro ? [md(sec.intro), ""] : []),

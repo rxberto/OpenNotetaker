@@ -6,6 +6,7 @@ import { Emph } from "@/components/emph";
 import { formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { SpeakerInfo } from "./speakers";
+import { VisualBrief } from "./visual-brief";
 
 const TOPIC_COLORS = [
   "bg-sky-500",
@@ -53,61 +54,72 @@ export function Infographic({
       <div className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-sky-500/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-24 -left-24 size-72 rounded-full bg-violet-500/10 blur-3xl" />
 
-      <header className="relative">
-        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="rounded-full border px-2 py-0.5">{meta.type}</span>
-          {meta.date} · {formatDuration(meta.durationS)}
-        </p>
-        <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-          {spec.headline}
-        </h2>
-      </header>
-
-      {spec.key_figures.length > 0 && (
-        <div className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {spec.key_figures.map((f) => (
-            <div key={f.label} className="rounded-2xl border bg-background/50 p-4">
-              <p className="text-2xl font-semibold tracking-tight sm:text-3xl">{f.value}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{f.label}</p>
-            </div>
-          ))}
+      {analysis.visual ? (
+        <div className="relative">
+          <VisualBrief
+            spec={analysis.visual}
+            meta={{ date: meta.date, duration: formatDuration(meta.durationS) }}
+          />
         </div>
-      )}
+      ) : (
+        <>
+          <header className="relative">
+            <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span className="rounded-full border px-2 py-0.5">{meta.type}</span>
+              {meta.date} · {formatDuration(meta.durationS)}
+            </p>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+              {spec.headline}
+            </h2>
+          </header>
 
-      <div className="relative mt-6 grid gap-4 md:grid-cols-2">
-        {spec.highlights.length > 0 && (
-          <section className="rounded-2xl border bg-background/50 p-5">
-            <h3 className="flex items-center gap-2 text-sm font-medium">
-              <Sparkles className="size-4" /> {t("highlights")}
-            </h3>
-            <ul className="mt-3 space-y-2.5 text-sm">
-              {spec.highlights.map((h, i) => (
-                <li key={h} className="flex gap-3">
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background">
-                    {i + 1}
-                  </span>
-                  <Emph text={h} />
-                </li>
+          {spec.key_figures.length > 0 && (
+            <div className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {spec.key_figures.map((f) => (
+                <div key={f.label} className="rounded-2xl border bg-background/50 p-4">
+                  <p className="text-2xl font-semibold tracking-tight sm:text-3xl">{f.value}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{f.label}</p>
+                </div>
               ))}
-            </ul>
-          </section>
-        )}
-        {spec.next_steps.length > 0 && (
-          <section className="rounded-2xl border bg-background/50 p-5">
-            <h3 className="flex items-center gap-2 text-sm font-medium">
-              <ArrowRight className="size-4" /> {t("nextSteps")}
-            </h3>
-            <ul className="mt-3 space-y-2.5 text-sm">
-              {spec.next_steps.map((s) => (
-                <li key={s} className="flex gap-3">
-                  <span className="mt-0.5 size-4 shrink-0 rounded-full border-2 border-foreground/40" />
-                  <Emph text={s} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
+            </div>
+          )}
+
+          <div className="relative mt-6 grid gap-4 md:grid-cols-2">
+            {spec.highlights.length > 0 && (
+              <section className="rounded-2xl border bg-background/50 p-5">
+                <h3 className="flex items-center gap-2 text-sm font-medium">
+                  <Sparkles className="size-4" /> {t("highlights")}
+                </h3>
+                <ul className="mt-3 space-y-2.5 text-sm">
+                  {spec.highlights.map((h, i) => (
+                    <li key={h} className="flex gap-3">
+                      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background">
+                        {i + 1}
+                      </span>
+                      <Emph text={h} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {spec.next_steps.length > 0 && (
+              <section className="rounded-2xl border bg-background/50 p-5">
+                <h3 className="flex items-center gap-2 text-sm font-medium">
+                  <ArrowRight className="size-4" /> {t("nextSteps")}
+                </h3>
+                <ul className="mt-3 space-y-2.5 text-sm">
+                  {spec.next_steps.map((s) => (
+                    <li key={s} className="flex gap-3">
+                      <span className="mt-0.5 size-4 shrink-0 rounded-full border-2 border-foreground/40" />
+                      <Emph text={s} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+        </>
+      )}
 
       {analysis.topics.length > 0 && (
         <section className="relative mt-6">

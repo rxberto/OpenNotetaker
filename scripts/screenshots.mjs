@@ -185,8 +185,15 @@ try {
   await new Promise((r) => setTimeout(r, 300));
   await page.screenshot({ path: `${root}docs/assets/screenshots/ask-about-this.png` });
   console.log("✓ docs/assets/screenshots/ask-about-this.png");
-  const [bubble] = await page.$$('xpath/.//button[contains(., "Preguntar sobre esto")]');
-  await bubble?.click();
+  // Click the visible bubble (a hidden copy can exist in the DOM).
+  await page.evaluate(() =>
+    [...document.querySelectorAll("button")]
+      .find(
+        (b) =>
+          b.textContent?.includes("Preguntar sobre esto") && b.getBoundingClientRect().width > 0,
+      )
+      ?.click(),
+  );
   await page.type("textarea", "¿Qué implica esto para nosotros?");
   await page.keyboard.press("Enter");
   await new Promise((r) => setTimeout(r, 2500));
@@ -216,7 +223,8 @@ try {
   // Settings → Plaud (not connected yet: the connect card).
   sql(`delete from integrations where user_id = '${userId}'`);
   await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });
-  await page.goto(`${BASE}/settings`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/settings?tab=connections`, { waitUntil: "networkidle0" });
+  await new Promise((r) => setTimeout(r, 600));
   const card = await page.$("#sources");
   await card?.screenshot({ path: `${root}docs/assets/screenshots/plaud-connect.png` });
   console.log("✓ docs/assets/screenshots/plaud-connect.png");
@@ -230,12 +238,17 @@ try {
     `update user_settings set archive_to_drive = true, backup_to_drive = true where user_id = '${userId}'`,
   );
   sql(`update recordings set archived_at = now() where user_id = '${userId}' and status = 'done'`);
-  await page.goto(`${BASE}/settings`, { waitUntil: "networkidle0" });
-  for (const [sel, file] of [
-    ["#drive", "drive-archive.png"],
-    ["#gcal", "google-calendar.png"],
-    ["#backups", "backups.png"],
+  await page.goto(`${BASE}/settings?tab=connections`, { waitUntil: "networkidle0" });
+  await new Promise((r) => setTimeout(r, 600));
+  for (const [sel, file, tab] of [
+    ["#drive", "drive-archive.png", "connections"],
+    ["#gcal", "google-calendar.png", "connections"],
+    ["#backups", "backups.png", "admin"],
   ]) {
+    if (tab !== "connections") {
+      await page.goto(`${BASE}/settings?tab=${tab}`, { waitUntil: "networkidle0" });
+      await new Promise((r) => setTimeout(r, 600));
+    }
     await (await page.$(sel))?.screenshot({ path: `${root}docs/assets/screenshots/${file}` });
     console.log(`✓ docs/assets/screenshots/${file}`);
   }

@@ -5,7 +5,8 @@ export * from "./chat-prompt";
 export * from "./global-chat";
 export * from "./personas";
 export * from "./search-text";
+export * from "./visual-layout";
 
 export const PROMPT_VERSIONS = {
-  analysis: "analysis.v2.3",
+  analysis: "analysis.v2.4",
 } as const;

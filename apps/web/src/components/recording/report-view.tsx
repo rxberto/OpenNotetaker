@@ -89,6 +89,7 @@ export function ReportView({
     state.map((i) => (i.id === u.id ? { ...i, status: u.done ? "done" : "open" } : i)),
   );
   const sections = report?.sections ?? [];
+  const overview = report?.overview ?? null;
 
   const groups = useMemo(() => {
     const map = new Map<string, Item[]>();
@@ -155,6 +156,12 @@ export function ReportView({
             ))}
           </ol>
         </details>
+
+        {overview && (
+          <p className="text-base leading-relaxed text-pretty sm:text-lg">
+            <Emph text={overview} />
+          </p>
+        )}
 
         {sections.map((s, i) => (
           <section key={s.title} id={`report-${i}`} className="scroll-mt-24 space-y-3">

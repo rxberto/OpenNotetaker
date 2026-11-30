@@ -32,6 +32,8 @@ describe("shared analysis only carries the ticked parts", () => {
     expect(out).not.toContain(sampleAnalysis.report.sections[0]?.title ?? "§");
     expect(out).not.toContain(sampleAnalysis.action_items[0]?.text ?? "§");
     expect(out).not.toContain(sampleAnalysis.infographic.headline);
+    expect(out).not.toContain(sampleAnalysis.visual.title);
+    expect(out).not.toContain(sampleAnalysis.report.overview ?? "§");
     expect(out).not.toContain(sampleAnalysis.decisions[0]?.text ?? "§");
   });
 
@@ -51,6 +53,8 @@ describe("shared analysis only carries the ticked parts", () => {
 
     const info = redactForShare(sampleAnalysis, { ...none, infographic: true });
     expect(info.infographic).toEqual(sampleAnalysis.infographic);
+    expect(info.visual).toEqual(sampleAnalysis.visual);
     expect(info.amounts).toEqual([]);
+    expect(summary.visual).toBeUndefined();
   });
 });

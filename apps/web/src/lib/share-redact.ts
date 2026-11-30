@@ -44,6 +44,7 @@ export function redactForShare(a: StoredAnalysis, parts: ShareParts): StoredAnal
   if (parts.infographic) {
     out.infographic = a.infographic;
     out.topics = a.topics;
+    if (a.visual) out.visual = a.visual;
   }
   return out;
 }

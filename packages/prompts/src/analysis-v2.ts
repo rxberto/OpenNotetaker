@@ -124,7 +124,89 @@ export const ReportSection = z.object({
 });
 
 export const ConversationReport = z.object({
-  sections: z.array(ReportSection).max(8),
+  /** 2–4 sentences on what the conversation was and where it landed (analysis.v2.4+). */
+  overview: z.string().nullable().optional(),
+  sections: z.array(ReportSection).max(10),
+});
+
+/**
+ * "Visual brief" (analysis.v2.4): the infographic as a page of designed blocks (cards, numbered
+ * steps, a quote, a status table…). Same idea as the insights: one uniform block shape and a
+ * closed list of kinds, tones and icons, so the UI and the PDF draw it with our own components
+ * and the JSON schema stays small (structured outputs compile it into a grammar). Never HTML.
+ */
+export const VISUAL_KINDS = [
+  "cards", // grid of small cards: label = card title, text = description
+  "steps", // numbered process: label = step, text = caption
+  "bullets", // points with a bold lead: label = lead, text = detail
+  "quote", // items[0].text = literal quote, label = who said it; intro = what it means
+  "status", // decisions table: label = topic, status = state, text = detail
+  "figures", // big numbers: text = value ("48.000 €"), label = what it is
+] as const;
+export const VISUAL_TONES = ["blue", "teal", "amber", "violet", "rose", "slate"] as const;
+export const VISUAL_WIDTHS = ["full", "wide", "narrow"] as const;
+export const VISUAL_STATUSES = [
+  "agreed",
+  "done",
+  "in_progress",
+  "pending",
+  "postponed",
+  "undecided",
+  "blocked",
+] as const;
+export const VISUAL_ICONS = [
+  "grid",
+  "check",
+  "flow",
+  "folder",
+  "mic",
+  "list",
+  "users",
+  "building",
+  "trending",
+  "chart",
+  "cpu",
+  "clock",
+  "calendar",
+  "money",
+  "file",
+  "shield",
+  "image",
+  "layers",
+  "target",
+  "alert",
+  "lightbulb",
+  "mail",
+  "rocket",
+  "scale",
+] as const;
+
+export const VisualItem = z.object({
+  icon: z.enum(VISUAL_ICONS).nullable(),
+  label: z.string().nullable(),
+  text: z.string(),
+  status: z.enum(VISUAL_STATUSES).nullable(),
+  t: z.number().min(0).nullable(),
+});
+
+export const VisualBlock = z.object({
+  kind: z.enum(VISUAL_KINDS),
+  title: z.string(),
+  /** Small pill next to the title ("Uso interno", "Pipeline de ventas"), or null. */
+  badge: z.string().nullable(),
+  tone: z.enum(VISUAL_TONES),
+  icon: z.enum(VISUAL_ICONS),
+  width: z.enum(VISUAL_WIDTHS),
+  intro: z.string().nullable(),
+  items: z.array(VisualItem).max(8),
+});
+
+export const VisualBrief = z.object({
+  /** Category chip above the title ("Arquitectura y producto interno"). */
+  tag: z.string(),
+  title: z.string(),
+  subtitle: z.string(),
+  blocks: z.array(VisualBlock).max(7),
 });
 
 export const AnalysisV2 = AnalysisV1.extend({
@@ -132,6 +214,7 @@ export const AnalysisV2 = AnalysisV1.extend({
   insights: z.array(InsightBlock).max(6),
   climate: ConversationClimate,
   report: ConversationReport,
+  visual: VisualBrief,
 });
 
 export type InsightItem = z.infer<typeof InsightItem>;
@@ -146,6 +229,13 @@ export type ClimateMoment = (typeof CLIMATE_MOMENTS)[number];
 export type ReportPoint = z.infer<typeof ReportPoint>;
 export type ReportSection = z.infer<typeof ReportSection>;
 export type ConversationReport = z.infer<typeof ConversationReport>;
+export type VisualItem = z.infer<typeof VisualItem>;
+export type VisualBlock = z.infer<typeof VisualBlock>;
+export type VisualBrief = z.infer<typeof VisualBrief>;
+export type VisualKind = (typeof VISUAL_KINDS)[number];
+export type VisualTone = (typeof VISUAL_TONES)[number];
+export type VisualIcon = (typeof VISUAL_ICONS)[number];
+export type VisualStatus = (typeof VISUAL_STATUSES)[number];
 
 /** What the UI reads: older v1 analyses simply have no insights. */
 export type StoredAnalysis = AnalysisV1 & {
@@ -155,4 +245,6 @@ export type StoredAnalysis = AnalysisV1 & {
   climate?: ConversationClimate;
   /** Analyses before analysis.v2.3 don't have it. */
   report?: ConversationReport;
+  /** Analyses before analysis.v2.4 don't have it (the UI falls back to `infographic`). */
+  visual?: VisualBrief;
 };

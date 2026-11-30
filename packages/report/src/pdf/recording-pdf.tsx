@@ -1,7 +1,15 @@
 /** @jsxRuntime automatic @jsxImportSource react */
 // (pragma: tsx/esbuild in the worker would otherwise compile JSX to classic React.createElement)
 import type { ConversationDynamics, SpeakerStats, TimedSegment } from "@opennotetaker/audio";
-import type { InsightBlock, InsightFormat, StoredAnalysis } from "@opennotetaker/prompts";
+import {
+  type InsightBlock,
+  type InsightFormat,
+  layoutSpans,
+  type StoredAnalysis,
+  type VisualBlock,
+  type VisualStatus,
+  type VisualTone,
+} from "@opennotetaker/prompts";
 import { Document, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import { parseEmphasis, plainText } from "../emphasis";
 import { formatClock, formatIsoDate } from "../format";
@@ -37,6 +45,25 @@ const INSIGHT_TINTS: Record<InsightFormat, Tint> = {
   qa: "sky",
   timeline: "lilac",
   bullets: "rose",
+};
+
+const VISUAL_TINTS: Record<VisualTone, Tint> = {
+  blue: "sky",
+  teal: "mint",
+  amber: "sand",
+  violet: "lilac",
+  rose: "rose",
+  slate: "stone",
+};
+/** Decision states in the PDF: a coloured word (the label itself carries the meaning). */
+const STATUS_HEX: Record<VisualStatus, string> = {
+  agreed: "#1d6b3e",
+  done: "#1d6b3e",
+  in_progress: "#1d5b96",
+  pending: "#57534e",
+  postponed: "#9a4a12",
+  undecided: "#57534e",
+  blocked: "#9c2f45",
 };
 
 const s = StyleSheet.create({
@@ -161,6 +188,8 @@ export interface PdfLabels {
   dynamicsNote: string;
   executive: string;
   report: string;
+  infographic: string;
+  visualStatus: Record<VisualStatus, string>;
   outcomes: string;
   risks: string;
   recommendation: string;
@@ -196,7 +225,7 @@ export interface PdfData {
   tasks: { text: string; owner: string | null; dueDate: string | null; done: boolean }[];
 }
 
-const FORMAT_LABEL: Record<InsightFormat, keyof PdfLabels> = {
+const FORMAT_LABEL: Record<InsightFormat, Exclude<keyof PdfLabels, "visualStatus">> = {
   draft: "fmtDraft",
   checklist: "fmtChecklist",
   key_values: "fmtKeyValues",
@@ -236,6 +265,135 @@ function Logo() {
         strokeLinecap="round"
       />
     </Svg>
+  );
+}
+
+function VisualRows({ blocks, labels }: { blocks: VisualBlock[]; labels: PdfLabels }) {
+  const spans = layoutSpans(blocks);
+  const rows: { block: VisualBlock; flex: number }[][] = [];
+  blocks.forEach((block, i) => {
+    const span = spans[i] ?? "full";
+    const prev = rows.at(-1);
+    if (span !== "full" && prev && prev.length === 1 && prev[0]?.flex !== 3) {
+      prev.push({ block, flex: span === "wide" ? 2 : 1 });
+    } else rows.push([{ block, flex: span === "full" ? 3 : span === "wide" ? 2 : 1 }]);
+  });
+  return (
+    <View>
+      {rows.map((row) => (
+        <View
+          key={row.map((r) => r.block.title).join("|")}
+          style={{ flexDirection: "row", gap: 10 }}
+        >
+          {row.map(({ block, flex }) => (
+            <View key={block.title} style={{ flex }}>
+              <Section
+                title={block.title}
+                badge={block.badge ?? undefined}
+                tint={VISUAL_TINTS[block.tone]}
+              >
+                {block.intro && block.kind !== "quote" ? (
+                  <Text style={{ marginBottom: 6 }}>{block.intro}</Text>
+                ) : null}
+                <VisualBody block={block} labels={labels} />
+              </Section>
+            </View>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function VisualBody({ block, labels }: { block: VisualBlock; labels: PdfLabels }) {
+  const tint = TINT[VISUAL_TINTS[block.tone]];
+  const items = block.items;
+  if (block.kind === "quote") {
+    const q = items[0];
+    return (
+      <View>
+        {q ? (
+          <View style={[s.inner, { borderLeftWidth: 3, borderLeftColor: tint.accent }]}>
+            <Text style={{ fontSize: 10.5, color: tint.accent }}>«{q.text}»</Text>
+            {q.label ? <Text style={[s.muted, { marginTop: 3 }]}>— {q.label}</Text> : null}
+          </View>
+        ) : null}
+        {block.intro ? <Text style={{ marginTop: 6 }}>{block.intro}</Text> : null}
+      </View>
+    );
+  }
+  if (block.kind === "steps" || block.kind === "figures") {
+    return (
+      <View style={{ flexDirection: "row", gap: 6 }}>
+        {items.map((it, i) => (
+          <View key={`${it.label}|${it.text}`} style={[s.inner, { flex: 1, alignItems: "center" }]}>
+            {block.kind === "steps" ? (
+              <>
+                <Text style={{ fontWeight: 700, color: tint.accent }}>{i + 1}</Text>
+                <Text style={{ fontWeight: 600, textAlign: "center" }}>{it.label}</Text>
+                <Text style={[s.muted, { textAlign: "center", fontSize: 8 }]}>{it.text}</Text>
+              </>
+            ) : (
+              <>
+                <Text
+                  style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.25, color: tint.accent }}
+                >
+                  {it.text}
+                </Text>
+                <Text style={[s.muted, { textAlign: "center", fontSize: 8, marginTop: 3 }]}>
+                  {it.label}
+                </Text>
+              </>
+            )}
+          </View>
+        ))}
+      </View>
+    );
+  }
+  if (block.kind === "status") {
+    return (
+      <View>
+        {items.map((it) => (
+          <View
+            key={`${it.label}|${it.text}`}
+            style={{
+              flexDirection: "row",
+              gap: 8,
+              paddingVertical: 3,
+              borderTopWidth: 1,
+              borderTopColor: C.line,
+            }}
+            wrap={false}
+          >
+            <Text style={{ width: "28%", fontWeight: 600 }}>{it.label}</Text>
+            <Text
+              style={{
+                width: "18%",
+                fontWeight: 600,
+                color: it.status ? STATUS_HEX[it.status] : C.muted,
+              }}
+            >
+              {it.status ? labels.visualStatus[it.status] : ""}
+            </Text>
+            <Text style={[s.muted, { flex: 1 }]}>{it.text}</Text>
+          </View>
+        ))}
+      </View>
+    );
+  }
+  // cards and bullets: label in bold, then the text.
+  return (
+    <View>
+      {items.map((it) => (
+        <View key={`${it.label}|${it.text}`} style={s.row} wrap={false}>
+          <View style={[s.dot, { backgroundColor: tint.accent }]} />
+          <Text style={{ flex: 1 }}>
+            {it.label ? <Text style={{ fontWeight: 600 }}>{it.label}: </Text> : null}
+            {it.text}
+          </Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -676,9 +834,36 @@ export function RecordingPdf({ data, labels }: { data: PdfData; labels: PdfLabel
           </>
         ) : null}
 
+        {a?.visual && a.visual.blocks.length > 0 ? (
+          <View break>
+            <Text style={s.h2}>{labels.infographic}</Text>
+            <View style={s.topRow}>
+              <Pill text={a.visual.tag} tint="sky" />
+            </View>
+            <Text
+              style={{
+                fontSize: 15,
+                fontWeight: 700,
+                lineHeight: 1.3,
+                marginTop: 6,
+                marginBottom: 3,
+              }}
+            >
+              {a.visual.title}
+            </Text>
+            <Text style={[s.muted, { marginBottom: 10 }]}>{a.visual.subtitle}</Text>
+            <VisualRows blocks={a.visual.blocks} labels={labels} />
+          </View>
+        ) : null}
+
         {a?.report && a.report.sections.length > 0 ? (
           <View break>
             <Text style={s.h2}>{labels.report}</Text>
+            {a.report.overview ? (
+              <Text style={{ fontSize: 10.5, lineHeight: 1.5, marginBottom: 12 }}>
+                <Rich text={a.report.overview} />
+              </Text>
+            ) : null}
             {a.report.sections.map((sec) => (
               <View key={sec.title} style={{ marginBottom: 12 }}>
                 <Text style={[s.cardTitle, { color: C.fg, marginBottom: 4 }]} minPresenceAhead={40}>

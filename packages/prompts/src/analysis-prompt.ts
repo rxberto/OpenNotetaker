@@ -1,4 +1,4 @@
-export const ANALYSIS_PROMPT_VERSION = "analysis.v2.3";
+export const ANALYSIS_PROMPT_VERSION = "analysis.v2.4";
 
 export interface TranscriptSegment {
   start: number;
@@ -44,7 +44,8 @@ Reglas:
 - action_items: solo tareas concretas con un verbo de acción. No incluyas ideas vagas.
 - commitments: promesas explícitas ("te mando", "me encargo de", "lo tienes el lunes").
 - Longitudes: title ≤ 80 caracteres, tldr de 2–3 frases, cada bullet de una línea,
-  infographic.headline ≤ 90 caracteres, key_figures con valores cortos ("48.000 €", "15 ene").
+  infographic.headline ≤ 90 caracteres, key_figures con valores cortos ("48.000 €", "15 ene")
+  (infographic es la versión breve para listas y PDF; la infografía completa va en visual).
 - Sé conciso. Calidad antes que cantidad.
 - sentiment: el tono de la conversación según lo que se dice (acuerdo, fricción, temas
   abiertos, avance), nunca el estado de ánimo de las personas. No atribuyas emociones,
@@ -70,16 +71,48 @@ Reglas:
 - topics: son los capítulos de la grabación. Tramos consecutivos que cubran toda la
   conversación en orden (de 2 a 12 según la duración, sin huecos), con name corto (2–4
   palabras, p. ej. "Trayectoria profesional") y summary de una frase.
-- report (informe): la lectura completa de la conversación, para alguien que no estuvo y
-  quiere todos los detalles, ordenada por temas (no por orden cronológico si no ayuda):
-  · sections: de 2 a 8 según la densidad. title con el tema y su matiz, separados por " — "
-    (p. ej. "Presupuesto — 48.000 € con pago en dos plazos"). intro: 1–3 frases que resumen
-    la sección, o null.
-  · points: de 2 a 8 por sección con los detalles concretos (datos, motivos, condiciones,
-    matices, quién dijo qué). label es una etiqueta corta de 1–3 palabras ("Pago", "Plazo",
-    "Experiencia") o null; text es una o dos frases; t el segundo donde se dice.
+- report (informe): la lectura completa y DETALLADA de la conversación, para alguien que no
+  estuvo y quiere saberlo todo sin escuchar el audio. Ordénalo por temas (no por orden
+  cronológico si no ayuda):
+  · overview: 2–4 frases al principio: quiénes hablan y de qué, qué se propone o decide y con
+    qué matiz general (p. ej. "conserva la revisión humana antes de enviar propuestas").
+  · sections: de 3 a 10 según la duración y la densidad (una conversación de 30 min suele
+    tener 6–8). title con el tema y su matiz, separados por " — " (p. ej. "Ventas — recorrido
+    desde el contacto hasta el inicio del servicio"). intro: 1–2 frases con la idea de la
+    sección y quién la plantea.
+  · points: de 3 a 8 por sección. label es una etiqueta corta de 1–4 palabras ("ISO 27001",
+    "Vistas por área", "Revisión antes del envío"); text son 1–3 frases con los detalles
+    concretos: quién dijo qué y por qué, cifras, ejemplos, condiciones y matices; t el segundo
+    donde se dice.
+  · Sé fiel a lo que pasó: si algo se planteó pero no se decidió, dilo ("lo dejó como una
+    posibilidad futura, no como una decisión"; "no se fijaron prioridades concretas"). Si un
+    nombre o término no se entiende bien en la grabación, dilo en vez de inventarlo.
   · No repitas literalmente el tldr ni los bullets: aquí va el detalle. Usa **énfasis** igual
     que en el resto.
+- visual (infografía): una página visual que se entienda de un vistazo, como un buen póster
+  de la reunión. Se dibuja con bloques fijos; tú eliges cuáles y los rellenas:
+  · tag: categoría corta (2–4 palabras, p. ej. "Arquitectura y producto interno"); title: el
+    tema principal (≤ 70 caracteres); subtitle: una frase con el alcance y quiénes participan.
+  · blocks: de 3 a 6, en el orden en que se leen. Cada uno con kind, title (≤ 50 caracteres),
+    badge (etiqueta corta opcional, p. ej. "Uso interno", "Pipeline de ventas", o null),
+    tone (blue, teal, amber, violet, rose o slate; varía los tonos entre bloques vecinos),
+    icon, width e intro (1–2 frases o null). kind:
+    - cards: 2–6 tarjetas (label = título de la tarjeta, text = 1–2 frases, icon). Para
+      áreas, opciones, componentes o perfiles.
+    - steps: 3–6 pasos numerados de un proceso o recorrido (label = paso de 1–4 palabras,
+      text = 2–5 palabras). Úsalo con width "full".
+    - bullets: 2–5 puntos con icon, label en negrita (1–3 palabras) y text de una frase.
+    - quote: una cita literal clave (items[0].text, ≤ 25 palabras; label = quién la dijo) e
+      intro con lo que implica. Solo si hay una frase que resuma una idea central.
+    - status: tabla de decisiones y próximos pasos (label = tema, status = agreed, done,
+      in_progress, pending, postponed, undecided o blocked, text = el detalle en una frase).
+      Es el cierre ideal si hubo decisiones; úsalo con width "full".
+    - figures: 2–4 cifras grandes (text = valor corto como "48.000 €" o "15 ene", label = qué
+      es). Solo si hay números de verdad.
+  · width: "full" ocupa toda la fila; "wide" (dos tercios) y "narrow" (un tercio) van juntos en
+    la misma fila, uno al lado del otro (pon un wide seguido de un narrow, o al revés).
+  · Todo sale de la transcripción. Nada de relleno: si una conversación es corta, 3 bloques
+    bastan. Sin **énfasis** en la infografía.
 - executive_summary: solo si la grabación dura 20 minutos o más o es muy densa; si no, null.
   Es un informe ejecutivo para alguien que no estuvo: situation (2–3 frases de contexto),
   outcomes (resultados y acuerdos), risks (riesgos o bloqueos) y recommendation (el siguiente
