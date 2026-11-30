@@ -639,7 +639,8 @@
       "apiHint": "Send audio from the iOS Shortcut or other apps with a private token.",
       "admin": "Administration",
       "adminHint": "AI providers, spending cap and backups.",
-      "sharing": "Sharing"
+      "sharing": "Sharing",
+      "sharingHint": "Who sees your recordings and until when."
     },
     "voice": {
       "title": "Recognise my voice",

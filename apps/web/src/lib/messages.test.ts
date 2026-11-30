@@ -45,3 +45,16 @@ describe("UI messages", () => {
     expect(mismatches.map(([k]) => k)).toEqual([]);
   });
 });
+
+describe("settings sections", () => {
+  it("every settings tab has its label and hint in both languages", async () => {
+    const { SETTINGS_TABS } = await import("./settings-tabs");
+    for (const lang of [es, en] as unknown as Tree[]) {
+      const m = leaves(lang);
+      for (const tab of SETTINGS_TABS) {
+        expect(m.has(`settings.nav.${tab}`), `settings.nav.${tab}`).toBe(true);
+        expect(m.has(`settings.nav.${tab}Hint`), `settings.nav.${tab}Hint`).toBe(true);
+      }
+    }
+  });
+});

@@ -639,7 +639,8 @@
       "apiHint": "Envía audios desde el Atajo de iOS u otras apps con un token privado.",
       "admin": "Administración",
       "adminHint": "Proveedores de IA, tope de gasto y copias de seguridad.",
-      "sharing": "Compartir"
+      "sharing": "Compartir",
+      "sharingHint": "Quién ve tus grabaciones y hasta cuándo."
     },
     "voice": {
       "title": "Reconocer mi voz",
