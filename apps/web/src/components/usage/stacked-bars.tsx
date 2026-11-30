@@ -1,10 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
-import { formatEur } from "@/lib/format";
+import { useEffect, useId, useRef, useState } from "react";
+import { eurDecimals, formatEur } from "@/lib/format";
 import { useIntlLocale } from "@/lib/use-intl-locale";
-
-const formatWith = (lc: string) => (v: number) => (v === 0 ? "0 €" : formatEur(v, lc));
 
 export interface StackedDatum {
   key: string;
@@ -14,7 +12,6 @@ export interface StackedDatum {
   values: number[];
 }
 
-const H = 180;
 const PAD = { top: 8, right: 8, bottom: 24, left: 44 };
 const GAP = 2;
 
@@ -51,10 +48,24 @@ export function StackedBars({
   /** Narrow cards: a smaller canvas so labels keep a readable size. */
   compact?: boolean;
 }) {
-  const format = formatWith(useIntlLocale());
+  const lc = useIntlLocale();
   const id = useId();
   const [hover, setHover] = useState<number | null>(null);
-  const W = compact ? 380 : 640;
+  // Draw at the container's real width so labels keep their size on phones (a fixed viewBox
+  // scaled down to a phone shrinks 10px text to ~5px).
+  const box = useRef<HTMLDivElement>(null);
+  const [measured, setMeasured] = useState<number | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setMeasured(Math.round(e?.contentRect.width ?? 0)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const W = measured && measured > 0 ? Math.max(280, measured) : compact ? 380 : 640;
+  const H = W >= 600 ? 240 : 190;
+  // Fewer day labels when space is tight.
+  const step = Math.max(tickEvery, Math.ceil((data.length * 22) / Math.max(1, W - 60)));
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
   const max = niceMax(Math.max(...data.map((d) => d.values.reduce((a, b) => a + b, 0)), 0));
@@ -62,7 +73,19 @@ export function StackedBars({
   const barW = Math.min(24, band * 0.6);
   const y = (v: number) => PAD.top + innerH - (v / max) * innerH;
   const ticks = [0, max / 2, max];
-  const active = hover != null ? data[hover] : null;
+  // One precision per axis and per table, so values line up ("0,050 €" never next to "0,10 €").
+  const axisDecimals = eurDecimals(ticks);
+  const valueDecimals = eurDecimals(
+    data.flatMap((d) => [...d.values, d.values.reduce((a, b) => a + b, 0)]),
+  );
+  const format = (v: number) => formatEur(v, lc, valueDecimals);
+  const formatAxis = (v: number) => formatEur(v, lc, axisDecimals);
+  const totalOf = (d: StackedDatum) => d.values.reduce((a, b) => a + b, 0);
+  // Tooltips only for days with spending: an empty day has nothing to explain.
+  const active = hover != null && data[hover] && totalOf(data[hover]) > 0 ? data[hover] : null;
+  // Keep the tooltip inside the chart, away from the axis labels.
+  const tipLeft = hover != null ? ((PAD.left + band * hover + band / 2) / W) * 100 : 0;
+  const tipShift = tipLeft < 25 ? "0%" : tipLeft > 75 ? "-100%" : "-50%";
 
   return (
     <figure className="space-y-3" aria-labelledby={`${id}-title`}>
@@ -79,7 +102,7 @@ export function StackedBars({
           ))}
         </span>
       </figcaption>
-      <div className="relative">
+      <div ref={box} className="relative">
         <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={title}>
           {ticks.map((t) => (
             <g key={t}>
@@ -95,9 +118,9 @@ export function StackedBars({
                 x={PAD.left - 6}
                 y={y(t) + 3}
                 textAnchor="end"
-                className="fill-muted-foreground text-[10px] tabular-nums"
+                className="fill-muted-foreground text-[11px] tabular-nums"
               >
-                {format(t)}
+                {formatAxis(t)}
               </text>
             </g>
           ))}
@@ -119,7 +142,7 @@ export function StackedBars({
                       key={series[j]?.label}
                       d={topRounded(x, yTop, barW, h, 4)}
                       fill={series[j]?.color}
-                      opacity={hover == null || hover === i ? 1 : 0.45}
+                      opacity={active == null || hover === i ? 1 : 0.45}
                     />
                   ) : (
                     <rect
@@ -129,16 +152,16 @@ export function StackedBars({
                       width={barW}
                       height={h}
                       fill={series[j]?.color}
-                      opacity={hover == null || hover === i ? 1 : 0.45}
+                      opacity={active == null || hover === i ? 1 : 0.45}
                     />
                   );
                 })}
-                {i % tickEvery === 0 && (
+                {i % step === 0 && (
                   <text
                     x={cx}
                     y={H - 8}
                     textAnchor="middle"
-                    className="fill-muted-foreground text-[10px]"
+                    className="fill-muted-foreground text-[11px]"
                   >
                     {d.label}
                   </text>
@@ -164,8 +187,11 @@ export function StackedBars({
         </svg>
         {active && hover != null && (
           <div
-            className="pointer-events-none absolute top-0 z-10 min-w-36 -translate-x-1/2 rounded-lg border bg-popover px-3 py-2 text-xs shadow-md"
-            style={{ left: `${((PAD.left + band * hover + band / 2) / W) * 100}%` }}
+            className="ont-frost pointer-events-none absolute top-0 z-10 min-w-36 rounded-lg border px-3 py-2 text-xs"
+            style={{
+              left: `${Math.max(tipLeft, ((PAD.left + 4) / W) * 100)}%`,
+              transform: `translateX(${tipShift})`,
+            }}
           >
             <p className="font-medium">{active.fullLabel}</p>
             {series.map((s, j) => (

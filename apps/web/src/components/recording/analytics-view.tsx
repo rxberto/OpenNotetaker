@@ -24,16 +24,18 @@ export function AnalyticsView({
   const max = Math.max(...(stats?.speakers.map((s) => s.share) ?? [1]));
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
-      <div className="grid grid-cols-3 gap-3 lg:col-span-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:col-span-2">
         {[
           [t("duration"), formatDuration(duration)],
           [t("speakersCount"), String(stats?.speakers.length ?? 0)],
           [t("totalTurns"), String(stats?.turns ?? 0)],
         ].map(([label, value]) => (
-          <div key={label} className="ont-card rounded-2xl p-4">
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="mt-1 text-2xl font-semibold tracking-tight">{value}</p>
+          <div key={label} className="ont-card min-w-0 rounded-2xl p-3 sm:p-4">
+            <p className="truncate text-xs text-muted-foreground">{label}</p>
+            <p className="mt-1 truncate text-xl font-semibold tracking-tight sm:text-2xl">
+              {value}
+            </p>
           </div>
         ))}
       </div>

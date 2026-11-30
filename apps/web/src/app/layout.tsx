@@ -3,6 +3,7 @@ import { Geist } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ServiceWorker } from "@/components/pwa/service-worker";
+import { ViewportDebug } from "@/components/pwa/viewport-debug";
 import { ViewportFix } from "@/components/pwa/viewport-fix";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <TooltipProvider>{children}</TooltipProvider>
           <ServiceWorker />
           <ViewportFix />
+          <ViewportDebug />
         </NextIntlClientProvider>
       </body>
     </html>

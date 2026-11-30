@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { daysUntil, formatClock, formatDuration, formatEur, formatIsoDate } from "./format";
+import {
+  daysUntil,
+  eurDecimals,
+  formatClock,
+  formatDuration,
+  formatEur,
+  formatIsoDate,
+} from "./format";
 
 describe("format helpers", () => {
   it("formats durations", () => {
@@ -21,6 +28,12 @@ describe("format helpers", () => {
   it("formats small costs with 3 decimals", () => {
     expect(formatEur(0.034).replace(/\s/g, " ")).toBe("0,034 €");
     expect(formatEur(1.5).replace(/\s/g, " ")).toBe("1,50 €");
+    // Zero is never "0,000 €"; a column can force one precision.
+    expect(formatEur(0).replace(/\s/g, " ")).toBe("0,00 €");
+    expect(formatEur(0, "es-ES", 3).replace(/\s/g, " ")).toBe("0,000 €");
+    expect(formatEur(0.05, "es-ES", 2).replace(/\s/g, " ")).toBe("0,05 €");
+    expect(eurDecimals([0, 0.05, 0.1])).toBe(2);
+    expect(eurDecimals([0, 0.041, 0.1])).toBe(3);
   });
 
   it("counts days until a date in the user's time zone", () => {

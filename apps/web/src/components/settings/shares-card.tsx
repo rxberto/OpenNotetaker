@@ -2,7 +2,7 @@
 
 import { Clock3, Eye, Globe, Lock, Share2, Users } from "lucide-react";
 import Link from "next/link";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { stopAllSharing, stopSharing } from "@/app/(app)/share-actions";
@@ -23,6 +23,7 @@ export type ShareRow = {
 export function SharesCard({ initial }: { initial: ShareRow[] }) {
   const t = useTranslations("settings.sharing");
   const format = useFormatter();
+  const nowTick = useNow({ updateInterval: 30_000 });
   const [rows, setRows] = useState(initial);
   const [pending, start] = useTransition();
   const [confirmAll, setConfirmAll] = useState(false);
@@ -84,7 +85,9 @@ export function SharesCard({ initial }: { initial: ShareRow[] }) {
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Eye className="size-3" /> {t("views", { count: r.views })}
-                        {r.lastView ? ` · ${format.relativeTime(new Date(r.lastView))}` : ""}
+                        {r.lastView
+                          ? ` · ${format.relativeTime(new Date(r.lastView), nowTick)}`
+                          : ""}
                       </span>
                       {r.expiresAt && (
                         <span

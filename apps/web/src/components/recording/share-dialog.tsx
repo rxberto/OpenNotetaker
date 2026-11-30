@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Eye, Globe, Link2, Loader2, Lock, RefreshCw, Share2, X } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
@@ -61,6 +61,7 @@ export function ShareButton({
 }) {
   const t = useTranslations("recording.share");
   const format = useFormatter();
+  const nowTick = useNow({ updateInterval: 30_000 });
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<OwnerShareState | null>(null);
   const [email, setEmail] = useState("");
@@ -106,7 +107,7 @@ export function ShareButton({
   const togglePart = (p: SharePart) =>
     parts && apply(setShareParts(recordingId, { ...parts, [p]: !parts[p] }));
 
-  const ago = (d: Date | null) => (d ? format.relativeTime(new Date(d)) : null);
+  const ago = (d: Date | null) => (d ? format.relativeTime(new Date(d), nowTick) : null);
 
   return (
     <>

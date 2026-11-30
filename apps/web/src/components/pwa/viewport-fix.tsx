@@ -36,6 +36,29 @@ export function ViewportFix() {
       root.style.setProperty("--app-h", appHeight(screen));
     };
     update();
+    // iOS cold-start bug: the web view itself can start shorter than the screen (the bottom
+    // ~60pt is not painted at all) until iOS lays it out again. Re-applying the viewport meta
+    // and a no-op scroll make WebKit recompute it; tried a few times while the app starts.
+    const portraitH = () =>
+      window.matchMedia("(orientation: landscape)").matches
+        ? Math.min(window.screen.width, window.screen.height)
+        : Math.max(window.screen.width, window.screen.height);
+    let nudges = 0;
+    const nudge = () => {
+      if (nudges >= 6 || window.innerHeight >= portraitH() - 4) return;
+      nudges++;
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+      if (meta) {
+        const content = meta.content;
+        meta.content = `${content}, height=device-height`;
+        requestAnimationFrame(() => {
+          meta.content = content;
+        });
+      }
+      window.scrollTo(window.scrollX, window.scrollY + 1);
+      window.scrollTo(window.scrollX, Math.max(0, window.scrollY - 1));
+    };
+    const nudgeTimers = [0, 150, 500, 1200, 2500].map((ms) => window.setTimeout(nudge, ms));
     // iOS settles its viewport some time after a cold launch: keep checking for a few seconds.
     let frames = 0;
     let raf = 0;
@@ -58,6 +81,7 @@ export function ViewportFix() {
     for (const [target, name] of events)
       target.addEventListener(name, name === "visibilitychange" ? onVisible : update);
     return () => {
+      for (const id of nudgeTimers) window.clearTimeout(id);
       cancelAnimationFrame(raf);
       for (const [target, name] of events)
         target.removeEventListener(name, name === "visibilitychange" ? onVisible : update);

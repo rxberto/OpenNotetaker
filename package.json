@@ -19,7 +19,8 @@
     "db:migrate": "pnpm --filter @opennotetaker/db migrate",
     "screenshots": "node scripts/screenshots.mjs",
     "e2e": "node scripts/e2e-smoke.mjs",
-    "icons": "node scripts/icons.mjs"
+    "icons": "node scripts/icons.mjs",
+    "pwa:check": "node scripts/pwa-check.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

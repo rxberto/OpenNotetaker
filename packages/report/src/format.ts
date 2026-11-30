@@ -51,13 +51,24 @@ export function formatIsoDate(iso: string, locale = "es-ES"): string {
   }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
-export function formatEur(value: number, locale = "es-ES"): string {
+/**
+ * Euros: two decimals ("0,00 €", "1,50 €"); a third only for real amounts under 10 cents, where it
+ * carries information ("0,034 €"). Pass `decimals` to force one precision for a whole column or
+ * axis so values line up.
+ */
+export function formatEur(value: number, locale = "es-ES", decimals?: number): string {
+  const d = decimals ?? (value > 0 && value < 0.1 ? 3 : 2);
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "EUR",
-    minimumFractionDigits: value < 0.1 ? 3 : 2,
-    maximumFractionDigits: value < 0.1 ? 3 : 2,
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
   }).format(value);
+}
+
+/** One precision for a set of amounts (a chart axis, a table column): 3 decimals if any needs it. */
+export function eurDecimals(values: number[]): number {
+  return values.some((v) => v > 0 && v < 0.1 && Math.round(v * 100) !== v * 100) ? 3 : 2;
 }
 
 /** Days from today (in tz) to an ISO date; negative = overdue. */

@@ -54,12 +54,18 @@ export function BudgetMeter({
           >
             <div
               className="h-full rounded-full"
-              style={{ width: `${Math.min(100, share * 100)}%`, background: color }}
+              // Any real spend shows at least a sliver, so "something was spent" is visible.
+              style={{
+                width: spent > 0 ? `max(6px, ${Math.min(100, share * 100)}%)` : "0%",
+                background: color,
+              }}
             />
           </div>
           <p className="mt-2 flex items-center gap-1.5 text-sm">
             <Icon className="size-4" style={{ color }} aria-hidden />
-            {t(`level.${level}`, { pct: Math.round(share * 100) })}
+            {t(`level.${level}`, {
+              pct: spent > 0 && share < 0.01 ? "<1" : String(Math.round(share * 100)),
+            })}
           </p>
         </>
       )}

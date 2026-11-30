@@ -1,5 +1,5 @@
 // Generates the PWA icons in apps/web/public/icons from the brand mark (pnpm icons).
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 
@@ -34,4 +34,35 @@ for (const [file, kind, size] of targets) {
   await page.screenshot({ path: `${root}apps/web/public/icons/${file}`, omitBackground: true });
   console.log(`✓ icons/${file}`);
 }
+// favicon.ico (browsers, Safari above all, ask for it whatever the page declares): 32 + 48 px PNGs
+// in an ICO container, served by Next from src/app/favicon.ico.
+const pngs = [];
+for (const size of [32, 48]) {
+  await page.setViewport({ width: size, height: size, deviceScaleFactor: 1 });
+  await page.setContent(
+    `<html><body style="margin:0;background:transparent">${svgs.icon.replace("<svg ", `<svg width="${size}" height="${size}" `)}</body></html>`,
+  );
+  pngs.push({ size, data: await page.screenshot({ omitBackground: true }) });
+}
+const header = Buffer.alloc(6);
+header.writeUInt16LE(0, 0); // reserved
+header.writeUInt16LE(1, 2); // type: icon
+header.writeUInt16LE(pngs.length, 4);
+let offset = 6 + 16 * pngs.length;
+const entries = pngs.map(({ size, data }) => {
+  const e = Buffer.alloc(16);
+  e.writeUInt8(size, 0);
+  e.writeUInt8(size, 1);
+  e.writeUInt16LE(1, 4); // planes
+  e.writeUInt16LE(32, 6); // bits per pixel
+  e.writeUInt32LE(data.length, 8);
+  e.writeUInt32LE(offset, 12);
+  offset += data.length;
+  return e;
+});
+writeFileSync(
+  `${root}apps/web/src/app/favicon.ico`,
+  Buffer.concat([header, ...entries, ...pngs.map((p) => Buffer.from(p.data))]),
+);
+console.log("✓ app/favicon.ico");
 await browser.close();
