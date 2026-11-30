@@ -6,6 +6,7 @@
 // shorter than the screen. Then it visits every page/tab and checks:
 //   - no horizontal overflow, no page errors, no console errors, no failed same-origin requests;
 //   - the phone menu and its backdrop reach the physical bottom edge (--app-h);
+//   - installed-app gestures: edge swipe opens the menu, swipe left closes it;
 //   - the bottom player sits on the physical bottom edge (--ios-gap);
 //   - dialogs fit on screen and their buttons are reachable.
 // Exit code 1 on any failure; screenshots of failures go to $PWA_CHECK_OUT (default /tmp).
@@ -219,6 +220,32 @@ for (const device of DEVICES) {
           `${scheme} menu`,
           `menu ends at ${m.sheet}/${m.backdrop}, screen is ${device.h}`,
         );
+    }
+
+    // App gestures (installed app): swipe in from the left edge opens the menu, swipe left closes it.
+    if (!device.desktop && !device.tablet) {
+      await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
+      const menuOpen = () =>
+        page.evaluate(() => {
+          const el = document.querySelector('[data-mobile="true"][data-slot="sidebar"]');
+          return !!el && el.getBoundingClientRect().right > 10;
+        });
+      const swipe = async (x0, x1) => {
+        const y = Math.round(device.h / 2);
+        await page.touchscreen.touchStart(x0, y);
+        for (let i = 1; i <= 6; i++) await page.touchscreen.touchMove(x0 + ((x1 - x0) * i) / 6, y);
+        await page.touchscreen.touchEnd();
+        await new Promise((r) => setTimeout(r, 700));
+      };
+      checks++;
+      await swipe(4, 180);
+      if (!(await menuOpen()))
+        await fail(page, device, `${scheme} gesture`, "edge swipe did not open the menu");
+      else {
+        await swipe(200, 20);
+        if (await menuOpen())
+          await fail(page, device, `${scheme} gesture`, "swipe left did not close the menu");
+      }
     }
 
     // Share dialog: fits, starts on screen, its buttons are reachable.

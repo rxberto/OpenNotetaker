@@ -4,6 +4,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { GoogleCalendarProvider } from "@/components/calendar/google-calendar-context";
 import { GlobalPlayerProvider } from "@/components/player/global-player";
 import { MiniPlayer } from "@/components/player/mini-player";
+import { AppGestures } from "@/components/pwa/app-gestures";
 import { SearchShortcut } from "@/components/search/search-shortcut";
 import { TopBar } from "@/components/top-bar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -50,6 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             {children}
           </SidebarInset>
           <MiniPlayer />
+          <AppGestures />
           <SearchShortcut />
           <Toaster position="top-center" />
         </SidebarProvider>

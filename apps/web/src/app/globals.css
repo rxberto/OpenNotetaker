@@ -146,6 +146,12 @@
   html {
     @apply font-sans;
   }
+  /* No "swipe sideways to go back/forward" (Android, desktop trackpads): the app has its own
+     gestures (components/pwa/app-gestures.tsx). Vertical scrolling is untouched. */
+  html,
+  body {
+    overscroll-behavior-x: none;
+  }
 }
 
 /*
