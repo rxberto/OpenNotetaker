@@ -10,7 +10,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { createHighlight } from "@/lib/server/highlights";
-import { enqueue, sendEdit, sendRetranscribe, sendVoiceEnroll } from "@/lib/server/queue";
+import {
+  enqueue,
+  sendEdit,
+  sendRetranscribe,
+  sendUnarchive,
+  sendVoiceEnroll,
+} from "@/lib/server/queue";
 import { currentUserId } from "@/lib/server/session";
 import { getStorage } from "@/lib/server/storage";
 import { sttProviderAvailable } from "@/lib/server/stt";
@@ -37,6 +43,8 @@ export async function deleteRecording(id: string) {
   const rec = await ownRecording(userId, id);
   if (!rec) return;
   await getDb().delete(schema.recordings).where(eq(schema.recordings.id, rec.id));
+  // Its Drive copy (if any) follows it to the trash.
+  await sendUnarchive(userId, rec.id).catch(() => {});
   if (rec.audioRef) {
     // The recording's own folder (audio + photos), and only when the layout is exactly
     // <user>/<recording>/…: anything else deletes just the audio file, never more.

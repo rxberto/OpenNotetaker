@@ -104,3 +104,13 @@ export async function sendEdit(
   const b = await getBoss();
   await b.send("pipeline.trim", { recordingId, ...edit });
 }
+
+/** A deleted recording: the worker sends its Drive folder to the trash (if Drive is connected). */
+export async function sendUnarchive(userId: string, recordingId: string) {
+  const b = await getBoss();
+  await b.send(
+    "drive.unarchive",
+    { userId, recordingId },
+    { singletonKey: `${recordingId}:unarchive` },
+  );
+}

@@ -151,9 +151,13 @@ export class DriveClient {
 
   /**
    * Creates or updates the file identified by `key` inside `parentId`. When `sha256` matches the
-   * stored one the upload is skipped entirely (retries cost nothing).
+   * stored one the upload is skipped entirely (retries cost nothing). With `replace`, changed
+   * content goes into a NEW file and the old one is moved to the trash, so Drive's version history
+   * of the file never keeps the previous content (e.g. a stretch removed from a recording).
    */
   async upsertFile(p: {
+    /** Changed content: trash the old file and create a new one instead of a new revision. */
+    replace?: boolean;
     name: string;
     key: string;
     parentId: string;
@@ -167,6 +171,11 @@ export class DriveClient {
     if (existing && p.sha256 && existing.appProperties?.ontSha === p.sha256) {
       if (!Buffer.isBuffer(p.data)) p.data.destroy();
       return { id: existing.id, action: "unchanged" };
+    }
+    if (existing && p.replace) {
+      await this.trash(existing.id);
+      const created = await this.upsertFile({ ...p, replace: false });
+      return { id: created.id, action: "updated" };
     }
     const metadata = {
       name: safeDriveName(p.name),
@@ -256,6 +265,17 @@ export class DriveClient {
       },
     );
     return DriveFile.parse(await res.json());
+  }
+
+  /**
+   * Moves the file or folder created with `key` to the trash (a folder takes its files with it).
+   * Returns false when there is nothing to trash.
+   */
+  async trashByKey(key: string): Promise<boolean> {
+    const found = await this.findByKey(key);
+    if (!found) return false;
+    await this.trash(found.id);
+    return true;
   }
 
   /** Moves a file to the Drive trash (the user can still restore it for 30 days). Never purges. */

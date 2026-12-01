@@ -150,6 +150,37 @@ describe("DriveClient against a fake Drive", () => {
     expect(await text(await api.download(first.id))).toBe("adiós");
   });
 
+  it("replace: changed content becomes a new file and the old one goes to the trash", async () => {
+    const { drive, api } = setup();
+    const parentId = await api.ensureFolder("OpenNotetaker", "root");
+    const put = (body: string, sha: string) =>
+      api.upsertFile({
+        name: "audio.m4a",
+        key: "rec:9:audio",
+        parentId,
+        mime: "audio/mp4",
+        data: Buffer.from(body),
+        size: Buffer.byteLength(body),
+        sha256: sha,
+        replace: true,
+      });
+    const first = await put("con el tramo", "a");
+    expect((await put("con el tramo", "a")).action).toBe("unchanged");
+    const second = await put("sin el tramo", "b");
+    expect(second.id).not.toBe(first.id);
+    expect(drive.files.get(first.id)?.trashed).toBe(true);
+    expect(drive.blobs.get(second.id)?.toString()).toBe("sin el tramo");
+  });
+
+  it("trashByKey sends a recording's folder to the trash", async () => {
+    const { drive, api } = setup();
+    const root = await api.ensureFolder("OpenNotetaker", "root");
+    const folder = await api.ensureFolder("2026-11-30 – Reunión", "rec:7", root);
+    expect(await api.trashByKey("rec:7")).toBe(true);
+    expect(drive.files.get(folder)?.trashed).toBe(true);
+    expect(await api.trashByKey("rec:7")).toBe(false);
+  });
+
   it("uploads large streams in chunks with bounded memory", async () => {
     const { drive, api } = setup();
     const parentId = await api.ensureFolder("OpenNotetaker", "root");

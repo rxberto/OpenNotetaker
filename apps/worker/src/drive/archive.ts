@@ -86,8 +86,9 @@ async function loadSource(ctx: PipelineContext, recordingId: string) {
  * Copies a finished recording to the user's Drive:
  *   OpenNotetaker/AAAA-MM-DD – Título/{audio.ext, título.md, título.pdf}
  * Idempotent: folders and files are found by their appProperties key (never by name), content
- * that didn't change is not uploaded again, a renamed recording renames its folder. Nothing is
- * ever deleted. Failures never touch the recording's status: archiving is a side copy.
+ * that didn't change is not uploaded again, a renamed recording renames its folder. Changed files
+ * (a stretch removed, a re-analysis) replace the old ones, which go to the Drive trash, so no old
+ * version stays in the file's history. Failures never touch the recording's status.
  */
 export async function archiveRecording(ctx: PipelineContext, recordingId: string) {
   const { db, log, env } = ctx;
@@ -128,6 +129,7 @@ export async function archiveRecording(ctx: PipelineContext, recordingId: string
       const r = await drive.upsertFile({
         name: `audio${ext}`,
         key: `rec:${rec.id}:audio`,
+        replace: true,
         parentId: folder,
         mime: rec.audioMime ?? "application/octet-stream",
         data: await ctx.providers.storage.get(rec.audioRef),
@@ -142,6 +144,7 @@ export async function archiveRecording(ctx: PipelineContext, recordingId: string
     const mdResult = await drive.upsertFile({
       name: `${base}.md`,
       key: `rec:${rec.id}:md`,
+      replace: true,
       parentId: folder,
       mime: "text/markdown",
       data: markdown,
@@ -164,6 +167,7 @@ export async function archiveRecording(ctx: PipelineContext, recordingId: string
       const r = await drive.upsertFile({
         name: `${base}.pdf`,
         key: `rec:${rec.id}:pdf`,
+        replace: true,
         parentId: folder,
         mime: "application/pdf",
         data: pdf,
@@ -194,5 +198,31 @@ export async function archiveRecording(ctx: PipelineContext, recordingId: string
     log.warn({ recordingId, status, error: (err as Error).name }, "archive failed");
     // Network/429/5xx → pg-boss retries with backoff; anything else won't fix itself.
     if (!(err instanceof DriveError) || err.retryable) throw err;
+  }
+}
+
+/**
+ * The recording was deleted in the app: its Drive folder (audio, notes, PDF) goes to the trash,
+ * where the user can still restore it for 30 days. Runs whatever the archive setting is now (the
+ * folder may come from when it was on); does nothing when Drive isn't connected.
+ */
+export async function unarchiveRecording(
+  ctx: PipelineContext,
+  job: { userId: string; recordingId: string },
+) {
+  let drive: Awaited<ReturnType<typeof driveFor>>;
+  try {
+    drive = await driveFor(ctx, job.userId);
+  } catch (err) {
+    if (err instanceof DriveUnavailableError) return;
+    throw err;
+  }
+  try {
+    const trashed = await drive.trashByKey(`rec:${job.recordingId}`);
+    if (trashed) ctx.log.info({ recordingId: job.recordingId }, "drive folder trashed");
+  } catch (err) {
+    if (err instanceof DriveUnavailableError) return;
+    if (!(err instanceof DriveError) || err.retryable) throw err;
+    ctx.log.warn({ recordingId: job.recordingId, status: err.status }, "drive trash failed");
   }
 }

@@ -20,6 +20,8 @@ export const QUEUES = {
   failed: "pipeline.failed",
   /** Optional copy of a finished recording to the user's Google Drive. */
   archive: "drive.archive",
+  /** A deleted recording: its Drive folder goes to the trash. */
+  unarchive: "drive.unarchive",
   /** Nightly encrypted database backup (scheduled + "Back up now"). */
   backup: "system.backup",
   /** Real spend: ECB USD→EUR rate + billed Claude spend (Admin API key); scheduled + "sync now". */

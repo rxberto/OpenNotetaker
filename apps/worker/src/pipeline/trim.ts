@@ -1,4 +1,5 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { createReadStream } from "node:fs";
 import { copyFile, mkdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -30,6 +31,13 @@ export interface TrimJob {
   end?: number;
   remove?: Span[];
   extract?: { start: number; end: number; title: string | null } | null;
+}
+
+/** SHA-256 of a file (streamed): the new audio's fingerprint, so its Drive copy is refreshed. */
+async function fileSha256(file: string): Promise<string> {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(file)) hash.update(chunk as Buffer);
+  return hash.digest("hex");
 }
 
 const clock = (s: number) =>
@@ -152,6 +160,7 @@ async function extractStep(
         status: latest ? "transcribed" : "stored",
         audioMime: "audio/mp4",
         audioBytes: bytes,
+        audioSha256: await fileSha256(file),
         storage: "local",
         audioRef: ref,
         speakerNames: rec.speakerNames,
@@ -243,6 +252,7 @@ async function removeSpans(ctx: PipelineContext, rec: Rec, spans: Span[]) {
   try {
     const probed = await probeAudio(next, env.FFPROBE_PATH);
     const bytes = (await stat(next)).size;
+    const sha = await fileSha256(next);
     await db.transaction(async (tx) => {
       const T = schema.transcripts;
       const latest = await tx.query.transcripts.findFirst({
@@ -300,6 +310,7 @@ async function removeSpans(ctx: PipelineContext, rec: Rec, spans: Span[]) {
           audioRef: nextRef,
           audioMime: "audio/mp4",
           audioBytes: bytes,
+          audioSha256: sha,
           durationS: probed.durationS,
           status: "transcribed",
           errorKind: null,

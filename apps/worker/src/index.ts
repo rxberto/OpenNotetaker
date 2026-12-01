@@ -6,7 +6,7 @@ import { PgBoss } from "pg-boss";
 import { adminUserIds } from "./backup/admins";
 import { runBackup } from "./backup/run";
 import { syncBilling } from "./billing/sync";
-import { archiveRecording } from "./drive/archive";
+import { archiveRecording, unarchiveRecording } from "./drive/archive";
 import { ensureVapidKeys, notifyUsers } from "./notify";
 import type { PipelineContext } from "./pipeline/context";
 import { describePhoto } from "./pipeline/photo";
@@ -98,6 +98,10 @@ await boss.createQueue(QUEUES.photo, {
 });
 await boss.work<{ photoId: string }>(QUEUES.photo, { localConcurrency: 2 }, async ([job]) => {
   if (job) await describePhoto(ctx, job.data.photoId);
+});
+await boss.createQueue(QUEUES.unarchive, { retryLimit: 5, retryDelay: 60, retryBackoff: true });
+await boss.work<{ userId: string; recordingId: string }>(QUEUES.unarchive, async ([job]) => {
+  if (job) await unarchiveRecording(ctx, job.data);
 });
 await boss.work<PipelineJob>(QUEUES.archive, { localConcurrency: 1 }, async ([job]) => {
   if (job) await archiveRecording(ctx, job.data.recordingId);

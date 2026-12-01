@@ -777,5 +777,21 @@ assert(
   "back to automatic language",
 );
 
+// Deleting a recording sends its Drive folder (audio, notes, PDF) to the Drive trash.
+const folderKey = `rec:${plaudId}`;
+await callAction("deleteRecording", [plaudId], `/recordings/${plaudId}`);
+let folderTrashed = false;
+for (let i = 0; i < 30 && !folderTrashed; i++) {
+  await new Promise((r) => setTimeout(r, 1000));
+  const index = JSON.parse(
+    compose("exec", "-T", "worker", "cat", "/data/fixture-drive/index.json"),
+  );
+  folderTrashed = index.some((f) => f.appProperties?.ontKey === folderKey && f.trashed);
+}
+assert(
+  folderTrashed && sql(`select count(*) from recordings where id = '${plaudId}'`) === "0",
+  "deleting a recording trashes its Drive folder",
+);
+
 sql(`delete from users where id = '${userId}'`);
 console.log("e2e smoke passed");
