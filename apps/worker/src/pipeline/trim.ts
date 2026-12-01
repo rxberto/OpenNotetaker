@@ -5,6 +5,7 @@ import { cutAudio, cutSegments, cutSpan, probeAudio, validSpan } from "@opennote
 import { PipelineError } from "@opennotetaker/core";
 import { schema } from "@opennotetaker/db";
 import { and, desc, eq, ne } from "drizzle-orm";
+import { QUEUES } from "../queues";
 import type { PipelineContext } from "./context";
 import { claimSttLock, enqueueAnalyze } from "./transcribe";
 
@@ -20,6 +21,7 @@ export interface TrimJob {
  * - the audio file is re-encoded without it (the old file is deleted);
  * - the transcript loses every segment that overlaps it; later ones move back;
  * - other transcripts of the recording (another provider) and paid chunks are deleted;
+ * - photos taken during it are deleted; later ones move back;
  * - the analysis and this recording's chat are deleted (they may quote it); the analysis is
  *   redone on the new text (one LLM call); highlights inside it go, later ones move back.
  * Irreversible by design. Copies outside the app (Plaud, a Drive archive, backups until they
@@ -42,6 +44,8 @@ export async function trimStep(ctx: PipelineContext, job: TrimJob) {
   const nextRef = path.posix.join(path.posix.dirname(rec.audioRef), `audio-${Date.now()}.m4a`);
   const next = providers.storage.resolve(nextRef);
   let committed = false;
+  const droppedPhotos: string[] = [];
+  const redescribe: string[] = [];
   try {
     await cutAudio(original, next, { start, end, durationS: rec.durationS }, env.FFMPEG_PATH);
     const { durationS } = await probeAudio(next, env.FFPROBE_PATH);
@@ -81,6 +85,28 @@ export async function trimStep(ctx: PipelineContext, job: TrimJob) {
         await tx.update(H).set({ startS: h.start, endS: h.end, t }).where(eq(H.id, h.id));
       }
 
+      // Photos: inside the stretch they go (file too, after commit); later ones move back.
+      const P = schema.photos;
+      const ps = await tx.select().from(P).where(eq(P.recordingId, recordingId));
+      for (const p of ps) {
+        if (p.t >= start && p.t < end) {
+          await tx.delete(P).where(eq(P.id, p.id));
+          droppedPhotos.push(p.ref);
+          continue;
+        }
+        // Its explanation was written from [t-120 s, t+60 s] of the transcript: if that touched
+        // the stretch it may quote it, so it is cleared and written again from the new text.
+        const quotesStretch = p.t - 120 < end && p.t + 60 > start;
+        await tx
+          .update(P)
+          .set({
+            t: p.t >= end ? p.t - (end - start) : p.t,
+            ...(quotesStretch ? { caption: null, captionStatus: "pending" as const } : {}),
+          })
+          .where(eq(P.id, p.id));
+        if (quotesStretch) redescribe.push(p.id);
+      }
+
       await tx
         .update(schema.recordings)
         .set({
@@ -103,8 +129,16 @@ export async function trimStep(ctx: PipelineContext, job: TrimJob) {
     });
     committed = true;
     if (nextRef !== rec.audioRef) await rm(original, { force: true });
+    for (const ref of droppedPhotos) await rm(providers.storage.resolve(ref), { force: true });
     log.info({ recordingId, removedS: Math.round(end - start) }, "recording trimmed");
     await enqueueAnalyze(ctx, recordingId);
+    for (const photoId of redescribe) {
+      await ctx.boss.send(
+        QUEUES.photo,
+        { photoId },
+        { singletonKey: `photo:${photoId}:${Date.now()}` },
+      );
+    }
   } catch (err) {
     if (committed) throw err; // the new audio is in use: never delete it
     await rm(next, { force: true }).catch(() => {});

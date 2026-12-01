@@ -42,7 +42,11 @@ export class LocalStorageProvider implements StorageProvider {
     return this.resolve(ref);
   }
 
+  /**
+   * Deletes a file or a whole folder (a recording's folder holds its audio and photos). Before,
+   * a folder failed silently (rm without `recursive`), so deleted recordings left their audio.
+   */
   async delete(ref: string) {
-    await rm(this.resolve(ref), { force: true });
+    await rm(this.resolve(ref), { force: true, recursive: true });
   }
 }

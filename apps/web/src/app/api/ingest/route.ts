@@ -22,6 +22,7 @@ export async function POST(request: Request) {
   const row = await db.query.ingestTokens.findFirst({
     where: and(
       eq(schema.ingestTokens.tokenHash, hashToken(token)),
+      eq(schema.ingestTokens.scope, "ingest"),
       isNull(schema.ingestTokens.revokedAt),
     ),
   });

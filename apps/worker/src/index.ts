@@ -9,6 +9,7 @@ import { syncBilling } from "./billing/sync";
 import { archiveRecording } from "./drive/archive";
 import { ensureVapidKeys, notifyUsers } from "./notify";
 import type { PipelineContext } from "./pipeline/context";
+import { describePhoto } from "./pipeline/photo";
 import { recoverInterrupted } from "./pipeline/recover";
 import { markExhausted, runStep } from "./pipeline/run";
 import { type TrimJob, trimStep } from "./pipeline/trim";
@@ -88,6 +89,15 @@ await boss.work<PipelineJob>(QUEUES.analyze, { localConcurrency: 2 }, async ([jo
 await boss.createQueue(QUEUES.trim, { retryLimit: 2, retryDelay: 20, expireInSeconds: 30 * 60 });
 await boss.work<TrimJob>(QUEUES.trim, { localConcurrency: 1 }, async ([job]) => {
   if (job) await trimStep(ctx, job.data);
+});
+await boss.createQueue(QUEUES.photo, {
+  retryLimit: 3,
+  retryDelay: 30,
+  retryBackoff: true,
+  expireInSeconds: 10 * 60,
+});
+await boss.work<{ photoId: string }>(QUEUES.photo, { localConcurrency: 2 }, async ([job]) => {
+  if (job) await describePhoto(ctx, job.data.photoId);
 });
 await boss.work<PipelineJob>(QUEUES.archive, { localConcurrency: 1 }, async ([job]) => {
   if (job) await archiveRecording(ctx, job.data.recordingId);

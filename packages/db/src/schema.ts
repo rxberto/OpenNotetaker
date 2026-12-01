@@ -135,6 +135,11 @@ export const ingestTokens = pgTable("ingest_tokens", {
   /** SHA-256 of the token; the token itself is shown once and never stored. */
   tokenHash: text().notNull().unique(),
   label: text().notNull(),
+  /**
+   * What the token can do, and nothing else: "ingest" uploads audio (iOS Shortcut, scripts),
+   * "mcp" reads the user's recordings from Claude (read-only connector).
+   */
+  scope: text().$type<"ingest" | "mcp">().notNull().default("ingest"),
   lastUsedAt: timestamp({ withTimezone: true }),
   revokedAt: timestamp({ withTimezone: true }),
   createdAt: createdAt(),
@@ -370,6 +375,39 @@ export const highlights = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.recordingId, t.startS)],
+);
+
+/**
+ * Photos placed on the recording's timeline (a slide, a whiteboard): stored without metadata,
+ * explained by the model in the context of what was being said at that minute. Owner-only.
+ */
+export const photos = pgTable(
+  "photos",
+  {
+    id: id(),
+    recordingId: uuid()
+      .notNull()
+      .references(() => recordings.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Second of the recording it belongs to. */
+    t: real().notNull(),
+    ref: text().notNull(),
+    mime: text().notNull(),
+    bytes: integer().notNull(),
+    /** EXIF orientation (1–8), kept as a number so the image can be shown upright. */
+    orientation: integer().notNull().default(1),
+    /** The model's explanation; null until the worker has written it. */
+    caption: text(),
+    /** pending → done | skipped (monthly cap, no vision model) | failed (no retry). */
+    captionStatus: text()
+      .$type<"pending" | "done" | "skipped" | "failed">()
+      .notNull()
+      .default("pending"),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.recordingId, t.t)],
 );
 
 export const analyses = pgTable(

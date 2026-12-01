@@ -1,4 +1,4 @@
-export const ANALYSIS_PROMPT_VERSION = "analysis.v2.4";
+export const ANALYSIS_PROMPT_VERSION = "analysis.v2.5";
 
 export interface TranscriptSegment {
   start: number;
@@ -113,6 +113,12 @@ Reglas:
     la misma fila, uno al lado del otro (pon un wide seguido de un narrow, o al revés).
   · Todo sale de la transcripción. Nada de relleno: si una conversación es corta, 3 bloques
     bastan. Sin **énfasis** en la infografía.
+- meetings: reuniones, llamadas o citas FUTURAS que se acuerdan de forma explícita en la
+  conversación ("nos vemos el lunes a las 11", "te llamo el jueves por la tarde"), como mucho 3.
+  title corto con quién y para qué ("Revisión del piloto con Acme"); date en ISO solo si es
+  inequívoca respecto a la fecha de grabación, si no null; time "HH:MM" en 24 h solo si se dice
+  una hora (si no, null); duration_min solo si se dice; when_text tal cual se dijo; t el segundo.
+  No incluyas plazos de entrega (esos van en deadlines) ni reuniones solo sugeridas.
 - executive_summary: solo si la grabación dura 20 minutos o más o es muy densa; si no, null.
   Es un informe ejecutivo para alguien que no estuvo: situation (2–3 frases de contexto),
   outcomes (resultados y acuerdos), risks (riesgos o bloqueos) y recommendation (el siguiente

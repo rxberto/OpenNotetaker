@@ -171,16 +171,24 @@ export default async function SettingsPage() {
             />
           ),
           api: (
-            <IngestTokens
-              origin={origin}
-              tokens={tokens.map((tk) => ({
-                id: tk.id,
-                label: tk.label,
-                // Formatted on the server in the user's time zone (no hydration mismatch).
-                lastUsedAt: tk.lastUsedAt ? formatDateTime(tk.lastUsedAt, tz, lc) : null,
-                revokedAt: tk.revokedAt?.toISOString() ?? null,
-              }))}
-            />
+            <div className="space-y-6">
+              {(["ingest", "mcp"] as const).map((scope) => (
+                <IngestTokens
+                  key={scope}
+                  scope={scope}
+                  origin={origin}
+                  tokens={tokens
+                    .filter((tk) => tk.scope === scope)
+                    .map((tk) => ({
+                      id: tk.id,
+                      label: tk.label,
+                      // Formatted on the server in the user's time zone (no hydration mismatch).
+                      lastUsedAt: tk.lastUsedAt ? formatDateTime(tk.lastUsedAt, tz, lc) : null,
+                      revokedAt: tk.revokedAt?.toISOString() ?? null,
+                    }))}
+                />
+              ))}
+            </div>
           ),
           ...(admin
             ? {

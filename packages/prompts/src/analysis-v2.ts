@@ -209,12 +209,29 @@ export const VisualBrief = z.object({
   blocks: z.array(VisualBlock).max(7),
 });
 
+/**
+ * Follow-up meetings agreed in the conversation ("nos vemos el lunes a las 11"), analysis.v2.5.
+ * Only proposed to the user: an event is created only after they confirm it.
+ */
+export const FollowUpMeeting = z.object({
+  title: z.string(),
+  /** YYYY-MM-DD when unambiguous, else null. */
+  date: z.string().nullable(),
+  /** HH:MM (24 h) when said, else null (then it's an all-day reminder). */
+  time: z.string().nullable(),
+  duration_min: z.number().int().min(5).max(600).nullable(),
+  /** As said: "el lunes a las 11". */
+  when_text: z.string(),
+  t: z.number().min(0).nullable(),
+});
+
 export const AnalysisV2 = AnalysisV1.extend({
   executive_summary: ExecutiveSummary.nullable(),
   insights: z.array(InsightBlock).max(6),
   climate: ConversationClimate,
   report: ConversationReport,
   visual: VisualBrief,
+  meetings: z.array(FollowUpMeeting).max(3),
 });
 
 export type InsightItem = z.infer<typeof InsightItem>;
@@ -229,6 +246,7 @@ export type ClimateMoment = (typeof CLIMATE_MOMENTS)[number];
 export type ReportPoint = z.infer<typeof ReportPoint>;
 export type ReportSection = z.infer<typeof ReportSection>;
 export type ConversationReport = z.infer<typeof ConversationReport>;
+export type FollowUpMeeting = z.infer<typeof FollowUpMeeting>;
 export type VisualItem = z.infer<typeof VisualItem>;
 export type VisualBlock = z.infer<typeof VisualBlock>;
 export type VisualBrief = z.infer<typeof VisualBrief>;
@@ -247,4 +265,6 @@ export type StoredAnalysis = AnalysisV1 & {
   report?: ConversationReport;
   /** Analyses before analysis.v2.4 don't have it (the UI falls back to `infographic`). */
   visual?: VisualBrief;
+  /** Analyses before analysis.v2.5 don't have it. */
+  meetings?: FollowUpMeeting[];
 };

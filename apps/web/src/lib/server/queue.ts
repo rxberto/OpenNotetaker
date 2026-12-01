@@ -92,3 +92,9 @@ export async function sendTrim(recordingId: string, start: number, end: number) 
   const b = await getBoss();
   await b.send("pipeline.trim", { recordingId, start, end });
 }
+
+/** The worker explains a new photo in the context of what was being said at that minute. */
+export async function sendPhotoDescribe(photoId: string) {
+  const b = await getBoss();
+  await b.send("photo.describe", { photoId }, { singletonKey: `photo:${photoId}` });
+}

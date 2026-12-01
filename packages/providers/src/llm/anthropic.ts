@@ -272,6 +272,55 @@ export class AnthropicLlmProvider implements LlmProvider {
     throw new PipelineError("fatal", "unreachable");
   }
 
+  /** One image + a question → plain text (photos of slides placed on the timeline). */
+  async describeImage(
+    image: { data: Buffer; mime: "image/jpeg" | "image/png" },
+    messages: Msg[],
+    opts: LlmOpts = {},
+  ) {
+    const model = opts.model ?? this.opts.model;
+    const { system, turns } = this.split(messages);
+    const last = turns.pop();
+    const response = await this.client.messages
+      .create({
+        model,
+        max_tokens: opts.maxTokens ?? 2000,
+        ...(system ? { system } : {}),
+        messages: [
+          ...turns,
+          {
+            role: "user",
+            content: [
+              {
+                type: "image",
+                source: {
+                  type: "base64",
+                  media_type: image.mime,
+                  data: image.data.toString("base64"),
+                },
+              },
+              { type: "text", text: last?.content ?? "" },
+            ],
+          },
+        ],
+        output_config: { effort: opts.effort ?? "low" },
+      })
+      .catch((err: unknown) => {
+        throw toPipelineError(err);
+      });
+    if (response.stop_reason === "refusal") {
+      throw new PipelineError("fatal", "Anthropic declined the request (refusal)");
+    }
+    const text = response.content
+      .map((b) => (b.type === "text" ? b.text : ""))
+      .join("")
+      .trim();
+    return {
+      text,
+      usage: this.usage(response.usage, costUsd(response.model || model, response.usage)),
+    };
+  }
+
   async *chat(messages: Msg[], opts: LlmOpts = {}): AsyncIterable<ChatChunk> {
     const model = opts.model ?? this.opts.model;
     const { system, turns } = this.split(messages);

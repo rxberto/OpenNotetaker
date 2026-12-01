@@ -134,6 +134,13 @@
       "when": 1796072575534,
       "tag": "0018_highlights",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796076281761,
+      "tag": "0019_photos_connector",
+      "breakpoints": true
     }
   ]
 }

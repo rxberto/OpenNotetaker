@@ -302,6 +302,16 @@ export const sampleAnalysis: AnalysisV2 = {
       "El precio se revisará en febrero con los datos del piloto.",
     ],
   },
+  meetings: [
+    {
+      title: "Revisión del piloto con Acme",
+      date: "2026-12-14",
+      time: "11:00",
+      duration_min: 45,
+      when_text: "el lunes 14 a las 11",
+      t: 2950,
+    },
+  ],
   visual: {
     tag: "Seguimiento de cliente",
     title: "Acme: piloto antes del contrato anual",

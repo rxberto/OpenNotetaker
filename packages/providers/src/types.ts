@@ -68,6 +68,12 @@ export interface LlmProvider {
     opts: LlmOpts,
   ): Promise<{ data: T; usage: Usage }>;
   chat(messages: Msg[], opts: LlmOpts): AsyncIterable<ChatChunk>;
+  /** Plain-text answer about one image (the last user message is the question). */
+  describeImage?(
+    image: { data: Buffer; mime: "image/jpeg" | "image/png" },
+    messages: Msg[],
+    opts: LlmOpts,
+  ): Promise<{ text: string; usage: Usage }>;
 }
 
 export interface StorageProvider {

@@ -14,6 +14,8 @@ export const QUEUES = {
   analyze: "pipeline.analyze",
   /** "Remove a stretch": cuts it out of the audio, transcript and everything derived. */
   trim: "pipeline.trim",
+  /** Explains a photo placed on the timeline (vision call). */
+  photo: "photo.describe",
   /** Jobs that exhausted their retries land here and mark the recording as failed. */
   failed: "pipeline.failed",
   /** Optional copy of a finished recording to the user's Google Drive. */

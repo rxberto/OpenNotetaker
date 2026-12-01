@@ -11,6 +11,7 @@ import {
   refreshGoogleTokens,
 } from "@opennotetaker/providers";
 import { and, desc, eq } from "drizzle-orm";
+import { meetingUid } from "@/lib/calendar";
 import { getDb } from "@/lib/db";
 import { googleClient, googleServices } from "./google";
 
@@ -35,11 +36,14 @@ export interface ResolvedItem {
   date: string;
   description: string;
   path: string;
+  time?: string;
+  durationMin?: number;
 }
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const TASK_UID = new RegExp(`^task-(${UUID})$`);
 const DEADLINE_UID = new RegExp(`^deadline-(${UUID})-(\\d{1,3})$`);
+const MEETING_UID = new RegExp(`^meeting-(${UUID})-([0-9a-f]{8})$`);
 
 /** The dated task or deadline behind a uid, only if it belongs to this user. */
 export async function resolveCalendarItem(
@@ -92,6 +96,34 @@ export async function resolveCalendarItem(
       date: d.date,
       description: `${rec.title ?? "Grabación"} · ${d.date_text}`,
       path: `/recordings/${recordingId}${d.t != null ? `?t=${Math.floor(d.t)}` : ""}`,
+    };
+  }
+  const meeting = MEETING_UID.exec(uid);
+  if (meeting) {
+    const recordingId = meeting[1] as string;
+    const rec = await db.query.recordings.findFirst({
+      where: and(eq(schema.recordings.id, recordingId), eq(schema.recordings.userId, userId)),
+      columns: { title: true },
+    });
+    if (!rec) return null;
+    const analysis = await db.query.analyses.findFirst({
+      where: eq(schema.analyses.recordingId, recordingId),
+      orderBy: desc(schema.analyses.createdAt),
+      columns: { data: true },
+    });
+    // Matched by content (see meetingUid): a reordered list can't swap meetings.
+    const m = ((analysis?.data as StoredAnalysis | undefined)?.meetings ?? []).find(
+      (x) => meetingUid(recordingId, x) === uid,
+    );
+    if (!m?.date || !/^\d{4}-\d{2}-\d{2}$/.test(m.date)) return null;
+    return {
+      uid,
+      title: `📅 ${m.title}`,
+      date: m.date,
+      ...(m.time ? { time: m.time } : {}),
+      ...(m.duration_min ? { durationMin: m.duration_min } : {}),
+      description: `${rec.title ?? "Grabación"} · ${m.when_text}`,
+      path: `/recordings/${recordingId}${m.t != null ? `?t=${Math.floor(m.t)}` : ""}`,
     };
   }
   return null;
@@ -170,6 +202,13 @@ export async function addToGoogleCalendar(userId: string, rawUid: string, origin
       date: item.date,
       description: `${item.description}\n${url}`,
       sourceUrl: url,
+      ...(item.time
+        ? {
+            time: item.time,
+            durationMin: item.durationMin ?? 60,
+            timeZone: loadWebEnv().DEFAULT_TIMEZONE,
+          }
+        : {}),
     });
     await db
       .insert(schema.calendarLinks)

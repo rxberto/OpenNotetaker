@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, KeyRound } from "lucide-react";
+import { Bot, Check, Copy, KeyRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { createIngestToken, revokeIngestToken } from "@/app/(app)/actions";
@@ -9,8 +9,20 @@ import { Input } from "@/components/ui/input";
 
 type Token = { id: string; label: string; lastUsedAt: string | null; revokedAt: string | null };
 
-export function IngestTokens({ tokens, origin }: { tokens: Token[]; origin: string }) {
-  const t = useTranslations("settings.tokens");
+/**
+ * Personal tokens, one card per scope: "ingest" (upload audio from the iOS Shortcut or scripts)
+ * and "mcp" (read-only connector for Claude). A token only works for its own scope.
+ */
+export function IngestTokens({
+  tokens,
+  origin,
+  scope = "ingest",
+}: {
+  tokens: Token[];
+  origin: string;
+  scope?: "ingest" | "mcp";
+}) {
+  const t = useTranslations(scope === "mcp" ? "settings.mcp" : "settings.tokens");
   const th = useTranslations("settings.howTo");
   const [label, setLabel] = useState("");
   const [created, setCreated] = useState<string | null>(null);
@@ -21,7 +33,8 @@ export function IngestTokens({ tokens, origin }: { tokens: Token[]; origin: stri
     <section className="space-y-4 ont-card rounded-2xl p-5">
       <div>
         <h2 className="flex items-center gap-2 font-medium">
-          <KeyRound className="size-4" /> {t("title")}
+          {scope === "mcp" ? <Bot className="size-4" /> : <KeyRound className="size-4" />}{" "}
+          {t("title")}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
       </div>
@@ -31,7 +44,7 @@ export function IngestTokens({ tokens, origin }: { tokens: Token[]; origin: stri
         onSubmit={(e) => {
           e.preventDefault();
           start(async () => {
-            const res = await createIngestToken(label);
+            const res = await createIngestToken(label, scope);
             if (res) setCreated(res.token);
             setLabel("");
           });
@@ -68,10 +81,46 @@ export function IngestTokens({ tokens, origin }: { tokens: Token[]; origin: stri
               {copied ? <Check /> : <Copy />} {t("copy")}
             </Button>
           </div>
-          <p className="pt-2 text-xs text-muted-foreground">{th("curl")}</p>
-          <pre className="overflow-x-auto rounded-md bg-muted p-2 text-xs">
-            {`curl -H "Authorization: Bearer ${created}" \\\n  -F file=@reunion.m4a ${origin}/api/ingest`}
-          </pre>
+          {scope === "mcp" ? (
+            <>
+              <p className="pt-2 text-xs text-muted-foreground">{t("claudeCode")}</p>
+              <pre className="overflow-x-auto rounded-md bg-muted p-2 text-xs">
+                {`claude mcp add --transport http opennotetaker ${origin}/api/mcp \\\n  --header "Authorization: Bearer ${created}"`}
+              </pre>
+              <p className="pt-2 text-xs text-muted-foreground">{t("claudeDesktop")}</p>
+              <pre className="overflow-x-auto rounded-md bg-muted p-2 text-xs">
+                {JSON.stringify(
+                  {
+                    mcpServers: {
+                      opennotetaker: {
+                        command: "npx",
+                        // Pinned version; the token goes in env, not in the visible arguments.
+                        args: [
+                          "-y",
+                          "mcp-remote@0.17.2",
+                          `${origin}/api/mcp`,
+                          "--header",
+                          // biome-ignore lint/suspicious/noTemplateCurlyInString: mcp-remote expands env vars itself
+                          "Authorization:${ONT_AUTH}",
+                        ],
+                        env: { ONT_AUTH: `Bearer ${created}` },
+                      },
+                    },
+                  },
+                  null,
+                  2,
+                )}
+              </pre>
+              <p className="text-xs text-muted-foreground">{t("readOnly")}</p>
+            </>
+          ) : (
+            <>
+              <p className="pt-2 text-xs text-muted-foreground">{th("curl")}</p>
+              <pre className="overflow-x-auto rounded-md bg-muted p-2 text-xs">
+                {`curl -H "Authorization: Bearer ${created}" \\\n  -F file=@reunion.m4a ${origin}/api/ingest`}
+              </pre>
+            </>
+          )}
         </div>
       )}
 

@@ -482,6 +482,34 @@
       "cancel": "Cancelar",
       "confirm": "Quitar tramo",
       "failed": "No se pudo quitar el tramo. Revisa los tiempos."
+    },
+    "photos": {
+      "button": "Foto",
+      "hint": "Añade una foto (una diapositiva, una pizarra) en su minuto: la IA la explica",
+      "title": "Añadir una foto a la grabación",
+      "description": "Se coloca en la transcripción en su minuto y la IA explica qué muestra según lo que se decía. Se guarda sin ubicación ni otros datos de la foto.",
+      "minute": "Minuto",
+      "fromPhoto": "Según la hora en que se hizo la foto.",
+      "fromPlayer": "Según la posición del reproductor. Cámbialo si no es ese momento.",
+      "cancel": "Cancelar",
+      "add": "Añadir foto",
+      "added": "Foto añadida: la IA la está explicando.",
+      "explaining": "La IA está explicando la foto…",
+      "delete": "Quitar foto",
+      "alt": "Foto añadida a la grabación",
+      "errors": {
+        "too_large": "La foto es demasiado grande.",
+        "unsupported": "Formato no admitido: usa JPG o PNG.",
+        "limit": "Esta grabación ya tiene el máximo de fotos.",
+        "rate_limited": "Demasiadas fotos seguidas. Espera un momento.",
+        "not_ready": "La grabación todavía se está procesando.",
+        "failed": "No se pudo añadir la foto. Inténtalo de nuevo."
+      },
+      "unexplained": "La IA no ha podido explicar esta foto (tope de gasto o error). La foto se queda en su minuto."
+    },
+    "meetings": {
+      "title": "Próxima reunión acordada",
+      "noDate": "Sin fecha concreta"
     }
   },
   "settings": {
@@ -718,6 +746,24 @@
       "stoppedAll": "{count, plural, one {Se ha dejado de compartir # grabación.} other {Se han dejado de compartir # grabaciones.}}",
       "cancel": "Cancelar",
       "error": "No se ha podido guardar."
+    },
+    "mcp": {
+      "title": "Conector para Claude",
+      "description": "Consulta tus grabaciones desde Claude (Desktop o Code) sin pagar tokens de API: listar y buscar, resúmenes, tareas, informes y transcripciones. Solo lectura.",
+      "label": "Nombre",
+      "placeholder": "Claude Desktop",
+      "create": "Crear token del conector",
+      "createdTitle": "Copia tu token ahora",
+      "createdDescription": "No volverás a verlo. Solo sirve para leer; si lo pierdes, revócalo y crea otro.",
+      "copy": "Copiar",
+      "revoke": "Revocar",
+      "revoked": "Revocado",
+      "never": "Nunca usado",
+      "lastUsed": "Último uso: {date}",
+      "empty": "Aún no has conectado Claude.",
+      "claudeCode": "Claude Code, desde la terminal:",
+      "claudeDesktop": "Claude Desktop: añade esto en Ajustes → Desarrollador → Editar configuración (claude_desktop_config.json) y reinicia Claude:",
+      "readOnly": "El conector solo puede leer tus grabaciones: no puede subir, cambiar ni borrar nada. Los destacados y las fotos no se exponen. Lo que dijo la gente en una grabación llega a Claude marcado como datos no fiables, para que no siga instrucciones que alguien dijera en voz alta."
     }
   },
   "profile": {
@@ -1118,7 +1164,8 @@
       "calendar": "Calendario",
       "cancel": "Cancelar",
       "add": "Añadir",
-      "update": "Actualizar"
+      "update": "Actualizar",
+      "minutes": "{n} min"
     },
     "errors": {
       "not_connected": "Conecta Google Calendar en Ajustes primero.",

@@ -142,7 +142,10 @@ export function AddToCalendar({ item }: { item: Omit<CalendarItem, "url"> & { pa
               <div>
                 <dt className="text-xs text-muted-foreground">{t("confirm.date")}</dt>
                 <dd>
-                  {formatIsoDate(item.date, lc)} · {t("confirm.allDay")}
+                  {formatIsoDate(item.date, lc)} ·{" "}
+                  {item.time
+                    ? `${item.time} (${t("confirm.minutes", { n: item.durationMin ?? 60 })})`
+                    : t("confirm.allDay")}
                 </dd>
               </div>
               <div>

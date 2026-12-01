@@ -482,6 +482,34 @@
       "cancel": "Cancel",
       "confirm": "Remove stretch",
       "failed": "Couldn't remove the stretch. Check the times."
+    },
+    "photos": {
+      "button": "Photo",
+      "hint": "Add a photo (a slide, a whiteboard) at its minute: the AI explains it",
+      "title": "Add a photo to the recording",
+      "description": "It's placed in the transcript at its minute and the AI explains what it shows given what was being said. Saved without location or other photo data.",
+      "minute": "Minute",
+      "fromPhoto": "From when the photo was taken.",
+      "fromPlayer": "From the player's position. Change it if that's not the moment.",
+      "cancel": "Cancel",
+      "add": "Add photo",
+      "added": "Photo added: the AI is explaining it.",
+      "explaining": "The AI is explaining the photo…",
+      "delete": "Remove photo",
+      "alt": "Photo added to the recording",
+      "errors": {
+        "too_large": "The photo is too large.",
+        "unsupported": "Unsupported format: use JPG or PNG.",
+        "limit": "This recording already has the maximum number of photos.",
+        "rate_limited": "Too many photos in a row. Wait a moment.",
+        "not_ready": "The recording is still being processed.",
+        "failed": "Couldn't add the photo. Try again."
+      },
+      "unexplained": "The AI couldn't explain this photo (spending cap or an error). The photo stays at its minute."
+    },
+    "meetings": {
+      "title": "Follow-up meeting agreed",
+      "noDate": "No exact date"
     }
   },
   "settings": {
@@ -718,6 +746,24 @@
       "stoppedAll": "{count, plural, one {Stopped sharing # recording.} other {Stopped sharing # recordings.}}",
       "cancel": "Cancel",
       "error": "Couldn't save."
+    },
+    "mcp": {
+      "title": "Claude connector",
+      "description": "Ask Claude (Desktop or Code) about your recordings without paying for API tokens: list and search, summaries, tasks, reports and transcripts. Read-only.",
+      "label": "Name",
+      "placeholder": "Claude Desktop",
+      "create": "Create connector token",
+      "createdTitle": "Copy your token now",
+      "createdDescription": "You won't see it again. It can only read; if you lose it, revoke it and create another.",
+      "copy": "Copy",
+      "revoke": "Revoke",
+      "revoked": "Revoked",
+      "never": "Never used",
+      "lastUsed": "Last used: {date}",
+      "empty": "Claude isn't connected yet.",
+      "claudeCode": "Claude Code, from the terminal:",
+      "claudeDesktop": "Claude Desktop: add this in Settings → Developer → Edit config (claude_desktop_config.json) and restart Claude:",
+      "readOnly": "The connector can only read your recordings: it can't upload, change or delete anything. Highlights and photos aren't exposed. What people said in a recording reaches Claude marked as untrusted data, so it won't follow instructions someone said out loud."
     }
   },
   "profile": {
@@ -1094,7 +1140,8 @@
       "calendar": "Calendar",
       "cancel": "Cancel",
       "add": "Add",
-      "update": "Update"
+      "update": "Update",
+      "minutes": "{n} min"
     },
     "errors": {
       "not_connected": "Connect Google Calendar in Settings first.",

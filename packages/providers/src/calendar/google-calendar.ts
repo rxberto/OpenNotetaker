@@ -43,6 +43,12 @@ function nextDay(date: string): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** "YYYY-MM-DD" "HH:MM" + minutes → "YYYY-MM-DDTHH:MM:SS" (local wall-clock, no zone). */
+export function addMinutesLocal(date: string, time: string, minutes: number): string {
+  const d = new Date(new Date(`${date}T${time}:00Z`).getTime() + minutes * 60_000);
+  return d.toISOString().slice(0, 19);
+}
+
 export class GoogleCalendarClient {
   private readonly fetchImpl: Fetch;
 
@@ -97,15 +103,36 @@ export class GoogleCalendarClient {
   /** Creates the all-day event, or updates it (and un-cancels it) if it already exists. */
   async upsertAllDayEvent(
     calendarId: string,
-    e: { id: string; summary: string; date: string; description?: string; sourceUrl?: string },
+    e: {
+      id: string;
+      summary: string;
+      date: string;
+      description?: string;
+      sourceUrl?: string;
+      /** HH:MM local time + minutes: a timed event (a meeting) instead of an all-day one. */
+      time?: string;
+      durationMin?: number;
+      timeZone?: string;
+    },
   ): Promise<CalendarEventResult> {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date)) throw new CalendarError("Invalid date", 400);
     const body = {
       summary: e.summary.slice(0, 250),
       description: e.description?.slice(0, 4000),
-      start: { date: e.date },
-      end: { date: nextDay(e.date) }, // exclusive end: a one-day all-day event
-      transparency: "transparent", // a deadline doesn't block the day
+      ...(e.time && /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time)
+        ? {
+            start: { dateTime: `${e.date}T${e.time}:00`, timeZone: e.timeZone ?? "UTC" },
+            end: {
+              dateTime: addMinutesLocal(e.date, e.time, e.durationMin ?? 60),
+              timeZone: e.timeZone ?? "UTC",
+            },
+            transparency: "opaque", // a meeting blocks the slot
+          }
+        : {
+            start: { date: e.date },
+            end: { date: nextDay(e.date) }, // exclusive end: a one-day all-day event
+            transparency: "transparent", // a deadline doesn't block the day
+          }),
       status: "confirmed",
       ...(e.sourceUrl ? { source: { title: "OpenNotetaker", url: e.sourceUrl } } : {}),
     };

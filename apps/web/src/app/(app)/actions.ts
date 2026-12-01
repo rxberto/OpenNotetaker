@@ -38,8 +38,11 @@ export async function deleteRecording(id: string) {
   if (!rec) return;
   await getDb().delete(schema.recordings).where(eq(schema.recordings.id, rec.id));
   if (rec.audioRef) {
+    // The recording's own folder (audio + photos), and only when the layout is exactly
+    // <user>/<recording>/…: anything else deletes just the audio file, never more.
+    const folder = path.posix.dirname(rec.audioRef);
     await getStorage()
-      .delete(path.posix.dirname(rec.audioRef))
+      .delete(folder === `${rec.userId}/${rec.id}` ? folder : rec.audioRef)
       .catch(() => {});
   }
   revalidatePath("/", "layout");
@@ -184,12 +187,25 @@ export async function renameSpeaker(id: string, label: string, name: string | nu
   revalidatePath(`/recordings/${rec.id}`);
 }
 
-/** Returns the token once; only its hash is stored. */
-export async function createIngestToken(label: string): Promise<{ token: string } | null> {
+/**
+ * Returns the token once; only its hash is stored. `scope` limits it: "ingest" only uploads
+ * audio, "mcp" only reads (the Claude connector).
+ */
+export async function createIngestToken(
+  label: string,
+  scope: "ingest" | "mcp" = "ingest",
+): Promise<{ token: string } | null> {
   const userId = await requireUser();
-  const clean = label.trim().slice(0, 60) || "Atajo de iOS";
+  if (scope !== "ingest" && scope !== "mcp") return null;
+  const fallback = scope === "mcp" ? "Claude" : "Atajo de iOS";
+  const clean = label.trim().slice(0, 60) || fallback;
   const { token, hash } = generateIngestToken();
-  await getDb().insert(schema.ingestTokens).values({ userId, label: clean, tokenHash: hash });
+  await getDb()
+    .insert(schema.ingestTokens)
+    .values({ userId, label: clean, tokenHash: hash, scope });
+  await getDb()
+    .insert(schema.auditLog)
+    .values({ userId, action: `token.${scope}.created`, target: clean });
   revalidatePath("/settings");
   return { token };
 }
@@ -289,4 +305,20 @@ export async function removeStretch(id: string, start: number, end: number) {
   await sendTrim(rec.id, a.data, b.data);
   revalidatePath(`/recordings/${rec.id}`);
   return true;
+}
+
+/** Removes a photo from the timeline (row and file). */
+export async function deletePhoto(photoId: string) {
+  const userId = await requireUser();
+  if (!uuid.safeParse(photoId).success) return;
+  const P = schema.photos;
+  const [row] = await getDb()
+    .delete(P)
+    .where(and(eq(P.id, photoId), eq(P.userId, userId)))
+    .returning({ recordingId: P.recordingId, ref: P.ref });
+  if (!row) return;
+  await getStorage()
+    .delete(row.ref)
+    .catch(() => {});
+  revalidatePath(`/recordings/${row.recordingId}`);
 }

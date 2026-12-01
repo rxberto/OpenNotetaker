@@ -179,7 +179,14 @@ export async function listIngestTokens(userId: string) {
   return getDb().query.ingestTokens.findMany({
     where: eq(schema.ingestTokens.userId, userId),
     orderBy: desc(schema.ingestTokens.createdAt),
-    columns: { id: true, label: true, lastUsedAt: true, revokedAt: true, createdAt: true },
+    columns: {
+      id: true,
+      label: true,
+      scope: true,
+      lastUsedAt: true,
+      revokedAt: true,
+      createdAt: true,
+    },
   });
 }
 

@@ -40,6 +40,13 @@ export class FixtureLlmProvider implements LlmProvider {
     };
   }
 
+  async describeImage() {
+    return {
+      text: "La diapositiva muestra el **plan del piloto**: tres semanas con dos departamentos y la integración con el ERP **antes del 15 de enero**, justo lo que se estaba comentando.",
+      usage: { units: 0, unit: "tokens" as const, costEur: 0 },
+    };
+  }
+
   async *chat(messages: Msg[]): AsyncIterable<ChatChunk> {
     const last = messages.at(-1)?.content ?? "";
     const global = messages[0]?.content.includes("<index>") ?? false;

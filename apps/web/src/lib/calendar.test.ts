@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildIcs, googleCalendarUrl, icsEscape, icsFold } from "./calendar";
+import { buildIcs, googleCalendarUrl, icsEscape, icsFold, meetingUid } from "./calendar";
 
 const item = {
   uid: "deadline-abc-0",
@@ -52,5 +52,37 @@ describe("googleCalendarUrl", () => {
     expect(
       new URL(googleCalendarUrl({ ...item, date: "2026-12-31" })).searchParams.get("dates"),
     ).toBe("20261231/20270101");
+  });
+});
+
+describe("timed events (follow-up meetings)", () => {
+  const meeting = {
+    uid: "meeting-x-0",
+    title: "Revisión del piloto",
+    date: "2026-12-14",
+    time: "11:00",
+    durationMin: 45,
+  };
+  it("ICS gets a start and end time and blocks the slot", () => {
+    const ics = buildIcs([meeting], { name: "x", now: new Date("2026-11-30T00:00:00Z") });
+    expect(ics).toContain("DTSTART:20261214T110000");
+    expect(ics).toContain("DTEND:20261214T114500");
+    expect(ics).toContain("TRANSP:OPAQUE");
+  });
+  it("the Google link carries the time range", () => {
+    expect(googleCalendarUrl(meeting)).toContain("dates=20261214T110000%2F20261214T114500");
+  });
+  it("an invalid time falls back to an all-day event", () => {
+    const ics = buildIcs([{ ...meeting, time: "25:00" }], { name: "x" });
+    expect(ics).toContain("DTSTART;VALUE=DATE:20261214");
+  });
+});
+
+describe("meetingUid", () => {
+  const m = { title: "Revisión", date: "2026-12-14", time: "11:00" };
+  it("depends on the meeting, not on its position", () => {
+    expect(meetingUid("r", m)).toBe(meetingUid("r", { ...m }));
+    expect(meetingUid("r", m)).not.toBe(meetingUid("r", { ...m, time: "12:00" }));
+    expect(meetingUid("r", m)).toMatch(/^meeting-r-[0-9a-f]{8}$/);
   });
 });

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatClock } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { PhotoCard, type PhotoItem } from "./photos";
 import { usePlayer } from "./player";
 import { SpeakerNameDialog } from "./speaker-name-dialog";
 import type { SpeakerInfo } from "./speakers";
@@ -39,6 +40,7 @@ export function TranscriptView({
   me = null,
   chapters: rawChapters = [],
   highlights = [],
+  photos = [],
 }: {
   segments: TimedSegment[];
   speakers: Record<string, SpeakerInfo>;
@@ -53,6 +55,8 @@ export function TranscriptView({
   chapters?: Chapter[];
   /** The user's highlights: their spans are marked in the text. */
   highlights?: { start: number; end: number }[];
+  /** Photos placed on the timeline: shown after the turn they were taken in. */
+  photos?: PhotoItem[];
 }) {
   const t = useTranslations("recording.transcript");
   const { currentTime, seek } = usePlayer();
@@ -231,6 +235,14 @@ export function TranscriptView({
                     })}
                   </p>
                 </div>
+                {!q &&
+                  photos
+                    .filter(
+                      (p) =>
+                        (n === 0 || p.t >= turn.start) &&
+                        (n === turns.length - 1 || p.t < (turns[n + 1]?.start ?? Infinity)),
+                    )
+                    .map((p) => <PhotoCard key={p.id} photo={p} readOnly={!recordingId} />)}
               </li>
             );
           })}

@@ -17,6 +17,14 @@ describe("LocalStorageProvider", () => {
     await expect(storage.size("u1/rec/original.mp3")).rejects.toThrow();
   });
 
+  it("deleting a recording's folder removes its audio and photos", async () => {
+    await storage.put("u1/rec2/original.mp3", Readable.from(["a"]), "audio/mpeg");
+    await storage.put("u1/rec2/photos/p.jpg", Readable.from(["b"]), "image/jpeg");
+    await storage.delete("u1/rec2");
+    await expect(storage.size("u1/rec2/original.mp3")).rejects.toThrow();
+    await expect(storage.size("u1/rec2/photos/p.jpg")).rejects.toThrow();
+  });
+
   it("rejects refs that escape the root", () => {
     expect(() => storage.resolve("../etc/passwd")).toThrow(/escapes/);
   });

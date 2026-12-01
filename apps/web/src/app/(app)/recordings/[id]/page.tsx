@@ -9,6 +9,8 @@ import { EditableTitle } from "@/components/recording/editable-title";
 import { HighlightButton, HighlightsList } from "@/components/recording/highlights";
 import { Infographic } from "@/components/recording/infographic";
 import { InsightsView } from "@/components/recording/insights-view";
+import { NextMeetings } from "@/components/recording/next-meetings";
+import { PhotoButton } from "@/components/recording/photos";
 import { AudioPlayer, PlayerProvider } from "@/components/recording/player";
 import { ProcessingState } from "@/components/recording/processing-state";
 import { PdfButton, RecordingMenu } from "@/components/recording/recording-actions";
@@ -24,6 +26,7 @@ import { StatusBadge } from "@/components/recordings/status-badge";
 import { formatDateTime, formatDuration, formatEur } from "@/lib/format";
 import { listHighlights } from "@/lib/server/highlights";
 import { getIntlLocale } from "@/lib/server/locale";
+import { listPhotos } from "@/lib/server/photos";
 import { ACTIVE_STATUSES, getRecordingChat, getRecordingDetail } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
 import { availableSttProviders, retranscribeEstimateEur } from "@/lib/server/stt";
@@ -45,10 +48,11 @@ export default async function RecordingPage({
   const me = session?.user?.name ?? null;
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const [detail, chat, highlights] = await Promise.all([
+  const [detail, chat, highlights, photos] = await Promise.all([
     getRecordingDetail(userId, id),
     getRecordingChat(userId, id),
     listHighlights(userId, id),
+    listPhotos(userId, id),
   ]);
   if (!detail) notFound();
 
@@ -102,7 +106,7 @@ export default async function RecordingPage({
       }}
       startAt={Number.isFinite(startAt) && startAt > 0 ? startAt : undefined}
     >
-      <AutoRefresh active={processing} />
+      <AutoRefresh active={processing || photos.some((p) => p.pending)} />
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-16 max-md:pb-28 sm:px-8">
         <header className="flex items-start justify-between gap-4">
           <div className="min-w-0 space-y-1.5">
@@ -154,7 +158,14 @@ export default async function RecordingPage({
               seed={recording.id}
               extra={
                 recording.status === "done" && segments.length > 0 ? (
-                  <HighlightButton recordingId={recording.id} />
+                  <>
+                    <PhotoButton
+                      recordingId={recording.id}
+                      recordedAt={recording.recordedAt?.toISOString() ?? null}
+                      durationS={recording.durationS}
+                    />
+                    <HighlightButton recordingId={recording.id} />
+                  </>
                 ) : null
               }
             />
@@ -179,6 +190,11 @@ export default async function RecordingPage({
             tabs={{
               summary: (
                 <div className="space-y-5">
+                  <NextMeetings
+                    recordingId={recording.id}
+                    title={title}
+                    meetings={analysis.meetings ?? []}
+                  />
                   <HighlightsList items={highlights} />
                   <SummaryView analysis={analysis} />
                 </div>
@@ -235,6 +251,7 @@ export default async function RecordingPage({
                   userNames={recording.speakerNames}
                   me={me}
                   highlights={highlights}
+                  photos={photos}
                   chapters={analysis.topics.map((c) => ({ name: c.name, start: c.start }))}
                 />
               ),
