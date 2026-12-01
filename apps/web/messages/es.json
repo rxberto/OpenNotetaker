@@ -206,7 +206,8 @@
       "routes": {
         "long_audio": "grabación larga, procesada de una vez",
         "failover": "respaldo: el otro proveedor falló",
-        "quality": "repetida con el otro proveedor por calidad"
+        "quality": "repetida con el otro proveedor por calidad",
+        "split": "separada de otra grabación"
       },
       "speakerName": {
         "hint": "Toca para ponerle nombre",
@@ -220,7 +221,19 @@
         "voiceConsent": "Doy mi consentimiento para que se cree mi huella de voz (dato biométrico) a partir de esta grabación, cifrada y solo en mi servidor, para reconocerme en las próximas. Puedo borrarla en Ajustes → Perfil.",
         "voiceQueued": "Aprendiendo tu voz… En las próximas grabaciones te reconocerá."
       },
-      "chapters": "Capítulos"
+      "chapters": "Capítulos",
+      "correct": "Corregir texto",
+      "correcting": {
+        "hint": "Toca una frase para corregirla. Cuando acabes, rehaz el análisis para que use el texto corregido.",
+        "redo": "Rehacer análisis",
+        "redoing": "Rehaciendo el análisis con el texto corregido…",
+        "title": "Corregir la frase del {time}",
+        "description": "Arregla un nombre, una cifra o una palabra mal entendida. El audio no cambia.",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "saved": "Frase corregida.",
+        "failed": "No se pudo guardar la corrección."
+      }
     },
     "tasks": {
       "actionItems": "Tareas",
@@ -465,24 +478,6 @@
         "failed": "No se pudo crear el destacado. Inténtalo de nuevo."
       }
     },
-    "trim": {
-      "menu": "Quitar un tramo",
-      "title": "Quitar un tramo de la grabación",
-      "description": "Por ejemplo, cuando alguien sale de la sala y se habla de otra cosa. Elige desde dónde hasta dónde.",
-      "from": "Desde",
-      "to": "Hasta",
-      "useCurrent": "Usar la posición actual ({time})",
-      "summary": "Se quitarán {length} de audio (de {from} a {to}).",
-      "effects": {
-        "audio": "Desaparece del audio y de la transcripción; lo de después se adelanta.",
-        "analysis": "El resumen, el informe y las tareas se rehacen sin ese tramo (una llamada a la IA).",
-        "chat": "Se borra el chat de esta grabación y los destacados de ese tramo.",
-        "outside": "No se puede deshacer. Las copias fuera de la app (Plaud, Drive, copias de seguridad) no cambian."
-      },
-      "cancel": "Cancelar",
-      "confirm": "Quitar tramo",
-      "failed": "No se pudo quitar el tramo. Revisa los tiempos."
-    },
     "photos": {
       "button": "Foto",
       "hint": "Añade una foto (una diapositiva, una pizarra) en su minuto: la IA la explica",
@@ -510,6 +505,55 @@
     "meetings": {
       "title": "Próxima reunión acordada",
       "noDate": "Sin fecha concreta"
+    },
+    "edit": {
+      "menu": "Editar grabación",
+      "title": "Editar grabación",
+      "modes": {
+        "remove": "Quitar tramo",
+        "separate": "Separar",
+        "trim": "Recortar"
+      },
+      "description": {
+        "remove": "Quita un trozo: alguien sale de la sala, una pausa, algo privado.",
+        "separate": "Saca un trozo a una grabación nueva, con su propia transcripción, resumen y tareas.",
+        "trim": "Quita el principio y/o el final (deja vacío lo que no quieras recortar)."
+      },
+      "from": "Desde",
+      "to": "Hasta",
+      "trim": {
+        "from": "Empieza en",
+        "to": "Acaba en"
+      },
+      "useCurrent": "Usar la posición actual ({time})",
+      "newTitle": "Título de la nueva grabación",
+      "newTitlePlaceholder": "Opcional",
+      "move": "Quitarlo también de esta grabación (si no, se copia)",
+      "summary": {
+        "remove": "Se quitarán {length} de audio.",
+        "separate": "Nueva grabación de {length} (de {from} a {to})."
+      },
+      "effects": {
+        "audio": "Desaparece del audio y de la transcripción; lo de después se adelanta.",
+        "analysis": "El resumen, el informe y las tareas se rehacen sin ese tramo (una llamada a la IA).",
+        "chat": "Se borra el chat de esta grabación y los destacados y fotos de ese tramo.",
+        "outside": "No se puede deshacer. Las copias fuera de la app (Plaud, Drive, copias de seguridad) no cambian.",
+        "newRecording": "La nueva grabación tendrá su audio, su transcripción, sus fotos y destacados de ese tramo, y su propio análisis (una llamada a la IA).",
+        "movedOut": "De esta grabación se quita ese tramo (no se puede deshacer) y su análisis se rehace.",
+        "copyOnly": "Esta grabación no cambia."
+      },
+      "cancel": "Cancelar",
+      "confirm": {
+        "remove": "Quitar tramo",
+        "separate": "Crear grabación",
+        "trim": "Recortar"
+      },
+      "done": {
+        "remove": "Quitando el tramo… El análisis se rehace en un momento.",
+        "separate": "Creando la nueva grabación… Aparecerá en tu lista en un momento.",
+        "trim": "Recortando… El análisis se rehace en un momento."
+      },
+      "failed": "No se pudo editar la grabación. Revisa los tiempos."
     }
   },
   "settings": {

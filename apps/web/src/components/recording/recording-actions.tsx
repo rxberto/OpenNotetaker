@@ -45,8 +45,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { EditDialog } from "./edit-dialog";
 import { usePdfDownload } from "./pdf-download";
-import { TrimDialog } from "./trim-dialog";
 
 /** Prominent PDF download, next to the title. */
 export function PdfButton({ id }: { id: string }) {
@@ -136,7 +136,7 @@ export function RecordingMenu({
           )}
           {trimDurationS ? (
             <DropdownMenuItem onClick={() => setTrimming(true)}>
-              <Scissors /> {t("trim.menu")}
+              <Scissors /> {t("edit.menu")}
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuSeparator />
@@ -147,7 +147,7 @@ export function RecordingMenu({
       </DropdownMenu>
       {pdf.overlay}
       {trimDurationS ? (
-        <TrimDialog id={id} durationS={trimDurationS} open={trimming} onOpenChange={setTrimming} />
+        <EditDialog id={id} durationS={trimDurationS} open={trimming} onOpenChange={setTrimming} />
       ) : null}
       {retranscribe && (
         <AlertDialog open={confirmStt} onOpenChange={setConfirmStt}>

@@ -87,14 +87,20 @@ export async function sendVoiceEnroll(userId: string, recordingId: string, label
   await b.send("voice.enroll", { userId, recordingId, label }, { singletonKey: `voice:${userId}` });
 }
 
-/** "Remove a stretch" (one job per request; the worker serialises work on a recording). */
-export async function sendTrim(recordingId: string, start: number, end: number) {
-  const b = await getBoss();
-  await b.send("pipeline.trim", { recordingId, start, end });
-}
-
 /** The worker explains a new photo in the context of what was being said at that minute. */
 export async function sendPhotoDescribe(photoId: string) {
   const b = await getBoss();
   await b.send("photo.describe", { photoId }, { singletonKey: `photo:${photoId}` });
+}
+
+/** "Edit the recording": stretches to remove and/or one to separate into a new recording. */
+export async function sendEdit(
+  recordingId: string,
+  edit: {
+    remove: { start: number; end: number }[];
+    extract: { start: number; end: number; title: string | null } | null;
+  },
+) {
+  const b = await getBoss();
+  await b.send("pipeline.trim", { recordingId, ...edit });
 }

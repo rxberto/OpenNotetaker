@@ -1,15 +1,17 @@
 "use client";
 
 import type { TimedSegment } from "@opennotetaker/audio";
-import { Search } from "lucide-react";
+import { PencilLine, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { formatClock } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PhotoCard, type PhotoItem } from "./photos";
 import { usePlayer } from "./player";
 import { SpeakerNameDialog } from "./speaker-name-dialog";
 import type { SpeakerInfo } from "./speakers";
+import { CorrectBanner, SegmentEditor } from "./transcript-edit";
 
 type Turn = { speaker: string; start: number; segments: TimedSegment[] };
 export type Chapter = { name: string; start: number };
@@ -62,6 +64,8 @@ export function TranscriptView({
   const { currentTime, seek } = usePlayer();
   const [query, setQuery] = useState("");
   const [naming, setNaming] = useState<string | null>(null);
+  const [correcting, setCorrecting] = useState(false);
+  const [editing, setEditing] = useState<TimedSegment | null>(null);
   const q = query.trim().toLowerCase();
   const filtered = useMemo(
     () => (q ? segments.filter((s) => s.text.toLowerCase().includes(q)) : segments),
@@ -137,15 +141,28 @@ export function TranscriptView({
         </div>
       )}
       <div className="min-w-0 space-y-4">
-        <label className="flex items-center gap-2 rounded-full border bg-card px-4 py-2">
-          <Search className="size-4 text-muted-foreground" aria-hidden />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("search")}
-            className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-          />
-        </label>
+        <div className="flex items-center gap-2">
+          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full border bg-card px-4 py-2">
+            <Search className="size-4 text-muted-foreground" aria-hidden />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("search")}
+              className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            />
+          </label>
+          {recordingId && (
+            <Button
+              variant={correcting ? "default" : "outline"}
+              size="sm"
+              className="shrink-0 rounded-full"
+              onClick={() => setCorrecting((c) => !c)}
+            >
+              <PencilLine /> <span className="max-sm:sr-only">{t("correct")}</span>
+            </Button>
+          )}
+        </div>
+        {recordingId && correcting && <CorrectBanner recordingId={recordingId} />}
         {source && (
           <p className="text-xs text-muted-foreground">
             {t("source", {
@@ -221,7 +238,7 @@ export function TranscriptView({
                         <button
                           type="button"
                           key={`${s.start}-${s.end}`}
-                          onClick={() => seek(s.start)}
+                          onClick={() => (correcting ? setEditing(s) : seek(s.start))}
                           data-active={active || undefined}
                           className={cn(
                             "rounded px-0.5 text-left transition-colors hover:bg-muted",
@@ -247,6 +264,13 @@ export function TranscriptView({
             );
           })}
         </ol>
+        {recordingId && editing && (
+          <SegmentEditor
+            recordingId={recordingId}
+            segment={editing}
+            onClose={() => setEditing(null)}
+          />
+        )}
         {recordingId && naming && (
           <SpeakerNameDialog
             recordingId={recordingId}

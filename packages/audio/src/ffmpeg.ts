@@ -120,22 +120,25 @@ export async function speechProfile(
 }
 
 /**
- * Removes [start, end) from the audio and joins the rest (AAC in .m4a, re-encoded so the cut is
- * exact and no audio from the stretch survives in the file).
+ * Writes only `keep` (sorted ranges of the original) joined together, as AAC in .m4a. Re-encoded
+ * so cuts are exact and nothing outside `keep` survives in the file. Covers removing stretches
+ * (keep = what's left) and extracting one (keep = that stretch).
  */
-export async function cutAudio(
+export async function keepAudio(
   input: string,
   output: string,
-  span: { start: number; end: number; durationS: number },
+  keep: { start: number; end: number }[],
   ffmpeg = "ffmpeg",
 ): Promise<void> {
-  const head = span.start > 0.05;
-  const tail = span.end < span.durationS - 0.05;
-  const parts: string[] = [];
-  if (head) parts.push(`[0:a]atrim=end=${span.start.toFixed(3)},asetpts=PTS-STARTPTS[a0]`);
-  if (tail) parts.push(`[0:a]atrim=start=${span.end.toFixed(3)},asetpts=PTS-STARTPTS[a1]`);
+  if (keep.length === 0) throw new UnsupportedAudioError("nothing to keep");
+  const parts = keep.map(
+    (r, i) =>
+      `[0:a]atrim=start=${r.start.toFixed(3)}:end=${r.end.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`,
+  );
   const join =
-    head && tail ? "[a0][a1]concat=n=2:v=0:a=1[out]" : head ? "[a0]anull[out]" : "[a1]anull[out]";
+    keep.length > 1
+      ? `${keep.map((_, i) => `[a${i}]`).join("")}concat=n=${keep.length}:v=0:a=1[out]`
+      : "[a0]anull[out]";
   const args = ["-hide_banner", "-loglevel", "error", "-y", "-i", input, "-vn"];
   args.push("-filter_complex", [...parts, join].join(";"), "-map", "[out]");
   args.push("-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", output);
@@ -144,4 +147,18 @@ export async function cutAudio(
   } catch {
     throw new UnsupportedAudioError("ffmpeg could not cut the audio");
   }
+}
+
+/** Removes [start, end) from the audio (see keepAudio). */
+export async function cutAudio(
+  input: string,
+  output: string,
+  span: { start: number; end: number; durationS: number },
+  ffmpeg = "ffmpeg",
+): Promise<void> {
+  const keep = [
+    { start: 0, end: span.start },
+    { start: span.end, end: span.durationS },
+  ].filter((r) => r.end - r.start > 0.05);
+  await keepAudio(input, output, keep, ffmpeg);
 }

@@ -1,16 +1,16 @@
 "use server";
 
 import path from "node:path";
-import { validSpan } from "@opennotetaker/audio";
+import { validSpans } from "@opennotetaker/audio";
 import { schema } from "@opennotetaker/db";
 import { ANALYSIS_PROMPT_VERSION, PERSONAS } from "@opennotetaker/prompts";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { createHighlight } from "@/lib/server/highlights";
-import { enqueue, sendRetranscribe, sendTrim, sendVoiceEnroll } from "@/lib/server/queue";
+import { enqueue, sendEdit, sendRetranscribe, sendVoiceEnroll } from "@/lib/server/queue";
 import { currentUserId } from "@/lib/server/session";
 import { getStorage } from "@/lib/server/storage";
 import { sttProviderAvailable } from "@/lib/server/stt";
@@ -287,26 +287,6 @@ export async function deleteHighlight(highlightId: string) {
   if (row) revalidatePath(`/recordings/${row.recordingId}`);
 }
 
-/**
- * "Remove a stretch" [start, end) from a finished recording: the worker cuts it out of the audio,
- * the transcript and everything derived, then redoes the analysis. Irreversible.
- */
-export async function removeStretch(id: string, start: number, end: number) {
-  const userId = await requireUser();
-  const rec = await ownRecording(userId, id);
-  const a = Second.safeParse(start);
-  const b = Second.safeParse(end);
-  if (!rec || !a.success || !b.success || rec.status !== "done" || !rec.durationS) return false;
-  if (!validSpan(a.data, b.data, rec.durationS)) return false;
-  await getDb()
-    .update(schema.recordings)
-    .set({ status: "analyzing" })
-    .where(eq(schema.recordings.id, rec.id));
-  await sendTrim(rec.id, a.data, b.data);
-  revalidatePath(`/recordings/${rec.id}`);
-  return true;
-}
-
 /** Removes a photo from the timeline (row and file). */
 export async function deletePhoto(photoId: string) {
   const userId = await requireUser();
@@ -321,4 +301,95 @@ export async function deletePhoto(photoId: string) {
     .delete(row.ref)
     .catch(() => {});
   revalidatePath(`/recordings/${row.recordingId}`);
+}
+
+const SpanInput = z.object({ start: Second, end: Second });
+const EditInput = z.object({
+  remove: z.array(SpanInput).max(10),
+  extract: z
+    .object({
+      start: Second,
+      end: Second,
+      title: z.string().trim().max(200).nullable(),
+      /** false = move it out (also removed from this recording). */
+      keepInOriginal: z.boolean(),
+    })
+    .nullable(),
+});
+export type EditInput = z.infer<typeof EditInput>;
+
+/**
+ * "Edit the recording": remove stretches (a break, trimming the start or end) and/or separate
+ * one into a new recording (copied, or moved out). The worker does it in one job; the analysis
+ * is redone once. Irreversible for what is removed.
+ */
+export async function editRecording(id: string, input: EditInput) {
+  const userId = await requireUser();
+  const rec = await ownRecording(userId, id);
+  const parsed = EditInput.safeParse(input);
+  if (!rec || !parsed.success || rec.status !== "done" || !rec.durationS) return false;
+  const { extract } = parsed.data;
+  const remove = [...parsed.data.remove];
+  if (extract) {
+    if (!(extract.end - extract.start >= 1 && extract.end <= rec.durationS + 0.5)) return false;
+    if (!extract.keepInOriginal) remove.push({ start: extract.start, end: extract.end });
+  }
+  if (remove.length === 0 && !extract) return false;
+  if (remove.length > 0 && !validSpans(remove, rec.durationS)) return false;
+  await getDb()
+    .update(schema.recordings)
+    .set({ status: "analyzing" })
+    .where(eq(schema.recordings.id, rec.id));
+  await sendEdit(rec.id, {
+    remove,
+    extract: extract ? { start: extract.start, end: extract.end, title: extract.title } : null,
+  });
+  revalidatePath("/", "layout");
+  return true;
+}
+
+/**
+ * Corrects the text of one transcript segment (a misheard name, a wrong figure). The segment is
+ * found by its start time in the latest transcript. The analysis is not redone automatically:
+ * the user does it once after correcting (redoAnalysis).
+ */
+export async function editSegment(id: string, start: number, text: string) {
+  const userId = await requireUser();
+  const rec = await ownRecording(userId, id);
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!rec || !Second.safeParse(start).success || !clean || clean.length > 2000) return false;
+  const T = schema.transcripts;
+  const latest = await getDb().query.transcripts.findFirst({
+    where: eq(T.recordingId, rec.id),
+    orderBy: desc(T.createdAt),
+    columns: { id: true, segments: true },
+  });
+  if (!latest) return false;
+  const i = latest.segments.findIndex((s) => Math.abs(s.start - start) < 0.01);
+  if (i < 0) return false;
+  const segments = latest.segments.map((s, j) => (j === i ? { ...s, text: clean } : s));
+  await getDb()
+    .update(T)
+    .set({ segments, text: segments.map((s) => s.text).join(" ") })
+    .where(eq(T.id, latest.id));
+  await getDb()
+    .insert(schema.auditLog)
+    .values({ userId, action: "transcript.edited", target: rec.id });
+  revalidatePath(`/recordings/${rec.id}`);
+  return true;
+}
+
+/** Redoes the analysis on the current transcript (after corrections). One LLM call. */
+export async function redoAnalysis(id: string) {
+  const userId = await requireUser();
+  const rec = await ownRecording(userId, id);
+  if (rec?.status !== "done") return false;
+  await getDb().delete(schema.analyses).where(eq(schema.analyses.recordingId, rec.id));
+  await getDb()
+    .update(schema.recordings)
+    .set({ status: "transcribed" })
+    .where(eq(schema.recordings.id, rec.id));
+  await enqueue("analyze", rec.id, `analyze:redo:${Date.now()}`);
+  revalidatePath(`/recordings/${rec.id}`);
+  return true;
 }
