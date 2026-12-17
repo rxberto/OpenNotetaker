@@ -1,6 +1,7 @@
 import { loadWebEnv } from "@opennotetaker/config";
+import { speakerWord } from "@opennotetaker/report";
 import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { TaskBoard } from "@/components/tasks/task-board";
 import { listAllTasks } from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
@@ -11,7 +12,7 @@ export default async function TasksPage() {
   const userId = await currentUserId();
   if (!userId) redirect("/login");
   const t = await getTranslations("tasks");
-  const tasks = await listAllTasks(userId);
+  const tasks = await listAllTasks(userId, speakerWord(await getLocale()));
   const open = tasks.filter((x) => x.status === "open").length;
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pt-2 pb-16 sm:pt-12">

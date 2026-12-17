@@ -50,6 +50,7 @@ Tener una "Plaud propia" funcionando en uso real en 3–4 semanas y publicarla c
 - **Verificado (2026-11-28):** Plaud no publica una API REST para cuentas personales; su servidor MCP oficial (`mcp.plaud.ai`) expone OAuth 2.1 + PKCE con registro dinámico de clientes y las herramientas `list_files` / `get_file` (URL temporal del audio). Es la vía usada. **Pendiente con cuenta real:** que una cuenta gratuita pueda listar y descargar, formato del audio, nombres exactos de campos y condiciones de uso (no publicadas).
 - `RecordingSource` de Plaud: consulta configurable (cada 5 minutos por defecto), cursor persistente e idempotencia por `external_id`.
 - Opción desactivada por defecto: borrar el audio de la nube de Plaud una vez archivado en Drive.
+- «Procesar automáticamente» (activado por defecto, 17-12-2026): desactivado, las grabaciones llegan, se pueden escuchar y esperan a que se pulse «Generar» (sin gasto hasta entonces).
 - Plan B si la API no sirve: el Atajo de iOS (compartir desde la app de Plaud) queda como vía oficial.
 
 **Hecho cuando:** grabo con el Plaud, sincronizo con la app y el informe aparece en OpenNotetaker sin tocar nada.

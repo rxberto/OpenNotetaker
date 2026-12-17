@@ -1,4 +1,4 @@
-export const ANALYSIS_PROMPT_VERSION = "analysis.v2.5";
+export const ANALYSIS_PROMPT_VERSION = "analysis.v2.6";
 
 export interface TranscriptSegment {
   start: number;
@@ -41,6 +41,11 @@ Reglas:
   si no, null. El usuario es "yo" si el perfil de contexto lo identifica.
 - Las etiquetas de hablante pueden venir de trozos distintos (p. ej. "S1-2"): si por el
   contenido son la misma persona que otra etiqueta, dales el mismo suggested_name.
+- Las etiquetas (S1, S2…) son internas: el lector nunca las ve. Van solo en speaker_map y en
+  los campos speaker. En el texto (tldr, bullets, informe, said, bloques…) nunca escribas
+  "S1" ni "S2": usa el nombre si se conoce o una descripción natural ("el cliente", "la
+  profesora", "otra participante"). En owner, who y to_whom pon el nombre si se conoce; si no,
+  la etiqueta (la aplicación la cambia por el nombre que le dé el usuario).
 - action_items: solo tareas concretas con un verbo de acción. No incluyas ideas vagas.
 - commitments: promesas explícitas ("te mando", "me encargo de", "lo tienes el lunes").
 - Longitudes: title ≤ 80 caracteres, tldr de 2–3 frases, cada bullet de una línea,

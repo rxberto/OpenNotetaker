@@ -793,5 +793,55 @@ assert(
   "deleting a recording trashes its Drive folder",
 );
 
+// Automatic processing off: a new Plaud recording is downloaded and then waits, spending
+// nothing, until the user presses "Generate". (The demo recording was just deleted, so the
+// next sync imports it again as new.)
+assert(
+  sql(`select auto_process_plaud from user_settings where user_id = '${userId}'`) === "t",
+  "Plaud recordings are processed automatically by default",
+);
+await callAction("toggleAutoProcess", [false], "/settings");
+assert(
+  sql(`select auto_process_plaud from user_settings where user_id = '${userId}'`) === "f",
+  "automatic processing can be turned off in Settings",
+);
+await callAction("syncPlaudNow", [], "/settings");
+let heldId = "";
+let heldStatus = "";
+for (let i = 0; i < 60 && heldStatus !== "stored"; i++) {
+  await new Promise((r) => setTimeout(r, 1000));
+  const row = sql(
+    `select id || '|' || status from recordings where user_id = '${userId}' and source = 'plaud'`,
+  );
+  [heldId, heldStatus] = row ? row.split("|") : ["", ""];
+}
+await new Promise((r) => setTimeout(r, 5000)); // it must stay there, not move on by itself
+assert(
+  sql(`select status || '|' || awaiting_generate from recordings where id = '${heldId}'`) ===
+    "stored|true" &&
+    sql(`select audio_ref is not null from recordings where id = '${heldId}'`) === "t" &&
+    sql(`select count(*) from transcripts where recording_id = '${heldId}'`) === "0" &&
+    sql(`select count(*) from usage_ledger where recording_id = '${heldId}'`) === "0",
+  "with automatic processing off the audio is downloaded and waits, nothing spent",
+);
+const heldPage = await (
+  await fetch(`${BASE}/recordings/${heldId}`, { headers: { cookie } })
+).text();
+assert(
+  heldPage.includes("Aún sin transcribir") && heldPage.includes("Por generar"),
+  "the recording shows the Generate button",
+);
+await callAction("generateRecording", [heldId], `/recordings/${heldId}`);
+let generated = "";
+for (let i = 0; i < 90 && generated !== "done" && generated !== "failed"; i++) {
+  await new Promise((r) => setTimeout(r, 1000));
+  generated = sql(`select status from recordings where id = '${heldId}'`);
+}
+assert(
+  generated === "done" &&
+    sql(`select awaiting_generate from recordings where id = '${heldId}'`) === "f",
+  `"Generate" transcribes and analyses it (status: ${generated})`,
+);
+
 sql(`delete from users where id = '${userId}'`);
 console.log("e2e smoke passed");

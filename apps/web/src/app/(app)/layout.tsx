@@ -12,7 +12,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { initials } from "@/lib/greeting";
 import { googleServices } from "@/lib/server/google";
 import { listCalendarLinks } from "@/lib/server/google-calendar";
-import { ACTIVE_STATUSES, getUserSettings, listRecordings } from "@/lib/server/recordings";
+import { getUserSettings, isProcessing, listRecordings } from "@/lib/server/recordings";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             recent={recent.map((r) => ({
               id: r.id,
               title: r.title,
-              processing: ACTIVE_STATUSES.includes(r.status),
+              processing: isProcessing(r),
               pinned: r.pinned,
             }))}
           />

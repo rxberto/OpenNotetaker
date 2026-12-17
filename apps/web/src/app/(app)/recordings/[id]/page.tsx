@@ -1,11 +1,18 @@
 import { conversationDynamics } from "@opennotetaker/audio";
 import { loadWebEnv } from "@opennotetaker/config";
+import {
+  nameSpeakersInAnalysis,
+  speakerField,
+  speakerNameMap,
+  speakerWord,
+} from "@opennotetaker/report";
 import { Clock3, Euro, Users } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { auth } from "@/auth";
 import { AnalyticsView } from "@/components/recording/analytics-view";
 import { EditableTitle } from "@/components/recording/editable-title";
+import { GenerateCard } from "@/components/recording/generate-card";
 import { HighlightButton, HighlightsList } from "@/components/recording/highlights";
 import { Infographic } from "@/components/recording/infographic";
 import { InsightsView } from "@/components/recording/insights-view";
@@ -27,9 +34,18 @@ import { formatDateTime, formatDuration, formatEur } from "@/lib/format";
 import { listHighlights } from "@/lib/server/highlights";
 import { getIntlLocale } from "@/lib/server/locale";
 import { listPhotos } from "@/lib/server/photos";
-import { ACTIVE_STATUSES, getRecordingChat, getRecordingDetail } from "@/lib/server/recordings";
+import {
+  getRecordingChat,
+  getRecordingDetail,
+  isAwaiting,
+  isProcessing,
+} from "@/lib/server/recordings";
 import { currentUserId } from "@/lib/server/session";
-import { availableSttProviders, retranscribeEstimateEur } from "@/lib/server/stt";
+import {
+  availableSttProviders,
+  generateEstimateEur,
+  retranscribeEstimateEur,
+} from "@/lib/server/stt";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +73,8 @@ export default async function RecordingPage({
   if (!detail) notFound();
 
   const t = await getTranslations();
-  const { recording, analysis, analysisOutdated, segments, stats, actionItems, costEur } = detail;
+  const { recording, analysisOutdated, segments, stats, actionItems, costEur } = detail;
+  const stored = detail.analysis;
   // "Re-transcribe with the other provider": only with its key and a finished (or failed) recording.
   const current = detail.transcriptSource?.provider;
   const other = ["done", "failed"].includes(recording.status)
@@ -75,16 +92,27 @@ export default async function RecordingPage({
       : null;
   const tz = loadWebEnv().DEFAULT_TIMEZONE;
   const lc = await getIntlLocale();
-  const processing = ACTIVE_STATUSES.includes(recording.status);
-  const title = recording.title ?? analysis?.title ?? t("recording.untitled");
-  const speakers = Object.fromEntries(
-    buildSpeakers(
-      [...new Set(segments.map((s) => s.speaker))],
-      analysis,
-      await getLocale(),
-      recording.speakerNames,
-    ),
+  const processing = isProcessing(recording);
+  // Imported from Plaud with automatic processing off: waits for "Generate".
+  const awaiting = isAwaiting(recording);
+  const generateCost =
+    awaiting && recording.durationS
+      ? formatEur(await generateEstimateEur(recording.durationS, userId), lc)
+      : null;
+  const locale = await getLocale();
+  const speakerMap = buildSpeakers(
+    [...new Set(segments.map((s) => s.speaker))],
+    stored,
+    locale,
+    recording.speakerNames,
   );
+  const speakers = Object.fromEntries(speakerMap);
+  // What people read never shows raw labels ("S1 propone…"): the names the transcript shows.
+  const names = speakerNameMap(speakerMap);
+  const word = speakerWord(locale);
+  const analysis = stored && nameSpeakersInAnalysis(stored, names, word);
+  const ownerName = (owner: string | null) => owner && speakerField(owner, names, word);
+  const title = recording.title ?? analysis?.title ?? t("recording.untitled");
   // Older analyses predate dynamics: compute them on the fly (pure and cheap).
   const dynamics =
     stats?.dynamics ??
@@ -127,7 +155,9 @@ export default async function RecordingPage({
                   {t("recording.cost", { value: formatEur(costEur, lc) })}
                 </span>
               )}
-              {recording.status !== "done" && <StatusBadge status={recording.status} />}
+              {recording.status !== "done" && (
+                <StatusBadge status={awaiting ? "awaiting" : recording.status} />
+              )}
             </p>
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               <EditableTitle id={recording.id} title={title} />
@@ -172,13 +202,17 @@ export default async function RecordingPage({
           </div>
         ) : null}
 
-        {recording.status !== "done" && (
-          <ProcessingState
-            id={recording.id}
-            status={recording.status}
-            errorKind={recording.errorKind}
-            errorMsg={recording.errorMsg}
-          />
+        {awaiting ? (
+          <GenerateCard id={recording.id} costLabel={generateCost} />
+        ) : (
+          recording.status !== "done" && (
+            <ProcessingState
+              id={recording.id}
+              status={recording.status}
+              errorKind={recording.errorKind}
+              errorMsg={recording.errorMsg}
+            />
+          )
         )}
 
         {analysis ? (
@@ -208,7 +242,7 @@ export default async function RecordingPage({
                   items={actionItems.map((a) => ({
                     id: a.id,
                     text: a.text,
-                    owner: a.owner,
+                    owner: ownerName(a.owner),
                     status: a.status,
                   }))}
                 />
@@ -228,7 +262,7 @@ export default async function RecordingPage({
                   items={actionItems.map((a) => ({
                     id: a.id,
                     text: a.text,
-                    owner: a.owner,
+                    owner: ownerName(a.owner),
                     dueDate: a.dueDate,
                     status: a.status,
                   }))}

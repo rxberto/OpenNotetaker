@@ -1,5 +1,11 @@
 import { loadWebEnv } from "@opennotetaker/config";
 import { schema } from "@opennotetaker/db";
+import {
+  nameSpeakersInAnalysis,
+  speakerField,
+  speakerNameMap,
+  speakerWord,
+} from "@opennotetaker/report";
 import { eq } from "drizzle-orm";
 import { Clock3, Eye, Lock, Users } from "lucide-react";
 import type { Metadata } from "next";
@@ -127,29 +133,32 @@ export default async function SharedRecordingPage({
     columns: { name: true },
   });
   const { recording, analysis: full, segments, stats, actionItems } = detail;
-  // Only the ticked parts ever reach the browser (client props end up in the page payload).
-  const analysis = full ? redactForShare(full, parts) : null;
   const tz = loadWebEnv().DEFAULT_TIMEZONE;
   const lc = await getIntlLocale();
   const title = recording.title ?? full?.title ?? t("recording.untitled");
+  const locale = await getLocale();
+  const speakerMap = buildSpeakers(
+    [...new Set(segments.map((s) => s.speaker))],
+    full,
+    locale,
+    recording.speakerNames,
+  );
   // Names and colours only: the AI's guessed roles are not shared.
   const speakers = Object.fromEntries(
-    [
-      ...buildSpeakers(
-        [...new Set(segments.map((s) => s.speaker))],
-        full,
-        await getLocale(),
-        recording.speakerNames,
-      ),
-    ].map(([label, info]) => [label, { ...info, role: null }]),
+    [...speakerMap].map(([label, info]) => [label, { ...info, role: null }]),
   );
+  // Raw labels ("S1 propone…") read as the names the transcript shows.
+  const names = speakerNameMap(speakerMap);
+  const word = speakerWord(locale);
+  // Only the ticked parts ever reach the browser (client props end up in the page payload).
+  const analysis = full ? nameSpeakersInAnalysis(redactForShare(full, parts), names, word) : null;
   const people = new Set(Object.values(speakers).map((s) => s.name)).size;
   const dateLabel = formatDateTime(recording.recordedAt, tz, lc);
   const typeLabel = t(`meetingType.${full?.meeting_type ?? "other"}`);
   const items = (parts.tasks ? actionItems : []).map((a) => ({
     id: a.id,
     text: a.text,
-    owner: a.owner,
+    owner: a.owner && speakerField(a.owner, names, word),
     dueDate: a.dueDate,
     status: a.status,
   }));

@@ -9,5 +9,5 @@ export * from "./search-text";
 export * from "./visual-layout";
 
 export const PROMPT_VERSIONS = {
-  analysis: "analysis.v2.5",
+  analysis: "analysis.v2.6",
 } as const;

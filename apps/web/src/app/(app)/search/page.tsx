@@ -1,9 +1,10 @@
 import { loadWebEnv } from "@opennotetaker/config";
 import { highlight } from "@opennotetaker/prompts";
+import { speakerWord } from "@opennotetaker/report";
 import { FileAudio, Search } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { formatClock, formatDay } from "@/lib/format";
 import { getIntlLocale } from "@/lib/server/locale";
 import { searchRecordings } from "@/lib/server/search";
@@ -38,7 +39,7 @@ export default async function SearchPage({
   if (!userId) redirect("/login");
   const t = await getTranslations("search");
   const q = ((await searchParams).q ?? "").trim().slice(0, 200);
-  const results = q ? await searchRecordings(userId, q) : [];
+  const results = q ? await searchRecordings(userId, q, speakerWord(await getLocale())) : [];
   const tz = loadWebEnv().DEFAULT_TIMEZONE;
   const lc = await getIntlLocale();
 

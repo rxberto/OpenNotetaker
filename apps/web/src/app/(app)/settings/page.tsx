@@ -99,6 +99,7 @@ export default async function SettingsPage() {
           connections: (
             <>
               <PlaudConnect
+                autoProcess={settings?.autoProcessPlaud ?? true}
                 state={
                   plaud
                     ? {

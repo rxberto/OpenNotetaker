@@ -7,6 +7,7 @@ import {
   type AnalysisV1,
   type StoredAnalysis,
 } from "@opennotetaker/prompts";
+import { analysisSpeakerNames, nameSpeakers, speakerField } from "@opennotetaker/report";
 import { and, asc, desc, eq, inArray, isNull, sql, sum } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 
@@ -19,10 +20,20 @@ export const ACTIVE_STATUSES: RecordingStatus[] = [
   "analyzing",
 ];
 
+/** Downloaded and waiting for the user's "Generate" (imported with automatic processing off). */
+export const isAwaiting = (r: { status: RecordingStatus; awaitingGenerate: boolean }) =>
+  r.awaitingGenerate && r.status === "stored";
+
+/** Still moving through the pipeline on its own (one waiting for "Generate" is not). */
+export const isProcessing = (r: { status: RecordingStatus; awaitingGenerate: boolean }) =>
+  ACTIVE_STATUSES.includes(r.status) && !isAwaiting(r);
+
 export interface RecordingSummary {
   id: string;
   title: string | null;
   status: RecordingStatus;
+  /** Held until the user presses "Generate" (see isAwaiting). */
+  awaitingGenerate: boolean;
   recordedAt: Date;
   durationS: number | null;
   tldr: string | null;
@@ -49,6 +60,8 @@ export async function listRecordings(
   userId: string,
   limit = 50,
   filters: RecordingFilters = {},
+  /** Word for unnamed speakers in the summaries ("Hablante 2"). */
+  speakerWord?: string,
 ): Promise<RecordingSummary[]> {
   const db = getDb();
   const R = schema.recordings;
@@ -76,10 +89,12 @@ export async function listRecordings(
       id: schema.recordings.id,
       title: schema.recordings.title,
       status: schema.recordings.status,
+      awaitingGenerate: schema.recordings.awaitingGenerate,
       recordedAt: schema.recordings.recordedAt,
       createdAt: schema.recordings.createdAt,
       durationS: schema.recordings.durationS,
       pinnedAt: schema.recordings.pinnedAt,
+      speakerNames: schema.recordings.speakerNames,
       // Column refs in a select list aren't table-qualified by Drizzle: spell it out.
       shared: sql<boolean>`exists (select 1 from ${schema.recordingShares} s where s.recording_id = "recordings"."id")`,
     })
@@ -108,7 +123,7 @@ export async function listRecordings(
         and(inArray(schema.actionItems.recordingId, ids), eq(schema.actionItems.status, "open")),
       ),
   ]);
-  const analysisById = new Map(analyses.map((a) => [a.recordingId, a.data as AnalysisV1]));
+  const analysisById = new Map(analyses.map((a) => [a.recordingId, a.data as StoredAnalysis]));
   const openTasks = new Map<string, number>();
   for (const t of tasks) openTasks.set(t.recordingId, (openTasks.get(t.recordingId) ?? 0) + 1);
 
@@ -118,9 +133,12 @@ export async function listRecordings(
       id: r.id,
       title: r.title,
       status: r.status,
+      awaitingGenerate: r.awaitingGenerate,
       recordedAt: r.recordedAt ?? r.createdAt,
       durationS: r.durationS,
-      tldr: a?.summary.tldr ?? null,
+      tldr: a
+        ? nameSpeakers(a.summary.tldr, analysisSpeakerNames(a, r.speakerNames, speakerWord))
+        : null,
       meetingType: a?.meeting_type ?? null,
       openTasks: openTasks.get(r.id) ?? 0,
       pinned: r.pinnedAt !== null,
@@ -243,8 +261,12 @@ export async function getGlobalChat(userId: string, chatId: string) {
 }
 
 /** Every action item of the user, with its recording, for the Tasks page. */
-export async function listAllTasks(userId: string) {
-  return getDb()
+/**
+ * Every task of the user, the owner as people read it: the name the user gave that speaker,
+ * else the AI's suggestion, else "Hablante 2" (`word`), never a bare "S2".
+ */
+export async function listAllTasks(userId: string, word?: string) {
+  const rows = await getDb()
     .select({
       id: schema.actionItems.id,
       text: schema.actionItems.text,
@@ -254,9 +276,27 @@ export async function listAllTasks(userId: string) {
       createdAt: schema.actionItems.createdAt,
       recordingId: schema.recordings.id,
       recordingTitle: schema.recordings.title,
+      speakerNames: schema.recordings.speakerNames,
+      // Label → suggested name from the newest analysis (column refs spelled out: see above).
+      suggested: sql<Record<string, string> | null>`(
+        select jsonb_object_agg(sm->>'label', sm->>'suggested_name')
+        from (
+          select a.data from ${schema.analyses} a
+          where a.recording_id = "recordings"."id"
+          order by a.created_at desc limit 1
+        ) latest, jsonb_array_elements(latest.data->'speaker_map') sm
+        where coalesce(sm->>'suggested_name', '') <> ''
+      )`,
     })
     .from(schema.actionItems)
     .innerJoin(schema.recordings, eq(schema.recordings.id, schema.actionItems.recordingId))
     .where(eq(schema.recordings.userId, userId))
     .orderBy(asc(schema.actionItems.dueDate), desc(schema.actionItems.createdAt));
+  return rows.map(({ speakerNames, suggested, owner, ...task }) => {
+    const names: Record<string, string> = { ...suggested };
+    for (const [label, name] of Object.entries(speakerNames ?? {})) {
+      if (name.trim()) names[label] = name.trim();
+    }
+    return { ...task, owner: owner && speakerField(owner, names, word) };
+  });
 }

@@ -34,6 +34,17 @@ export async function retranscribeEstimateEur(
   return usd * rate;
 }
 
+/** EUR a "Generate" will cost in speech-to-text, with the configured main provider. */
+export async function generateEstimateEur(durationS: number, userId: string): Promise<number> {
+  const settings = await getDb().query.aiSettings.findFirst({
+    where: eq(schema.aiSettings.id, 1),
+    columns: { transcriptionProvider: true },
+  });
+  const configured = settings?.transcriptionProvider ?? process.env.TRANSCRIPTION_PROVIDER;
+  const provider = STT_PROVIDERS.find((p) => p === configured) ?? "mistral";
+  return retranscribeEstimateEur(provider, durationS, userId);
+}
+
 /** Speech-to-text providers with a key (env or Settings). */
 export async function availableSttProviders(): Promise<SttProviderId[]> {
   const rows = await getDb()

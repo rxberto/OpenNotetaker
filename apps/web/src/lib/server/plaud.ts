@@ -169,6 +169,24 @@ export async function getPlaudStatus(userId: string) {
   return { ...row, hasImports: !!imported };
 }
 
+/** Whether new Plaud recordings are processed on arrival (default) or wait for "Generate". */
+export async function getPlaudAutoProcess(userId: string): Promise<boolean> {
+  const row = await getDb().query.userSettings.findFirst({
+    where: eq(schema.userSettings.userId, userId),
+    columns: { autoProcessPlaud: true },
+  });
+  return row?.autoProcessPlaud ?? true;
+}
+
+export async function setPlaudAutoProcess(userId: string, on: boolean) {
+  if ((await getPlaudAutoProcess(userId)) === on) return; // no change, no audit row
+  await getDb()
+    .insert(schema.userSettings)
+    .values({ userId, autoProcessPlaud: on })
+    .onConflictDoUpdate({ target: schema.userSettings.userId, set: { autoProcessPlaud: on } });
+  await audit(userId, on ? "plaud.autoprocess.enabled" : "plaud.autoprocess.disabled");
+}
+
 async function audit(userId: string, action: string) {
   await getDb().insert(schema.auditLog).values({ userId, action, target: "plaud" });
 }

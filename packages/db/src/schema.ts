@@ -72,6 +72,11 @@ export const userSettings = pgTable("user_settings", {
   /** SHA-256 of the private calendar subscription token (the URL is shown once). */
   calendarFeedHash: text().unique(),
   deleteFromSourceAfterArchive: boolean().notNull().default(false),
+  /**
+   * Plaud recordings are transcribed and analysed as soon as they arrive. Off: they are only
+   * downloaded and wait for the user's "Generate" (nothing is spent until then).
+   */
+  autoProcessPlaud: boolean().notNull().default(true),
   /** Copy every finished recording to Google Drive (audio + .md + PDF). Off until enabled. */
   archiveToDrive: boolean().notNull().default(false),
   /** Admins only: also upload the nightly encrypted database backup to their Drive. */
@@ -175,6 +180,11 @@ export const recordings = pgTable(
     archivedAt: timestamp({ withTimezone: true }),
     /** Pinned to the top of the lists (null = not pinned). */
     pinnedAt: timestamp({ withTimezone: true }),
+    /**
+     * Imported while automatic processing was off: the audio is downloaded but nothing is
+     * transcribed or analysed (nor paid for) until the user presses "Generate".
+     */
+    awaitingGenerate: boolean().notNull().default(false),
     /**
      * Names the user gave to speakers of this recording (label → name). They win over the AI's
      * suggestions everywhere (transcript, PDF, Drive notes, chat) and survive re-analysis.

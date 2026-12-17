@@ -62,6 +62,15 @@ export async function retryRecording(id: string) {
   const userId = await requireUser();
   const rec = await ownRecording(userId, id);
   if (!rec || (rec.status !== "failed" && rec.status !== "quota_blocked")) return;
+  if (!rec.audioRef && rec.source === "plaud") {
+    // The download itself failed: fetch the audio again (it continues from there).
+    await getDb()
+      .update(schema.recordings)
+      .set({ status: "discovered", errorKind: null, errorMsg: null })
+      .where(eq(schema.recordings.id, rec.id));
+    await enqueue("download", rec.id, `download:retry:${Date.now()}`);
+    return revalidatePath(`/recordings/${rec.id}`);
+  }
   const hasTranscript = await getDb().query.transcripts.findFirst({
     where: eq(schema.transcripts.recordingId, rec.id),
     columns: { id: true },
@@ -73,6 +82,27 @@ export async function retryRecording(id: string) {
     .where(eq(schema.recordings.id, rec.id));
   await enqueue(step, rec.id, `${step}:retry:${Date.now()}`);
   revalidatePath(`/recordings/${rec.id}`);
+}
+
+/**
+ * "Generate" on a recording imported with automatic processing off: transcribe and analyse it
+ * now. If its audio is still downloading, the download step sees the flag cleared and goes on.
+ */
+export async function generateRecording(id: string) {
+  const userId = await requireUser();
+  const rec = await ownRecording(userId, id);
+  if (!rec?.awaitingGenerate) return;
+  const db = getDb();
+  const [released] = await db
+    .update(schema.recordings)
+    .set({ awaitingGenerate: false })
+    .where(and(eq(schema.recordings.id, rec.id), eq(schema.recordings.awaitingGenerate, true)))
+    .returning({ audioRef: schema.recordings.audioRef, status: schema.recordings.status });
+  if (!released) return; // a double tap: the first one already started it
+  if (released.audioRef && released.status === "stored") {
+    await enqueue("transcribe", rec.id, "transcribe:generate");
+  }
+  revalidatePath("/", "layout");
 }
 
 /** Re-runs the analysis with the current prompt version (the user pays one more LLM call). */

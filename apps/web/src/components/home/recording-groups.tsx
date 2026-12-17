@@ -2,9 +2,12 @@ import { useTranslations } from "next-intl";
 import { RecordingList } from "@/components/recordings/recording-list";
 import { groupKey } from "@/lib/date-ranges";
 import type { RecordingSummary } from "@/lib/server/recordings";
-import { ACTIVE_STATUSES } from "@/lib/server/recordings";
+import { isAwaiting, isProcessing } from "@/lib/server/recordings";
 
-/** The list split into sections: Processing, Pinned, Today, Yesterday, This week, months. */
+/**
+ * The list split into sections: Processing, To generate, Pinned, Today, Yesterday, This week,
+ * months.
+ */
 export function RecordingGroups({
   recordings,
   timeZone,
@@ -20,7 +23,8 @@ export function RecordingGroups({
   const push = (key: string, r: RecordingSummary) =>
     sections.set(key, [...(sections.get(key) ?? []), r]);
   for (const r of recordings) {
-    if (ACTIVE_STATUSES.includes(r.status)) push("processing", r);
+    if (isProcessing(r)) push("processing", r);
+    else if (isAwaiting(r)) push("awaiting", r);
     else if (r.pinned) push("pinned", r);
     else push(groupKey(r.recordedAt, now, timeZone), r);
   }

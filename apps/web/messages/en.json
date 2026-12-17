@@ -103,6 +103,7 @@
     },
     "groups": {
       "processing": "Processing",
+      "awaiting": "To generate",
       "pinned": "Pinned",
       "today": "Today",
       "yesterday": "Yesterday",
@@ -136,7 +137,8 @@
     "analyzing": "Analyzing",
     "done": "Ready",
     "failed": "Error",
-    "quota_blocked": "Out of quota"
+    "quota_blocked": "Out of quota",
+    "awaiting": "Not generated"
   },
   "meetingType": {
     "meeting": "Meeting",
@@ -160,6 +162,14 @@
     "retry": "Retry",
     "copied": "Copied",
     "copySummary": "Copy summary",
+    "generate": {
+      "title": "Not transcribed yet",
+      "description": "It arrived from Plaud with automatic processing off. You can listen to it now; whenever you want, generate the transcript, summary, tasks and everything else.",
+      "button": "Generate",
+      "cost": "Approximate cost: {value} for the transcript plus a few cents for the analysis.",
+      "started": "Generating… it will be ready for you here.",
+      "error": "Couldn't start it. Please try again."
+    },
     "processing": {
       "title": "Processing your recording",
       "description": "You can close this page: it'll be ready for you here. An hour of audio takes a few minutes.",
@@ -604,6 +614,16 @@
         "cloud": "Plaud cloud",
         "server": "Your server",
         "push": "🔔 Notification"
+      },
+      "autoProcess": {
+        "label": "Process automatically",
+        "hintOn": "Every new recording is transcribed and analyzed as soon as it arrives.",
+        "hintOff": "New recordings are downloaded and wait until you press \"Generate\". Nothing is spent until then.",
+        "toast": {
+          "on": "New recordings will be processed automatically.",
+          "off": "New recordings will wait until you press \"Generate\".",
+          "error": "Couldn't save the setting. Please try again."
+        }
       },
       "connect": "Connect Plaud",
       "reconnect": "Reconnect Plaud",

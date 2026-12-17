@@ -141,6 +141,13 @@
       "when": 1796076281761,
       "tag": "0019_photos_connector",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797513983771,
+      "tag": "0020_plaud_auto_process",
+      "breakpoints": true
     }
   ]
 }

@@ -117,6 +117,8 @@ Transcripción:
 </transcript>
 ```
 
+`analysis.v2.6`: las etiquetas `S1`, `S2`… solo van en `speaker_map` y en los campos `speaker`; en `owner`, `who` y `to_whom`, el nombre si se conoce o la etiqueta; en cualquier otro texto, nunca (nombre o descripción natural). La aplicación cambia las etiquetas que queden por nombres al mostrarlas (ver ARCHITECTURE → Nombres de hablante).
+
 Implementación: primero intenta la **salida estructurada** (`output_config.format`, derivada del esquema Zod), que obliga al modelo a responder con el esquema. El esquema completo del análisis es demasiado grande para la gramática que compila la API (400 «The compiled grammar is too large», comprobado el 29-11-2026 con Claude Sonnet 5.5; ni siquiera `AnalysisV1` sola cabe), así que en ese caso el adaptador pasa a **JSON por instrucciones**: el JSON Schema va al final del prompt de sistema (en caché), el modelo responde solo con el objeto y se extrae aunque venga entre ` ``` `. La decisión se recuerda por esquema mientras dura el proceso. En los dos modos se valida con Zod y, si falla, se reintenta una vez añadiendo el error; los errores 4xx de la API muestran su mensaje (describe la petición, nunca la conversación).
 
 ## Prompt de chat por grabación (`chat.recording.v1`)

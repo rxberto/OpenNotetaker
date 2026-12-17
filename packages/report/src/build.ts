@@ -67,21 +67,113 @@ export function withSpeakerNames<T extends { speaker: string }>(
 /** Speaker word for unnamed speakers ("Hablante 2" / "Speaker 2"). */
 export const speakerWord = (locale?: string | null) => (locale === "en" ? "Speaker" : "Hablante");
 
+/** Transcript speaker labels: S1, S2… (S1-2 when a long recording was split into parts). */
+const SPEAKER_LABEL = /\bS\d{1,3}(?:-\d{1,3})?\b/g;
+const WHOLE_LABEL = /^S\d{1,3}(?:-\d{1,3})?$/;
+const KEEP_AS_STORED = new Set(["speaker_map", "meetings"]);
+
+/** Label → display name, from a speakerDirectory (what the transcript shows). */
+export function speakerNameMap(
+  directory: ReadonlyMap<string, { name: string }>,
+): Record<string, string> {
+  return Object.fromEntries([...directory].map(([label, info]) => [label, info.name]));
+}
+
+/**
+ * Label → name for a recording known by its analysis (lists, search, chat index): the user's
+ * names, else the AI's suggestions, else "Hablante N". `labels` adds the transcript's own.
+ */
+export function analysisSpeakerNames(
+  analysis: StoredAnalysis | null | undefined,
+  userNames: Record<string, string> | null | undefined,
+  word = "Hablante",
+  labels: string[] = [],
+): Record<string, string> {
+  const all = new Set([
+    ...labels,
+    ...(analysis?.speaker_map.map((s) => s.label) ?? []),
+    ...Object.keys(userNames ?? {}),
+  ]);
+  return speakerNameMap(speakerDirectory([...all], analysis ?? null, 6, word, userNames ?? {}));
+}
+
+/**
+ * Speaker labels the model left in a sentence ("S1 propone…") → display names. Only labels
+ * in `names` are touched, so "Galaxy S21" stays as it was written.
+ */
+export function nameSpeakers(text: string, names: Readonly<Record<string, string>>): string {
+  return text.replace(SPEAKER_LABEL, (label) =>
+    Object.hasOwn(names, label) ? (names[label] as string) : label,
+  );
+}
+
+/**
+ * A field that holds one person (a task owner): its name, or "Hablante 2" for a bare label
+ * nobody named, or the text with any labels inside named.
+ */
+export function speakerField(
+  value: string,
+  names: Readonly<Record<string, string>>,
+  word = "Hablante",
+): string {
+  const v = value.trim();
+  if (Object.hasOwn(names, v)) return names[v] as string;
+  if (WHOLE_LABEL.test(v)) return v.replace(/^S/, `${word} `);
+  return nameSpeakers(value, names);
+}
+
+/**
+ * The analysis as people read it: labels left in its text become display names (the speaker
+ * a user renamed shows with that name). Kept as stored: `speaker_map` (names are looked up
+ * there) and `meetings` (a meeting is matched by its content when it's added to the calendar).
+ */
+export function nameSpeakersInAnalysis<T>(
+  analysis: T,
+  names: Readonly<Record<string, string>>,
+  word = "Hablante",
+): T {
+  const walk = (v: unknown): unknown => {
+    if (typeof v === "string") return speakerField(v, names, word);
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === "object") {
+      return Object.fromEntries(
+        Object.entries(v).map(([k, x]) => [k, KEEP_AS_STORED.has(k) ? x : walk(x)]),
+      );
+    }
+    return v;
+  };
+  return walk(analysis) as T;
+}
+
+/** The source with speakers named everywhere a reader sees them (analysis text, task owners). */
+function readable(src: ReportSource, locale?: string | null) {
+  const word = speakerWord(locale);
+  const directory = speakerDirectory(
+    [...new Set(src.segments.map((s) => s.speaker))],
+    src.analysis,
+    6,
+    word,
+    src.speakerNames,
+  );
+  const names = speakerNameMap(directory);
+  return {
+    directory,
+    analysis: src.analysis && nameSpeakersInAnalysis(src.analysis, names, word),
+    tasks: src.tasks.map((t) => ({ ...t, owner: t.owner && speakerField(t.owner, names, word) })),
+  };
+}
+
 export function buildPdfData(
   src: ReportSource,
   opts: { timeZone: string; now?: Date; typeLabel?: string; locale?: string | null },
 ): PdfData {
   const R = reportLabels(opts.locale);
+  const named = readable(src, opts.locale);
   const speakers = Object.fromEntries(
-    [
-      ...speakerDirectory(
-        [...new Set(src.segments.map((s) => s.speaker))],
-        src.analysis,
-        6,
-        speakerWord(opts.locale),
-        src.speakerNames,
-      ),
-    ].map(([label, info]) => [label, { name: info.name, colorIndex: info.colorIndex }]),
+    [...named.directory].map(([label, info]) => [
+      label,
+      { name: info.name, colorIndex: info.colorIndex },
+    ]),
   );
   return {
     title: src.title,
@@ -90,7 +182,7 @@ export function buildPdfData(
     dateLabel: formatDateTime(src.recordedAt, opts.timeZone, R.intl),
     durationLabel: formatDuration(src.durationS),
     generatedAt: formatDay(opts.now ?? new Date(), opts.timeZone, R.intl),
-    analysis: src.analysis,
+    analysis: named.analysis,
     stats: src.stats,
     dynamics:
       src.stats?.dynamics ??
@@ -99,7 +191,7 @@ export function buildPdfData(
         : null),
     segments: src.segments,
     speakers,
-    tasks: src.tasks,
+    tasks: named.tasks,
   };
 }
 
@@ -127,14 +219,9 @@ export function recordingMarkdown(
 ): string {
   const R = reportLabels(opts.locale);
   const L = R.pdf;
-  const a = src.analysis;
-  const speakers = speakerDirectory(
-    [...new Set(src.segments.map((s) => s.speaker))],
-    src.analysis,
-    6,
-    speakerWord(opts.locale),
-    src.speakerNames,
-  );
+  const named = readable(src, opts.locale);
+  const a = named.analysis;
+  const speakers = named.directory;
   const out: string[] = [];
   const yaml = (v: string) => JSON.stringify(v);
   out.push(
@@ -174,7 +261,7 @@ export function recordingMarkdown(
   }
   section(
     L.tasks,
-    src.tasks.map((t) => {
+    named.tasks.map((t) => {
       const meta = [t.owner, t.dueDate ? formatIsoDate(t.dueDate, R.intl) : null].filter(Boolean);
       return `- [${t.done ? "x" : " "}] ${md(t.text)}${meta.length ? ` — ${md(meta.join(" · "))}` : ""}`;
     }),

@@ -103,6 +103,7 @@
     },
     "groups": {
       "processing": "Procesando",
+      "awaiting": "Por generar",
       "pinned": "Fijadas",
       "today": "Hoy",
       "yesterday": "Ayer",
@@ -136,7 +137,8 @@
     "analyzing": "Analizando",
     "done": "Lista",
     "failed": "Error",
-    "quota_blocked": "Sin cuota"
+    "quota_blocked": "Sin cuota",
+    "awaiting": "Por generar"
   },
   "meetingType": {
     "meeting": "Reunión",
@@ -160,6 +162,14 @@
     "retry": "Reintentar",
     "copied": "Copiado",
     "copySummary": "Copiar resumen",
+    "generate": {
+      "title": "Aún sin transcribir",
+      "description": "Llegó de Plaud con el procesado automático desactivado. Puedes escucharla ya; cuando quieras, genera la transcripción, el resumen, las tareas y el resto.",
+      "button": "Generar",
+      "cost": "Coste aproximado: {value} de transcripción y unos céntimos de análisis.",
+      "started": "Generando… te la dejo lista aquí.",
+      "error": "No se pudo empezar. Inténtalo de nuevo."
+    },
     "processing": {
       "title": "Estoy procesando tu grabación",
       "description": "Puedes cerrar esta página: te la dejo lista aquí. Una hora de audio tarda unos minutos.",
@@ -604,6 +614,16 @@
         "cloud": "Nube de Plaud",
         "server": "Tu servidor",
         "push": "🔔 Aviso"
+      },
+      "autoProcess": {
+        "label": "Procesar automáticamente",
+        "hintOn": "Cada grabación nueva se transcribe y se analiza sola en cuanto llega.",
+        "hintOff": "Las grabaciones nuevas se descargan y esperan a que pulses «Generar». No se gasta nada hasta entonces.",
+        "toast": {
+          "on": "Las grabaciones nuevas se procesarán solas.",
+          "off": "Las grabaciones nuevas esperarán a que pulses «Generar».",
+          "error": "No se pudo guardar el ajuste. Inténtalo de nuevo."
+        }
       },
       "connect": "Conectar Plaud",
       "reconnect": "Reconectar Plaud",

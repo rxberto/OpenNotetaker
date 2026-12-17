@@ -2,6 +2,7 @@ import "server-only";
 import type { TimedSegment } from "@opennotetaker/audio";
 import { rankRecordings, schema } from "@opennotetaker/db";
 import { matchSegments, type SegmentHit, type StoredAnalysis } from "@opennotetaker/prompts";
+import { analysisSpeakerNames, nameSpeakers } from "@opennotetaker/report";
 import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 
@@ -19,7 +20,12 @@ const MAX = 20;
  * Full-text search over the user's recordings: transcript matches (Postgres FTS, spanish
  * stemming) ranked first, then title/summary matches; each with its best matching moments.
  */
-export async function searchRecordings(userId: string, query: string): Promise<SearchResult[]> {
+export async function searchRecordings(
+  userId: string,
+  query: string,
+  /** Word for unnamed speakers in the summaries ("Hablante 2"). */
+  speakerWord?: string,
+): Promise<SearchResult[]> {
   const q = query.trim().slice(0, 200);
   if (q.length < 2) return [];
   const db = getDb();
@@ -50,7 +56,7 @@ export async function searchRecordings(userId: string, query: string): Promise<S
   const [recs, transcripts, analyses] = await Promise.all([
     db.query.recordings.findMany({
       where: and(eq(schema.recordings.userId, userId), inArray(schema.recordings.id, ids)),
-      columns: { id: true, title: true, recordedAt: true, createdAt: true },
+      columns: { id: true, title: true, recordedAt: true, createdAt: true, speakerNames: true },
     }),
     db.query.transcripts.findMany({
       where: inArray(schema.transcripts.recordingId, ids),
@@ -74,7 +80,12 @@ export async function searchRecordings(userId: string, query: string): Promise<S
         recordingId: id,
         title: rec.title ?? analysis?.title ?? "Grabación",
         recordedAt: rec.recordedAt ?? rec.createdAt,
-        tldr: analysis?.summary.tldr ?? null,
+        tldr: analysis
+          ? nameSpeakers(
+              analysis.summary.tldr,
+              analysisSpeakerNames(analysis, rec.speakerNames, speakerWord),
+            )
+          : null,
         hits: matchSegments(segments, q),
       },
     ];

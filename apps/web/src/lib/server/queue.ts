@@ -3,7 +3,11 @@ import { loadBaseEnv } from "@opennotetaker/config";
 import { PgBoss } from "pg-boss";
 
 /** Queue names shared with apps/worker/src/queues.ts. */
-export const QUEUES = { transcribe: "pipeline.transcribe", analyze: "pipeline.analyze" } as const;
+export const QUEUES = {
+  download: "pipeline.download",
+  transcribe: "pipeline.transcribe",
+  analyze: "pipeline.analyze",
+} as const;
 export const ADMIN_ALERT_QUEUE = "system.admin_alert";
 export const POLL_QUEUE = "sources.poll";
 export const ARCHIVE_QUEUE = "drive.archive";

@@ -82,6 +82,9 @@ export async function transcribeStep(
   });
   if (!recording?.audioRef)
     return log.warn({ recordingId }, "transcribe: recording or audio missing");
+  // Imported with automatic processing off: nothing is paid for until the user asks.
+  if (recording.awaitingGenerate && !meta.provider)
+    return log.info({ recordingId }, "transcribe: waiting for the user to generate");
 
   const plan = await providers.transcriptionPlan();
   const manual = meta.provider

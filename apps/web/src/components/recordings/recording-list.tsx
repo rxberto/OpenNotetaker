@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { plainText } from "@/lib/emphasis";
 import { formatDateTime, formatDuration } from "@/lib/format";
-import type { RecordingSummary } from "@/lib/server/recordings";
+import { isAwaiting, type RecordingSummary } from "@/lib/server/recordings";
 import { useIntlLocale } from "@/lib/use-intl-locale";
 import { StatusBadge } from "./status-badge";
 
@@ -50,7 +50,9 @@ export function RecordingList({
                   )}
                 </p>
               </div>
-              {r.status !== "done" && <StatusBadge status={r.status} />}
+              {r.status !== "done" && (
+                <StatusBadge status={isAwaiting(r) ? "awaiting" : r.status} />
+              )}
             </div>
             {r.tldr && (
               <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{plainText(r.tldr)}</p>

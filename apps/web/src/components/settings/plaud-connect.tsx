@@ -5,8 +5,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { connectPlaud, removePlaud, syncPlaudNow } from "@/app/(app)/settings/plaud-actions";
+import {
+  connectPlaud,
+  removePlaud,
+  syncPlaudNow,
+  toggleAutoProcess,
+} from "@/app/(app)/settings/plaud-actions";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
 export type PlaudState = {
@@ -17,13 +23,22 @@ export type PlaudState = {
 const FLOW = ["recorder", "app", "cloud", "server", "push"] as const;
 
 /** Settings → Audio sources → Plaud: connect once, recordings then arrive on their own. */
-export function PlaudConnect({ state }: { state: PlaudState }) {
+export function PlaudConnect({
+  state,
+  autoProcess,
+}: {
+  state: PlaudState;
+  /** New recordings are transcribed and analysed on arrival (else they wait for "Generate"). */
+  autoProcess: boolean;
+}) {
   const t = useTranslations("settings.plaud");
   const params = useSearchParams();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [since, setSince] = useState<"new" | "7" | "30">("new");
   const [confirming, setConfirming] = useState(false);
+  const [auto, setAuto] = useState(autoProcess);
+  const [saving, startSaving] = useTransition();
 
   // Result of the OAuth round trip (?plaud=connected|denied|error), shown once.
   useEffect(() => {
@@ -107,6 +122,36 @@ export function PlaudConnect({ state }: { state: PlaudState }) {
           </li>
         ))}
       </ol>
+
+      {/* Shown before connecting too: an import of the last 30 days shouldn't spend by surprise. */}
+      <div className="flex items-start gap-3 rounded-xl border bg-muted/30 p-4">
+        <div className="min-w-0 flex-1">
+          <p id="plaud-auto-label" className="text-sm font-medium">
+            {t("autoProcess.label")}
+          </p>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {t(auto ? "autoProcess.hintOn" : "autoProcess.hintOff")}
+          </p>
+        </div>
+        <Switch
+          checked={auto}
+          aria-labelledby="plaud-auto-label"
+          disabled={saving}
+          className="mt-0.5"
+          onCheckedChange={(next) => {
+            setAuto(next);
+            startSaving(async () => {
+              try {
+                await toggleAutoProcess(next);
+                toast.success(t(next ? "autoProcess.toast.on" : "autoProcess.toast.off"));
+              } catch {
+                setAuto(!next);
+                toast.error(t("autoProcess.toast.error"));
+              }
+            });
+          }}
+        />
+      </div>
 
       {!state && connectForm(t("connect"), true)}
 

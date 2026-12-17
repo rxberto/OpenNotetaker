@@ -1,9 +1,10 @@
 import { loadWebEnv } from "@opennotetaker/config";
 import { schema } from "@opennotetaker/db";
+import { speakerWord } from "@opennotetaker/report";
 import { and, eq } from "drizzle-orm";
 import { ArrowUpRight, CalendarClock, FileAudio, Radio, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { auth } from "@/auth";
 import { PlaudStatus } from "@/components/home/plaud-status";
 import { RecordingFilters } from "@/components/home/recording-filters";
@@ -14,7 +15,7 @@ import { customRange, presetRange } from "@/lib/date-ranges";
 import { getDb } from "@/lib/db";
 import { dayPart, firstName } from "@/lib/greeting";
 import { getIntlLocale } from "@/lib/server/locale";
-import { ACTIVE_STATUSES, listRecordings } from "@/lib/server/recordings";
+import { isProcessing, listRecordings } from "@/lib/server/recordings";
 
 const SUGGESTIONS = [
   { key: "upload", icon: FileAudio, href: "#upload" },
@@ -59,7 +60,7 @@ export default async function HomePage({
 
   const [rows, plaud] = userId
     ? await Promise.all([
-        listRecordings(userId, limit + 1, filters),
+        listRecordings(userId, limit + 1, filters, speakerWord(await getLocale())),
         getDb().query.integrations.findFirst({
           where: and(
             eq(schema.integrations.userId, userId),
@@ -71,7 +72,7 @@ export default async function HomePage({
     : [[], undefined];
   const hasMore = rows.length > limit;
   const recordings = rows.slice(0, limit);
-  const processing = recordings.some((r) => ACTIVE_STATUSES.includes(r.status));
+  const processing = recordings.some(isProcessing);
 
   // Brand-new account without Plaud: the welcome screen with the big upload box.
   if (recordings.length === 0 && !filtered && !plaud) {

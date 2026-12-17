@@ -4,7 +4,13 @@ import {
   recordingChatSystemPrompt,
   recordingChatUserMessage,
 } from "@opennotetaker/prompts";
-import { withSpeakerNames } from "@opennotetaker/report";
+import {
+  nameSpeakersInAnalysis,
+  speakerDirectory,
+  speakerNameMap,
+  speakerWord,
+  withSpeakerNames,
+} from "@opennotetaker/report";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
@@ -85,14 +91,25 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const userContent = recordingChatUserMessage(parsed.data.message, parsed.data.quote);
   await db.insert(schema.messages).values({ chatId, role: "user", content: userContent });
 
+  // The model reads (and so answers with) the names the transcript shows, never "S1".
+  const word = speakerWord(settings?.locale);
+  const names = speakerNameMap(
+    speakerDirectory(
+      [...new Set(detail.segments.map((s) => s.speaker))],
+      detail.analysis,
+      6,
+      word,
+      detail.recording.speakerNames,
+    ),
+  );
   const system = recordingChatSystemPrompt({
     title: detail.recording.title ?? detail.analysis?.title ?? "Grabación",
     recordedAt: formatDateTime(
       detail.recording.recordedAt,
       process.env.DEFAULT_TIMEZONE ?? "Europe/Madrid",
     ),
-    segments: withSpeakerNames(detail.segments, detail.recording.speakerNames),
-    analysis: detail.analysis,
+    segments: withSpeakerNames(detail.segments, names),
+    analysis: detail.analysis && nameSpeakersInAnalysis(detail.analysis, names, word),
     persona: settings?.persona,
     useCases: settings?.useCases,
     contextProfile: settings?.contextProfile,

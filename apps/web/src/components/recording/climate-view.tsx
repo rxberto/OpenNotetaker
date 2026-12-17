@@ -103,7 +103,10 @@ export function ClimateView({
           <ul className="space-y-3">
             {climate.moments.map((m) => {
               const Icon = MOMENT_ICON[m.kind];
-              const who = m.speaker ? speakers[m.speaker] : undefined;
+              // By label, or by name once the analysis' labels were named for reading.
+              const who = m.speaker
+                ? (speakers[m.speaker] ?? Object.values(speakers).find((s) => s.name === m.speaker))
+                : undefined;
               return (
                 <li key={`${m.kind}-${m.t}-${m.said.slice(0, 20)}`} className="flex gap-3 text-sm">
                   <Icon

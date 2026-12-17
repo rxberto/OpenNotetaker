@@ -92,7 +92,7 @@ ingest_tokens    id, user_id, token_hash, label, last_used_at, revoked_at
 recordings       id, user_id, source (plaud|upload|api), external_id, title,
                  recorded_at, duration_s, language, status, error_kind, error_msg,
                  audio_sha256, audio_mime, audio_bytes, storage (drive|local|s3),
-                 audio_ref, created_at, updated_at
+                 audio_ref, awaiting_generate, created_at, updated_at
                  UNIQUE(user_id, source, external_id)
 transcripts      id, recording_id, provider, model, language, text,
                  segments jsonb [{start, end, speaker, text}], search tsvector,
@@ -169,7 +169,8 @@ interface RecordingSource {
 - **Adaptador** (`packages/providers/src/sources/plaud`): cliente MCP mínimo (Streamable HTTP, JSON o SSE) que llama a `list_files` (por fechas) y `get_file` (URL temporal del audio). El nombre del argumento de `get_file` se lee del `inputSchema` que declara el servidor.
 - **Worker:** `sources.poll` programado cada `PLAUD_POLL_MINUTES` (y «Sincronizar ahora», un job por usuario como mucho). Cada grabación nueva entra como `discovered` (índice único usuario+fuente+external_id: nunca se duplica) y encola `pipeline.download`: `downloading → stored` con límite de tamaño, hash y ffprobe; luego el pipeline normal y el push «Grabación de Plaud lista». Si el mismo audio ya se había subido a mano, se adopta esa grabación en vez de procesarla (y pagarla) dos veces.
 - **Cursor:** el inicio de la grabación más reciente vista; cada consulta relee desde el día anterior (el índice único absorbe el solape). Al conectar se elige desde dónde: solo lo nuevo (por defecto, sin gasto sorpresa), 7 o 30 días.
-- **Errores:** sesión caducada → integración en `reauth` + push «Reconecta tu Plaud»; fallo temporal → `error` y se reintenta en la siguiente vuelta.
+- **Procesar automáticamente** (Ajustes → Plaud, `user_settings.auto_process_plaud`, activado por defecto). Desactivado, cada grabación nueva entra con `awaiting_generate = true`: se descarga (se puede escuchar) y se queda en `stored` sin transcribir, analizar ni gastar nada. La ficha muestra «Generar» con el coste aproximado de la transcripción; al pulsarlo se limpia la marca y se encola `pipeline.transcribe` (si el audio aún se estaba descargando, la descarga ve la marca limpia y sigue sola). El ajuste se aplica al descubrirla, así que cambiarlo no toca las que ya esperan. El paso de transcripción también se niega mientras la marca siga puesta, para que ningún reintento cobre por su cuenta. En las listas salen aparte, «Por generar», sin contar como «procesando».
+- **Errores:** sesión caducada → integración en `reauth` + push «Reconecta tu Plaud»; fallo temporal → `error` y se reintenta en la siguiente vuelta. «Reintentar» una grabación cuya descarga falló vuelve a descargarla.
 - **Modo fixtures:** un Plaud de ejemplo (una grabación con audio generado por ffmpeg) para dev, e2e y capturas.
 
 ## Reproducción del audio
@@ -243,6 +244,10 @@ interface RecordingSource {
 - Botón «Foto» en el reproductor: la app reduce la foto en el navegador (lado mayor 2048 px, JPEG 0,85, ≈ 0,5 MB: cabe por cualquier proxy y el navegador ya aplica la rotación) y propone el minuto según la hora de la foto si cae dentro de la grabación, o la posición del reproductor.
 - `POST /api/recordings/:id/photos`: dueño, grabación terminada, límite de 30/min y 100 por grabación, 8 MB máx. El tipo sale de los bytes (solo JPEG y PNG) y se quitan todos los metadatos antes de guardar (`lib/image-safe.ts`: bloques APP1–APP15 y comentarios del JPEG, guardando la orientación como número; en PNG solo los bloques de dibujo). Se guarda en la carpeta de la grabación (`photos/<id>.jpg`) y se sirve por `GET /api/recordings/:id/photos/:photoId` (dueño, `nosniff`, `private`).
 - El worker (`photo.describe`) explica la foto con una llamada de visión pequeña junto a lo que se decía en ±2 min, sin identificar a personas por su aspecto; gasto en `usage_ledger` y respeta el tope (si se ha alcanzado, la foto se queda sin explicación). Las fotos salen dentro de la transcripción, tras la intervención en la que se hicieron. Quitar un tramo borra las fotos de ese tramo y adelanta las posteriores.
+
+## Nombres de hablante en lo que se lee
+
+Las etiquetas del proveedor (`S1`, `S2`, `S1-2`) son internas. Desde `analysis.v2.6` el prompt prohíbe escribirlas en el texto (usa el nombre o una descripción, «el cliente»), salvo en `speaker_map`, los campos `speaker` y los de una persona (`owner`, `who`, `to_whom`), donde va el nombre si se conoce o la etiqueta. Al mostrar cualquier análisis (también los antiguos) `nameSpeakersInAnalysis` (`packages/report`) cambia cada etiqueta de la grabación por el nombre que enseña la transcripción: el que puso el usuario, si no el sugerido por la IA, si no «Hablante 2». Solo se tocan etiquetas de esa grabación («Galaxy S21» queda igual) y nunca `speaker_map` ni `meetings` (una reunión se reconoce por su contenido al añadirla al calendario). Se aplica en la ficha, la página compartida, el PDF, la nota de Drive, la lista y la búsqueda, la página de Tareas (responsable) y el contexto de los dos chats, para que el modelo responda con nombres.
 
 ## Próxima reunión (Calendar)
 

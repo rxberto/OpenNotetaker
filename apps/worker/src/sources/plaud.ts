@@ -73,13 +73,19 @@ async function setIntegration(
 
 /**
  * One sync of one user's Plaud account: new recordings become `discovered` rows (the unique
- * (user, source, external_id) index makes repeats a no-op) and get a download job each.
+ * (user, source, external_id) index makes repeats a no-op) and get a download job each. With
+ * automatic processing off they are marked `awaitingGenerate`: downloaded, then held.
  */
 export async function pollPlaudAccount(ctx: PipelineContext, row: IntegrationRow) {
   const { db, log } = ctx;
   try {
     const tokens = await freshTokens(ctx, row);
     const { items, cursor } = await sourceFor(ctx, tokens).listNew(row.cursor ?? undefined);
+    const settings = await db.query.userSettings.findFirst({
+      where: eq(schema.userSettings.userId, row.userId),
+      columns: { autoProcessPlaud: true },
+    });
+    const hold = settings?.autoProcessPlaud === false;
     let created = 0;
     for (const item of items) {
       const [rec] = await db
@@ -92,6 +98,7 @@ export async function pollPlaudAccount(ctx: PipelineContext, row: IntegrationRow
           recordedAt: item.recordedAt ?? null,
           durationS: item.durationS ?? null,
           status: "discovered",
+          awaitingGenerate: hold,
         })
         .onConflictDoNothing()
         .returning({ id: schema.recordings.id });
@@ -104,7 +111,7 @@ export async function pollPlaudAccount(ctx: PipelineContext, row: IntegrationRow
       );
     }
     await setIntegration(ctx, row, "active", { cursor, lastSyncAt: new Date() });
-    log.info({ integrationId: row.id, found: items.length, created }, "plaud sync");
+    log.info({ integrationId: row.id, found: items.length, created, hold }, "plaud sync");
   } catch (err) {
     const reauth = err instanceof PlaudAuthError && err.reauth;
     log.warn(
@@ -153,7 +160,8 @@ function mimeFor(formatName: string): [string, string] {
 
 /**
  * Step: discovered → downloading → stored. Streams the audio to disk with a size limit and a
- * hash, validates the real format with ffprobe and enqueues transcription. If the same audio
+ * hash, validates the real format with ffprobe and enqueues transcription (unless the recording
+ * waits for the user's "Generate": then it stops at `stored`). If the same audio
  * was already uploaded by hand (e.g. via the iOS Shortcut), that recording is adopted instead
  * of processing (and paying for) it twice.
  */
@@ -163,6 +171,7 @@ export async function downloadStep(ctx: PipelineContext, recordingId: string) {
   if (rec?.source !== "plaud") return;
   if (rec.audioRef) {
     // Already downloaded (retry after a later failure): just continue the pipeline.
+    if (rec.awaitingGenerate) return;
     return void (await ctx.boss.send(
       QUEUES.transcribe,
       { recordingId },
@@ -244,6 +253,15 @@ export async function downloadStep(ctx: PipelineContext, recordingId: string) {
       durationS: probe.durationS,
       recordedAt: rec.recordedAt ?? probe.creationTime ?? new Date(),
     });
+    // Re-read: the user may have pressed "Generate" while the audio was downloading.
+    const held = await db.query.recordings.findFirst({
+      where: eq(schema.recordings.id, recordingId),
+      columns: { awaitingGenerate: true },
+    });
+    if (held?.awaitingGenerate) {
+      log.info({ recordingId }, "plaud recording stored, waiting for the user to generate");
+      return;
+    }
     await ctx.boss.send(
       QUEUES.transcribe,
       { recordingId },

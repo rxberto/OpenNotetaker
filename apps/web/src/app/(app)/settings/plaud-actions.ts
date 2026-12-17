@@ -7,12 +7,15 @@ import {
   disconnectPlaud,
   IMPORT_SINCE,
   type ImportSince,
+  setPlaudAutoProcess,
 } from "@/lib/server/plaud";
 import { sendPoll } from "@/lib/server/queue";
 import { currentUserId } from "@/lib/server/session";
 import { RateLimiter } from "@/lib/server/tokens";
 
 let limiter: RateLimiter | undefined;
+/** Settings changes write to the append-only audit log: keep them human-paced. */
+let settingsLimiter: RateLimiter | undefined;
 
 async function requireUser() {
   const userId = await currentUserId();
@@ -41,5 +44,14 @@ export async function syncPlaudNow() {
 export async function removePlaud() {
   const userId = await requireUser();
   await disconnectPlaud(userId);
+  revalidatePath("/settings");
+}
+
+/** Settings → Plaud → "Process automatically" (on by default). */
+export async function toggleAutoProcess(on: boolean) {
+  const userId = await requireUser();
+  settingsLimiter ??= new RateLimiter(20, 60_000);
+  if (!settingsLimiter.allow(userId)) throw new Error("rate_limited");
+  await setPlaudAutoProcess(userId, on === true);
   revalidatePath("/settings");
 }

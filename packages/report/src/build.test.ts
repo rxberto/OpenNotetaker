@@ -2,10 +2,13 @@ import { SAMPLE_DURATION_S, sampleAnalysis, sampleSegments } from "@opennotetake
 import { describe, expect, it } from "vitest";
 import {
   buildPdfData,
+  nameSpeakers,
+  nameSpeakersInAnalysis,
   type ReportSource,
   recordingMarkdown,
   slugify,
   speakerDirectory,
+  speakerField,
   withSpeakerNames,
 } from "./build";
 
@@ -55,6 +58,51 @@ describe("report builders", () => {
       "Marta",
     ]);
     expect(withSpeakerNames(segs, {})).toBe(segs);
+  });
+
+  it("never shows raw speaker labels in text: names, or 'Hablante N'", () => {
+    const names = { S1: "Laura", S2: "Hablante 2", "S1-2": "Laura" };
+    expect(nameSpeakers("S1 propone el piloto y S2 lo acepta.", names)).toBe(
+      "Laura propone el piloto y Hablante 2 lo acepta.",
+    );
+    expect(nameSpeakers("Según S1-2, (S2) duda.", names)).toBe("Según Laura, (Hablante 2) duda.");
+    // Only this recording's labels: other words that look alike stay as written.
+    expect(nameSpeakers("Galaxy S21, PS1 y S9 quedan igual", names)).toBe(
+      "Galaxy S21, PS1 y S9 quedan igual",
+    );
+    expect(speakerField("S2", names)).toBe("Hablante 2");
+    expect(speakerField("S7", {}, "Speaker")).toBe("Speaker 7");
+    expect(speakerField("Marta", names)).toBe("Marta");
+    expect(speakerField("S1 y S2", names)).toBe("Laura y Hablante 2");
+  });
+
+  it("names speakers across the analysis but keeps speaker_map's labels", () => {
+    const named = nameSpeakersInAnalysis(
+      {
+        ...sampleAnalysis,
+        summary: { ...sampleAnalysis.summary, tldr: "S2 pide el piloto a S1." },
+        action_items: [{ ...sampleAnalysis.action_items[0], owner: "S3" }],
+      } as typeof sampleAnalysis,
+      { S1: "Yo", S2: "Laura" },
+    );
+    expect(named.summary.tldr).toBe("Laura pide el piloto a Yo.");
+    expect(named.action_items[0]?.owner).toBe("Hablante 3");
+    expect(named.speaker_map.map((s) => s.label)).toEqual(["S1", "S2", "S3"]);
+    // The PDF and the Markdown note get the same treatment, task owners included.
+    const src = {
+      ...source,
+      analysis: {
+        ...sampleAnalysis,
+        summary: { ...sampleAnalysis.summary, tldr: "S2 pide el piloto." },
+      },
+      tasks: [{ text: "Enviar propuesta", owner: "S2", dueDate: null, done: false }],
+    };
+    const pdf = buildPdfData(src, { timeZone: "UTC" });
+    expect(pdf.analysis?.summary.tldr).toBe("Laura pide el piloto.");
+    expect(pdf.tasks[0]?.owner).toBe("Laura");
+    const md = recordingMarkdown(src, { timeZone: "UTC" });
+    expect(md).toContain("Laura pide el piloto.");
+    expect(md).not.toMatch(/\bS2\b/);
   });
 
   it("builds the PDF data in the user's time zone", () => {

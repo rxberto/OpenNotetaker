@@ -1,0 +1,2 @@
+ALTER TABLE "recordings" ADD COLUMN "awaiting_generate" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "user_settings" ADD COLUMN "auto_process_plaud" boolean DEFAULT true NOT NULL;
