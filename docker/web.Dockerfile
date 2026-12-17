@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:22-alpine AS base
+FROM node:22-alpine3.24 AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
 RUN corepack enable
 WORKDIR /app
@@ -20,7 +20,7 @@ COPY packages packages
 COPY apps/web apps/web
 RUN pnpm --filter @opennotetaker/web build
 
-FROM node:22-alpine AS runner
+FROM node:22-alpine3.24 AS runner
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 # ffprobe validates the real format of every upload.
 RUN apk add --no-cache ffmpeg && mkdir -p /data && chown node:node /data

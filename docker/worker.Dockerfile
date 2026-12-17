@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-FROM node:22-alpine AS base
+# Alpine pinned: 3.25 dropped postgresql16-client (pg_dump must match the Postgres 16 server).
+FROM node:22-alpine3.24 AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
 WORKDIR /app
