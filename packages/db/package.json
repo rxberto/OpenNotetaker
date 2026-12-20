@@ -15,12 +15,12 @@
   },
   "devDependencies": {
     "drizzle-kit": "0.31.11",
-    "tsx": "4.23.15"
+    "tsx": "4.23.16"
   },
   "dependencies": {
     "@opennotetaker/config": "workspace:*",
     "@opennotetaker/core": "workspace:*",
     "drizzle-orm": "0.45.4",
-    "postgres": "4.1.1"
+    "postgres": "4.3.0"
   }
 }
